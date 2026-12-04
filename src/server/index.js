@@ -759,7 +759,7 @@ const { registerFriendRoutes } = require('./routes/friends');
 registerFriendRoutes({ app, ensureAuthenticated, friendActionLimiter, listFriendships, hydrateFriendship, normalizeHandle, selectUserByUsername, selectFriendshipBetween, insertFriendRequest, selectFriendshipById, updateFriendStatus, deleteFriendship });
 
 const { registerConversationRoutes } = require('./routes/conversations');
-registerConversationRoutes({ app, ensureAuthenticated, listConversationsForUser, serializeConversation, normalizeHandle, selectUserByUsername, ensureFriends, selectConversationBetween, insertConversation, insertParticipant, selectConversationById, broadcastConversationUpdate });
+registerConversationRoutes({ app, ensureAuthenticated, friendActionLimiter, db, listConversationsForUser, serializeConversation, normalizeHandle, selectUserByUsername, selectUserById, ensureFriends, selectConversationBetween, insertConversation, insertParticipant, selectConversationById, broadcastConversationUpdate });
 
 const routeContext = {
   PERMISSIONS, PREMIUM_BALANCE_TOKEN, PREMIUM_BRAND, Server, app,

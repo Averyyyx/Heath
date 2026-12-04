@@ -8,6 +8,7 @@ Hearth is a Windows desktop messenger for developers. The application keeps its 
 - **Preload** — `src/preload/preload.js` exposes the restricted `window.hearthAPI` bridge. The splash window uses `src/preload/splash-preload.js`.
 - **Renderer** — `src/renderer/src` contains the React application, feature components, shared client utilities, and CSS layers.
 - **Embedded server** — `src/server/index.js` starts Express and Socket.IO on `127.0.0.1:4000`. It handles HTTP API requests, account data, message delivery, presence, and call signalling.
+- **Group conversations** — `src/server/routes/conversations.js` validates friend relationships, creates the conversation and participant rows in one SQLite transaction, and broadcasts the new conversation to every participant. The renderer's Friends view provides a multi-select flow.
 - **WebRTC** — media is exchanged between call participants. Socket.IO carries signalling; the local server is not a central media relay.
 - **Shared code** — `src/shared` contains application identity, brand configuration, and validation shared by the desktop process and server.
 

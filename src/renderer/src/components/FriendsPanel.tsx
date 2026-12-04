@@ -6,24 +6,27 @@ import { apiFetch } from '../lib/api';
 import { getSocket } from '../lib/socket';
 import { Avatar } from './Avatar';
 import { Input } from './ui';
-import type { FriendPayload, FriendRecord, User } from '../types';
+import type { Conversation, FriendPayload, FriendRecord, User } from '../types';
 
 type FriendsPanelProps = {
   user: User;
   onRefresh?: () => void;
   onOpenConversation?: (friend: Pick<User, 'username'>) => void;
+  onCreateGroup?: (conversation: Conversation) => void;
 };
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
-type FriendsView = 'online' | 'all' | 'pending' | 'add';
+type FriendsView = 'online' | 'all' | 'pending' | 'add' | 'group';
 const emptyPayload: FriendPayload = { incoming: [], outgoing: [], friends: [] };
 
-export function FriendsPanel({ user, onRefresh, onOpenConversation }: FriendsPanelProps) {
+export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGroup }: FriendsPanelProps) {
   const [handleQuery, setHandleQuery] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [friends, setFriends] = useState<FriendPayload>(emptyPayload);
   const [status, setStatus] = useState<Status>({ type: 'idle' });
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<FriendsView>('online');
+  const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>([]);
+  const [groupTitle, setGroupTitle] = useState('');
 
   useEffect(() => {
     void refreshFriends();
@@ -90,6 +93,36 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation }: FriendsPan
     }
   }
 
+  function startGroupCreate(preselectedId?: number) {
+    setSelectedGroupIds(preselectedId ? [preselectedId] : []);
+    setGroupTitle('');
+    setStatus({ type: 'idle' });
+    setView('group');
+  }
+
+  async function handleCreateGroup(event: FormEvent) {
+    event.preventDefault();
+    if (selectedGroupIds.length < 2) {
+      setStatus({ type: 'error', message: 'Выберите хотя бы двух друзей.' });
+      return;
+    }
+    setStatus({ type: 'loading', message: 'Создаём группу…' });
+    try {
+      const response = await apiFetch('/api/conversations/group', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userIds: selectedGroupIds, title: groupTitle.trim() })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || 'Не удалось создать группу.');
+      onCreateGroup?.(payload.conversation as Conversation);
+      setStatus({ type: 'success', message: 'Групповая беседа создана.' });
+      setView('all');
+    } catch (error) {
+      setStatus({ type: 'error', message: (error as Error).message });
+    }
+  }
+
   const onlineFriends = useMemo(
     () => friends.friends.filter((record) => ['online', 'idle', 'dnd'].includes(record.user.status)),
     [friends.friends]
@@ -149,7 +182,37 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation }: FriendsPan
         {status.message && <p className={`status ${status.type}`}>{status.message}</p>}
 
         <AnimatePresence mode="wait">
-          {view === 'add' ? (
+          {view === 'group' ? (
+            <motion.section key="group" className="hr-friends-group-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+              <div>
+                <h2>Новая групповая беседа</h2>
+                <p>Выберите от двух до девяти друзей. Участники смогут общаться в одной общей беседе.</p>
+              </div>
+              <form onSubmit={handleCreateGroup}>
+                <label className="hr-friends-group-title">
+                  Название группы <span>необязательно</span>
+                  <Input value={groupTitle} onChange={(event) => setGroupTitle(event.target.value)} placeholder="Например, Команда" maxLength={64} />
+                </label>
+                <div className="hr-friends-group-picker">
+                  {friends.friends.map((record) => (
+                    <label key={record.user.id} className="hr-friends-group-option">
+                      <input type="checkbox" checked={selectedGroupIds.includes(record.user.id)}
+                        onChange={(event) => setSelectedGroupIds((current) => event.target.checked
+                          ? [...current, record.user.id]
+                          : current.filter((id) => id !== record.user.id))} />
+                      <Avatar user={record.user} size={34} showStatus />
+                      <span><strong>{record.user.display_name || record.user.username}</strong><small>@{record.user.username}</small></span>
+                    </label>
+                  ))}
+                </div>
+                <div className="hr-friends-group-footer">
+                  <span>{selectedGroupIds.length} из 9 выбрано</span>
+                  <button type="submit" className="primary" disabled={selectedGroupIds.length < 2 || selectedGroupIds.length > 9 || status.type === 'loading'}>Создать группу</button>
+                </div>
+              </form>
+              <button type="button" className="hr-friends-back" onClick={() => setView('all')}>Назад к друзьям</button>
+            </motion.section>
+          ) : view === 'add' ? (
             <motion.section key="add" className="hr-friends-add-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
               <h2>Добавить друга</h2>
               <p>Введите точный логин человека. Запрос появится у него в разделе «Запросы».</p>
@@ -186,10 +249,10 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation }: FriendsPan
                   {view === 'all' && <button type="button" className="primary" onClick={() => setView('add')}>Добавить друга</button>}
                 </div>
               )}
-              {shownFriends.map((record) => <FriendRow key={record.id} record={record} actions={
-                <button type="button" className="friend-message" data-tooltip="Написать" aria-label="Написать сообщение"
-                  onClick={() => onOpenConversation?.({ username: record.user.username })}><MessageCircle size={17} /></button>
-              } />)}
+              {shownFriends.map((record) => <FriendRow key={record.id} record={record}
+                onContextMenu={() => startGroupCreate(record.user.id)}
+                actions={<button type="button" className="friend-message" data-tooltip="Написать" aria-label="Написать сообщение"
+                  onClick={() => onOpenConversation?.({ username: record.user.username })}><MessageCircle size={17} /></button>} />)}
             </motion.section>
           )}
         </AnimatePresence>
@@ -198,11 +261,13 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation }: FriendsPan
   );
 }
 
-function FriendRow({ record, actions, meta }: { record: FriendRecord; actions?: ReactNode; meta?: string }) {
+function FriendRow({ record, actions, meta, onContextMenu }: { record: FriendRecord; actions?: ReactNode; meta?: string; onContextMenu?: () => void }) {
   const name = record.user.display_name || record.user.username;
   const statusText = meta || record.user.custom_status || (record.user.status === 'online' ? 'В сети' : record.user.status === 'idle' ? 'Неактивен' : record.user.status === 'dnd' ? 'Не беспокоить' : 'Не в сети');
   return (
-    <motion.article className={`hr-friend-row ${record.user.status}`} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} layout>
+    <motion.article className={`hr-friend-row ${record.user.status}`} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} layout
+      title={onContextMenu ? 'Щёлкните правой кнопкой, чтобы создать группу' : undefined}
+      onContextMenu={onContextMenu ? (event) => { event.preventDefault(); onContextMenu(); } : undefined}>
       <Avatar user={record.user} size={40} showStatus />
       <div className="hr-friend-identity"><strong>{name}</strong><small>@{record.user.username} · {statusText}</small></div>
       {actions && <div className="hr-friend-actions">{actions}</div>}

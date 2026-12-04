@@ -1411,7 +1411,12 @@ export default function App() {
                     unreadDmCounts={unreadDmCounts} unreadChannelCounts={unreadChannelCounts}
                     openFriends={openFriendsTab} openPalette={openPalette} openDm={openDmTab}
                     openChannel={(server, channelId) => openChannelTab(server, channelId)} />}
-                  {tab.kind === 'friends' && <FriendsPanel user={user} onOpenConversation={(friend) => void handleOpenFriend(friend.username)} />}
+                  {tab.kind === 'friends' && <FriendsPanel user={user}
+                    onOpenConversation={(friend) => void handleOpenFriend(friend.username)}
+                    onCreateGroup={(conversation) => {
+                      setConversations((current) => [conversation, ...current.filter((item) => item.id !== conversation.id)]);
+                      openDmTab(conversation);
+                    }} />}
                   {tab.kind === 'dm' && <MessengerWorkspace key={tab.id} user={user} initialMode="friends" embedded isActive={tab.id === activeTabId}
                     showConversationList={false} openConversationId={tab.targetId || null} openMessageId={tab.messageId || null}
                     pendingIncomingCall={pendingIncomingCall?.conversationId === tab.targetId ? pendingIncomingCall : null}
