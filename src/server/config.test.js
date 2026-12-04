@@ -1,0 +1,63 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { createServerConfig } = require('./config');
+
+test('server config preserves desktop session defaults and data paths', () => {
+  const env = { ELECTRON_DESKTOP: '1' };
+  const config = createServerConfig(env, path.join(__dirname, 'fixture'));
+  assert.equal(env.SESSION_SECRET, 'hearth-desktop-session-secret-change-in-production');
+  assert.equal(env.JWT_SECRET, 'hearth-desktop-jwt-secret-change-in-production');
+  assert.equal(env.CLIENT_ORIGIN, 'http://localhost:4000');
+  assert.equal(env.NODE_ENV, 'production');
+  assert.equal(config.isDesktop, true);
+  assert.equal(config.useMemorySession, true);
+  assert.equal(config.useSQLiteSession, true);
+  assert.equal(config.isProduction, true);
+  assert.equal(config.PORT, 4000);
+  assert.equal(config.dataDir, path.resolve(__dirname, 'fixture', '..', '..', 'data'));
+  assert.equal(config.publicDir, path.resolve(__dirname, 'fixture', '..', '..', 'public'));
+});
+
+test('server config respects explicit environment values', () => {
+  const env = {
+    PORT: '4555',
+    DATA_DIR: '/tmp/hearth-data',
+    USE_MEMORY_SESSION: 'true',
+    NODE_ENV: 'development',
+    PASSWORD_MIN_SCORE: '4',
+    REQUIRE_HTTPS: 'true',
+    ALLOWED_EXTENSIONS: '.png, .webp'
+  };
+  const config = createServerConfig(env, __dirname);
+  assert.equal(config.PORT, '4555');
+  assert.equal(config.dataDir, '/tmp/hearth-data');
+  assert.equal(config.useMemorySession, true);
+  assert.equal(config.useSQLiteSession, true);
+  assert.equal(config.isProduction, false);
+  assert.equal(config.PASSWORD_MIN_SCORE, 4);
+  assert.equal(config.REQUIRE_HTTPS, true);
+  assert.deepEqual([...config.ALLOWED_EXTENSIONS], ['.png', '.webp']);
+});
+
+test('server config refuses built-in secrets in production outside the desktop app', () => {
+  assert.throws(() => createServerConfig({ NODE_ENV: 'production' }, __dirname), /SESSION_SECRET is required/);
+  assert.throws(
+    () => createServerConfig({ NODE_ENV: 'production', SESSION_SECRET: 'a'.repeat(40) }, __dirname),
+    /JWT_SECRET is required/
+  );
+});
+
+test('server config accepts explicit production secrets', () => {
+  const env = { NODE_ENV: 'production', SESSION_SECRET: 'a'.repeat(40), JWT_SECRET: 'b'.repeat(40) };
+  createServerConfig(env, __dirname);
+  assert.equal(env.SESSION_SECRET, 'a'.repeat(40));
+});
+
+test('server config allows built-in secrets outside production', () => {
+  const env = { NODE_ENV: 'development' };
+  createServerConfig(env, __dirname);
+  assert.ok(env.SESSION_SECRET && env.JWT_SECRET);
+});

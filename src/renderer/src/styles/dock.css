@@ -1,0 +1,4 @@
+/* Bottom account card: 8px from the sidebar edges, still room for a 12-character name at 264 px. */
+.hr-sidebar .sidebar-user-area .hr-user-dock { gap: 6px; padding: 6px 5px 6px 6px; }
+.hr-user-dock .dock-actions { gap: 1px; }
+.hr-sidebar .sidebar-user-area .hr-user-dock .dock-actions > button { width: 26px; min-width: 26px; flex: 0 0 26px; height: 28px; }

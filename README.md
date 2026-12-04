@@ -1,26 +1,72 @@
-# 🚀 Nexo — Next-Generation Open-Source Desktop Communication Platform
+# Hearth
 
-Nexo is a high-performance, modular desktop application designed as a modern, customizable alternative to Discord. Built with a robust full-stack architecture using **React, TypeScript, Node.js, and Electron**, Nexo provides seamless workspace synchronization, sub-120ms rendering latency, and native desktop window management.
+Desktop messenger for developers.
 
-## 🖼️ Interface Architecture Preview
-Nexo 0.0.5 uses a Discord-inspired three-zone workspace: server rail, contextual navigation, and a central conversation area. The interface includes friends, direct messages, channels, notification counters, sound preferences, and animated call prompts.
+[Русский](README.ru.md)
 
-## 🛠️ Key Technical Specifications
-* **Electron Core Integration:** Desktop-native performance utilizing optimized Chromium window management and secure IPC (Inter-Process Communication) layers.
-* **Full-Stack Isolation:** Clean architectural split between the front-end client layer and the Node.js back-end infrastructure for scalable production.
-* **Localization Ready:** Embedded `locales` subsystem built from the ground up for seamless multi-language distribution.
-* **Advanced Automation:** Pre-configured test server routines (`test_server.js`) and logging mechanisms for granular debugging.
+## Status
 
-## 🤖 Future AI Roadmap
-We are actively developing **Nexo AI Agents** driven by dedicated LLM APIs to facilitate:
-1. Automated cross-channel moderation and workspace data indexing.
-2. Context-aware developer co-pilot subroutines integrated directly into the chat view.
+Alpha. Windows 10/11 (x64). Features and data formats may change between versions.
 
+## Features
 
-## Известные ограничения Nexo 0.0.5 Alpha
+- Accounts with email and password sign-in, two-factor authentication, and optional GitHub sign-in (requires server configuration)
+- Friends and direct messages
+- Replies, reactions, pinned messages, message editing, delivery and read states, code blocks
+- Spaces with text and voice channels, roles, and permissions
+- One-to-one and group voice and video calls, screen sharing
+- Browser-style workspace tabs and a command palette (Ctrl+K)
+- Light and dark themes
+- Automatic updates with SHA-256 verification of the installer
 
-- Windows-установщик пока не подписан сертификатом издателя, поэтому Windows SmartScreen может показывать предупреждение.
-- Голосовые каналы пространств пока отображаются как «Скоро»; полноценное подключение к ним ещё не реализовано.
-- Восстановление пароля по email недоступно до подключения почтового провайдера.
-- Удаление аккаунта и изменение email не включены: связанные операции пока нельзя безопасно выполнить для всех данных пользователя.
-- Автообновление работает через Windows NSIS-установщик и проверяет SHA-256 перед запуском; дифференциальные обновления пока не используются.
+## Current limitations
+
+- Each installation runs its own local server and keeps its own data. Two installations on different computers cannot talk to each other yet.
+- Windows only.
+
+## Installation
+
+Download the latest `Hearth-<version>-Setup.exe` from the Releases page and run it. The app updates itself afterwards.
+
+## Running from source
+
+Requirements: Node.js 22, npm, Git, Windows 10/11.
+
+    npm ci
+    npm ci --prefix src/renderer
+    npm run build:app
+    npm start
+
+`npm run dev` starts the server only.
+
+## Tests
+
+    npm test
+    npm run check:structure
+    npm run check:brand
+
+End-to-end tests are described in [docs/development.md](docs/development.md).
+
+## Project structure
+
+    src/main       Electron main process
+    src/preload    bridge between Electron and the interface
+    src/server     local HTTP and real-time server
+    src/renderer   React interface (Vite)
+    src/shared     code shared by the desktop process and the server
+    tests          cross-module tests
+    scripts        build, icon, and check tools
+    resources      brand assets and application icons
+    docs           architecture, development, and release notes
+
+## Documentation
+
+[Architecture](docs/architecture.md) · [Development](docs/development.md) · [Releasing](docs/releasing.md) · [Engineering rules](docs/engineering-rules.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+ISC. See [LICENSE](LICENSE).
