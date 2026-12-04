@@ -136,6 +136,7 @@ export type Channel = {
   name: string;
   topic: string;
   position: number;
+  category_id?: number | null;
   slow_mode_seconds: number;
   is_nsfw: boolean;
   bitrate: number;
