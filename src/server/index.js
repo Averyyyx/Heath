@@ -507,7 +507,7 @@ const { seedDevAccount } = createDevAccountSeeder({
   process, path, fs, dataDir, REQUIRE_HTTPS, isDesktop,
   selectUserByEmail, insertUser, bcrypt, generateHandleFromEmail,
   selectUserById, markProfile, updatePasswordHash,
-  getUserSettings, updateUserSettings, selectPremiumPlanBySlug, db,
+  selectPremiumPlanBySlug, db,
   logger: console
 });
 seedDevAccount();
