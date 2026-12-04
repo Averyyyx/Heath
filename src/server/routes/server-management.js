@@ -236,6 +236,22 @@ app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req,
       channel.type === 'voice' ? Math.max(0, Math.min(99, Number(payload.user_limit) || channel.user_limit || 0)) : channel.user_limit;
     const soundscape = (payload.soundscape || channel.soundscape || '').slice(0, 120);
     const topic = payload.topic !== undefined ? String(payload.topic).slice(0, 256) : channel.topic;
+    const rawCategoryId = payload.category_id;
+    const categoryId = rawCategoryId === undefined
+      ? (channel.category_id ?? null)
+      : rawCategoryId === null || rawCategoryId === '' ? null : Number(rawCategoryId);
+    if (categoryId !== null && (!Number.isSafeInteger(categoryId) || categoryId <= 0)) {
+      return res.status(400).json({ message: 'Invalid channel category.' });
+    }
+    if (channel.type === 'category' && categoryId !== null) {
+      return res.status(400).json({ message: 'Categories cannot be nested.' });
+    }
+    if (categoryId !== null) {
+      const parent = db.prepare('SELECT id, server_id, type FROM channels WHERE id = ?').get(categoryId);
+      if (!parent || parent.server_id !== serverId || parent.type !== 'category' || parent.id === channelId) {
+        return res.status(400).json({ message: 'Category must belong to this space.' });
+      }
+    }
     let name = channel.name;
     if (payload.name !== undefined) {
       name = String(payload.name).trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
@@ -243,10 +259,10 @@ app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req,
     }
     const update = db.prepare(`
       UPDATE channels
-      SET name = ?, topic = ?, slow_mode_seconds = ?, is_nsfw = ?, bitrate = ?, user_limit = ?, soundscape = ?
+      SET name = ?, topic = ?, slow_mode_seconds = ?, is_nsfw = ?, bitrate = ?, user_limit = ?, soundscape = ?, category_id = ?
       WHERE id = ?
     `);
-    update.run(name, topic, slowMode, isNsfw, bitrate, userLimit, soundscape, channelId);
+    update.run(name, topic, slowMode, isNsfw, bitrate, userLimit, soundscape, categoryId, channelId);
     broadcastServerUpdate(serverId);
     const updated = selectChannelById.get(channelId);
     return res.json({ channel: serializeChannel(updated) });
