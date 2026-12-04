@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Hash, Plus, Settings, Volume2, Copy } from 'lucide-react';
+import { Hash, Plus, Settings, Volume2, Copy, ChevronDown, ChevronRight } from 'lucide-react';
 import type { ChannelMessage, Message, MessageReaction, MessageReply, Server } from '../../types';
 import { Avatar } from '../Avatar';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
@@ -17,10 +18,28 @@ export function ServerSidebar({
   onOpenSettings?: () => void;
   onCreateChannel?: () => void;
 }) {
-  const textChannels = server.channels.filter((channel) => channel.type === 'text');
-  const voiceChannels = server.channels.filter((channel) => channel.type !== 'text');
+  const [collapsedCategories, setCollapsedCategories] = useState<number[]>([]);
   const canManageServer = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER);
   const canManageChannels = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS);
+  const textChannels = server.channels.filter((channel) => channel.type === 'text' && !channel.category_id);
+  const voiceChannels = server.channels.filter((channel) => channel.type === 'voice' && !channel.category_id);
+
+  const renderChannel = (channel: Server['channels'][number]) => channel.type === 'text'
+    ? <button key={channel.id} className={`channel ${activeChannelId === channel.id ? 'active' : ''}`} onClick={() => onSelectChannel(channel.id)}>
+        <Hash size={14} />{channel.name}
+      </button>
+    : <div key={channel.id} className="channel voice channel-unavailable" data-tooltip="Подключайтесь к голосовому каналу через дерево пространства">
+        <Volume2 size={14} />{channel.name}
+      </div>;
+
+  const renderGroup = (title: string, channels: Server['channels']) => (
+    <div className="channel-group" key={title}>
+      <div className="group-title-row"><p className="group-title">{title}</p>{canManageChannels && onCreateChannel && <button type="button" className="ghost-icon" data-tooltip="Создать канал" onClick={onCreateChannel}><Plus size={14} /></button>}</div>
+      {channels.map(renderChannel)}
+      {channels.length === 0 && <p className="muted">Пока нет каналов.</p>}
+    </div>
+  );
+
   return (
     <>
       <div className="channel-header">
@@ -29,29 +48,21 @@ export function ServerSidebar({
           <Settings size={16} />
         </button>}
       </div>
-      <div className="channel-group">
-        <div className="group-title-row"><p className="group-title">текстовые</p>{canManageChannels && onCreateChannel && <button type="button" className="ghost-icon" data-tooltip="Создать канал" onClick={onCreateChannel}><Plus size={14} /></button>}</div>
-        {textChannels.map((channel) => (
-          <button
-            key={channel.id}
-            className={`channel ${activeChannelId === channel.id ? 'active' : ''}`}
-            onClick={() => onSelectChannel(channel.id)}
-          >
-            <Hash size={14} />
-            {channel.name}
-          </button>
-        ))}
-        {textChannels.length === 0 && <p className="muted">Пока нет текстовых каналов.</p>}
-      </div>
-      <div className="channel-group">
-        <p className="group-title">голосовые</p>
-        {voiceChannels.map((channel) => (
-          <div key={channel.id} className="channel voice channel-unavailable" data-tooltip="Голосовая связь в сообществах ещё не подключена">
-            <Volume2 size={14} />{channel.name}<small>позже</small>
+      {renderGroup('текстовые', textChannels)}
+      {renderGroup('голосовые', voiceChannels)}
+      {server.channels.filter((channel) => channel.type === 'category').map((category) => {
+        const children = server.channels.filter((channel) => channel.category_id === category.id);
+        const collapsed = collapsedCategories.includes(category.id);
+        return <div className="channel-group" key={category.id}>
+          <div className="group-title-row">
+            <button type="button" className="category-toggle" onClick={() => setCollapsedCategories((current) => current.includes(category.id) ? current.filter((id) => id !== category.id) : [...current, category.id])}>
+              {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+              <span className="group-title">{category.name}</span>
+            </button>
           </div>
-        ))}
-        {voiceChannels.length === 0 && <p className="muted">Добавьте голосовой канал.</p>}
-      </div>
+          {!collapsed && children.map(renderChannel)}
+        </div>;
+      })}
       <footer className="self-card">
         <div>
           <p>{server.role === 'owner' ? 'Вы — владелец' : 'Участник'}</p>
