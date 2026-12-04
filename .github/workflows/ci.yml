@@ -108,8 +108,8 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: Hearth-0.0.9-Setup
-          path: dist/Hearth-0.0.9-Setup.exe
+          name: Hearth-Setup
+          path: dist/Hearth-*-Setup.exe
           if-no-files-found: error
           retention-days: 30
 

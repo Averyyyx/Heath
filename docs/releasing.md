@@ -14,8 +14,8 @@ Hearth uses `.github/workflows/ci.yml` for validation and `.github/workflows/rel
 
 The release workflow runs manually, on a pushed `v*` tag, or after a successful CI run on `main` whose commit message contains `[release]`. It builds the Windows x64 installer and its SHA-256 file. For version 0.0.9 the assets are:
 
-- `Hearth-0.0.9-Setup.exe`
-- `Hearth-0.0.9-Setup.exe.sha256`
+- `Hearth-<version>-Setup.exe`
+- `Hearth-<version>-Setup.exe.sha256`
 
 Both files are published as a GitHub prerelease. The updater reads them from the repository configured in `src/shared/brand.js`.
 
