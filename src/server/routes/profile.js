@@ -15,6 +15,7 @@ function registerProfileRoutes({ app, selectUserByUsername, ensureAuthenticated,
   app.get('/api/profile/username-availability', ensureAuthenticated, friendActionLimiter, checkHandleAvailability);
   
   app.post('/api/profile', ensureAuthenticated, friendActionLimiter, (req, res) => {
+    if (req.user.badges?.includes('dev')) return res.status(403).json({ message: 'The Hearth developer profile is managed by the application.' });
     const rawName = typeof req.body?.displayName === 'string' ? req.body.displayName.trim() : '';
     const rawHandle = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
     const safeBio = typeof req.body?.bio === 'string' ? req.body.bio.trim().slice(0, 200) : '';
