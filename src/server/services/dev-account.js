@@ -18,8 +18,6 @@ function createDevAccountSeeder({
   selectUserById,
   markProfile,
   updatePasswordHash,
-  getUserSettings,
-  updateUserSettings,
   selectPremiumPlanBySlug,
   db,
   logger = console
@@ -67,16 +65,7 @@ function createDevAccountSeeder({
       logger.log('Dev account password updated from HEARTH_DEV_PASSWORD.');
     }
 
-    const settings = getUserSettings(user.id);
-    const badges = Array.from(new Set([...settings.badges, 'dev', 'premium']));
-    updateUserSettings.run(
-      settings.theme,
-      settings.accent,
-      settings.background_url,
-      settings.reduce_motion ? 1 : 0,
-      JSON.stringify(badges),
-      user.id
-    );
+    db.prepare('UPDATE users SET is_developer = 1 WHERE id = ?').run(user.id);
 
     const plan = selectPremiumPlanBySlug.get('pulse-monthly');
     if (plan) {
