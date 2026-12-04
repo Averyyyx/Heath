@@ -677,7 +677,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   }
 
   function renderChannels() {
-    if (!serverDetail) return null;
+    if (!serverDetail || !hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS)) return null;
     return (
       <section className="manager-card">
         <header>
@@ -892,7 +892,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           {!serverDetail && <p className="muted">Выберите пространство слева, чтобы настроить его.</p>}
           {serverDetail && (
             <>
-              <section className="manager-card">
+              {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && <section className="manager-card">
                 <header>
                   <Users size={18} />
                   <div>
@@ -921,7 +921,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                   Сохранить профиль
                 </button>
                 {serverStatus.message && <p className={`status ${serverStatus.type}`}>{serverStatus.message}</p>}
-              </section>
+              </section>}
               {renderRoles()}
               {renderChannels()}
             </>
