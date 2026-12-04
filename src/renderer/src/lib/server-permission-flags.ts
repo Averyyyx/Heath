@@ -8,5 +8,6 @@ export const PERMISSION_FLAGS = [
   { label: 'Модерация сообщений', value: 1 << 6 },
   { label: 'Вход в голос', value: 1 << 7 },
   { label: 'Говорить', value: 1 << 8 },
-  { label: 'Транслировать экран', value: 1 << 9 }
+  { label: 'Транслировать экран', value: 1 << 9 },
+  { label: 'Приоритетный голос', value: 1 << 10 }
 ] as const;
