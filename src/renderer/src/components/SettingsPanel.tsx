@@ -660,15 +660,16 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   }
 
   function renderRoles() {
-    if (!serverDetail || !hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) return null;
+    const server = serverDetail;
+    if (!server || !hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) return null;
     return <>
       <button className="ghost" type="button" onClick={() => setRoleEditorOpen(true)}>Открыть редактор ролей</button>
       {roleEditorOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setRoleEditorOpen(false); }}>
         <motion.div className="modal-panel role-editor-window" role="dialog" aria-modal="true" aria-label="Редактор ролей"
           initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .98 }}>
-          <RoleEditor server={serverDetail} roleDrafts={roleDrafts} status={roleStatus}
+          <RoleEditor server={server} roleDrafts={roleDrafts} status={roleStatus}
             onCreate={createRole}
-            onDraftChange={(roleId, patch) => setRoleDrafts((prev) => ({ ...prev, [roleId]: { ...(prev[roleId] || serverDetail.roles.find((role) => role.id === roleId)!), ...patch } }))}
+            onDraftChange={(roleId, patch) => setRoleDrafts((prev) => ({ ...prev, [roleId]: { ...(prev[roleId] || server.roles.find((role) => role.id === roleId)!), ...patch } }))}
             onTogglePermission={togglePermission} onSave={saveRole} onDelete={deleteRole}
             onClose={() => setRoleEditorOpen(false)} />
         </motion.div>
