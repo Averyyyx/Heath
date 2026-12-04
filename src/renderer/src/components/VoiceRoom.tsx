@@ -136,8 +136,6 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
     return () => { cancelled = true; };
   }, [audioInputId, joinedAt]);
 
-
-
   useEffect(() => {
     localStream?.getAudioTracks().forEach((track) => { void track.applyConstraints({ noiseSuppression }).catch(() => {}); });
   }, [localStream, noiseSuppression]);
