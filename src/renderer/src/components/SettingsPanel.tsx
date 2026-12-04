@@ -25,7 +25,7 @@ import type { User, UserStatus } from '../types';
 import { applyTheme, isThemeChoice } from '../lib/theme';
 import { t } from '../lib/strings';
 import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
-import { PERMISSION_FLAGS } from '../lib/server-permission-flags';
+import { RoleEditor } from '../features/server-settings/RoleEditor';
 import type { Channel, Server, ServerRole } from '../types';
 
 type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'updates';
@@ -662,70 +662,10 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
 
   function renderRoles() {
     if (!serverDetail || !hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) return null;
-    return (
-      <section className="manager-card">
-        <header>
-          <Layers size={18} />
-          <div>
-            <h3>Роли и разрешения</h3>
-            <p className="muted">Определите иерархию и доступ.</p>
-          </div>
-          <button className="ghost" onClick={createRole}>
-            + Создать роль
-          </button>
-        </header>
-        <div className="role-grid">
-          {serverDetail.roles.map((role) => {
-            const draft = roleDrafts[role.id] || role;
-            return (
-              <article key={role.id} className="role-card" style={{ borderColor: draft.color }}>
-                <div className="role-header">
-                  <Input
-                    value={draft.name}
-                    onChange={(event) =>
-                      setRoleDrafts((prev) => ({ ...prev, [role.id]: { ...draft, name: event.target.value } }))
-                    }
-                  />
-                  <Input
-                    type="color"
-                    value={draft.color}
-                    onChange={(event) =>
-                      setRoleDrafts((prev) => ({ ...prev, [role.id]: { ...draft, color: event.target.value } }))
-                    }
-                  />
-                </div>
-                <div className="permissions-grid">
-                  {PERMISSION_FLAGS.map((flag) => (
-                    <label key={`${role.id}-${flag.value}`}>
-                      <Input
-                        type="checkbox"
-                        checked={Boolean(draft.permissions & flag.value)}
-                        disabled={flag.value === SERVER_PERMISSION.ADMIN && !hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.ADMIN)}
-                        onChange={() => togglePermission(role.id, flag.value)}
-                      />
-                      {flag.label}
-                    </label>
-                  ))}
-                </div>
-                <div className="role-actions">
-                  <button className="ghost" onClick={() => saveRole(role.id)}>
-                    <Save size={14} />
-                    Сохранить
-                  </button>
-                  {!role.is_default && (
-                    <button className="ghost danger" onClick={() => deleteRole(role.id)}>
-                      <Trash2 size={14} />
-                      Удалить
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-        {roleStatus.message && <p className={`status ${roleStatus.type}`}>{roleStatus.message}</p>}
-      </section>
-    );
+    return <RoleEditor server={serverDetail} roleDrafts={roleDrafts} status={roleStatus}
+      onCreate={createRole}
+      onDraftChange={(roleId, patch) => setRoleDrafts((prev) => ({ ...prev, [roleId]: { ...(prev[roleId] || serverDetail.roles.find((role) => role.id === roleId)!), ...patch } }))}
+      onTogglePermission={togglePermission} onSave={saveRole} onDelete={deleteRole} />;
   }
 
   function renderChannels() {
