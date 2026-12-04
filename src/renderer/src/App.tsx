@@ -1369,6 +1369,7 @@ export default function App() {
                           {server.channels.filter((channel) => channel.type === 'category').map((category) => {
                             const categoryKey = `${server.id}:${category.id}`;
                             const categoryChannels = server.channels.filter((channel) => channel.category_id === category.id);
+                            const categoryTarget: SidebarPin = { id: `channel:${category.id}`, kind: 'channel', title: `${category.name} · ${server.name}`, targetId: category.id, serverId: server.id, channelId: category.id };
                             const collapsed = collapsedCategories.includes(categoryKey);
                             return <section className="sidebar-channel-category" key={category.id}>
                               <header className="sidebar-channel-category-heading">
@@ -1376,9 +1377,10 @@ export default function App() {
                                   {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
                                   <strong>{category.name}</strong>
                                 </button>
-                                {hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && (
+                                {hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && <>
+                                  <button type="button" className="ghost-icon" aria-label={`Настройки категории ${category.name}`} data-tooltip="Настройки категории" onClick={() => openChannelSettings(categoryTarget)}><Settings size={13} /></button>
                                   <button type="button" className="ghost-icon" aria-label={`Создать канал в категории ${category.name}`} data-tooltip="Создать канал в категории" onClick={() => { openCreateChannel(server); setCreateChannelCategoryId(category.id); }}><Plus size={13} /></button>
-                                )}
+                                </>}
                               </header>
                               {!collapsed && categoryChannels.map((channel) => renderChannelRow(server, channel))}
                             </section>;
@@ -1550,7 +1552,7 @@ export default function App() {
       </motion.form></div>}
       {channelEditTarget && <div className="modal-backdrop"><motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void saveChannelSettings(); }}
         initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
-        <header><h2>Настройки канала</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setChannelEditTarget(null)}><X size={16} /></button></header>
+        <header><h2>{servers.find((server) => server.id === channelEditTarget.serverId)?.channels.find((channel) => channel.id === channelEditTarget.channelId)?.type === 'category' ? 'Настройки категории' : 'Настройки канала'}</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setChannelEditTarget(null)}><X size={16} /></button></header>
         <Field label="Название"><Input value={channelEditName} onChange={(event) => setChannelEditName(event.target.value)} minLength={3} maxLength={32} required /></Field>
         <Field label="Тема"><Textarea value={channelEditTopic} onChange={(event) => setChannelEditTopic(event.target.value)} maxLength={256} rows={3} /></Field>
         {channelEditStatus && <p className="status error">{channelEditStatus}</p>}
@@ -1558,7 +1560,7 @@ export default function App() {
           <button type="submit" className="primary" disabled={channelEditStatus === 'Сохраняем…' || channelEditStatus === 'Удаляем канал…'}>Сохранить</button>
           {!channelDeleteConfirm
             ? <button type="button" className="ghost danger" onClick={() => setChannelDeleteConfirm(true)}>Удалить канал</button>
-            : <div className="channel-delete-confirm"><span>Удалить канал и все его сообщения?</span>
+            : <div className="channel-delete-confirm"><span>{servers.find((server) => server.id === channelEditTarget.serverId)?.channels.find((channel) => channel.id === channelEditTarget.channelId)?.type === 'category' ? 'Удалить категорию? Каналы внутри неё останутся без категории.' : 'Удалить канал и все его сообщения?'}</span>
                 <button type="button" className="ghost" onClick={() => setChannelDeleteConfirm(false)}>Отмена</button>
                 <button type="button" className="danger" onClick={() => void deleteChannel()}>Подтвердить удаление</button>
               </div>}
