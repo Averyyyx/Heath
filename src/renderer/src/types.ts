@@ -171,6 +171,7 @@ export type Server = {
   description: string;
   owner_id: number;
   role: string;
+  current_permissions?: number;
   roles: ServerRole[];
   channels: Channel[];
   created_at: string;
