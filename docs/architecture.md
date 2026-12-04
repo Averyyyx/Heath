@@ -13,6 +13,7 @@ Hearth is a Windows desktop messenger for developers. The application keeps its 
 - **Shared code** — `src/shared` contains application identity, brand configuration, and validation shared by the desktop process and server.
 - **Server permissions in the renderer** — `src/renderer/src/lib/server-permissions.ts` exposes the permission-bit helpers used to hide server actions the current member cannot perform. `serializeServerEntity` includes the current member's computed permission mask; the server remains the authority for every mutation.
 - **Channel categories** — categories are channel records with `type = 'category'`; text and voice channels may reference a category through the additive nullable `channels.category_id` column. The server validates same-space ownership and `MANAGE_CHANNELS` before assignment. Deleting a category ungroups its children without deleting them.
+- **Server roles** — role creation, updates, deletion, and member assignment are isolated in `src/server/routes/server-roles.js`. The route module enforces `MANAGE_ROLES`, role-position hierarchy, and prevents non-admins from granting `ADMIN`; the renderer editor lives in `src/renderer/src/features/server-settings/RoleEditor.tsx.
 
 ## Project layout
 
