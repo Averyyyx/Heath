@@ -500,7 +500,8 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           is_nsfw: draft.is_nsfw,
           bitrate: draft.bitrate,
           user_limit: draft.user_limit,
-          soundscape: draft.soundscape
+          soundscape: draft.soundscape,
+          category_id: draft.category_id ?? null
         })
       });
       if (!response.ok) {
@@ -713,6 +714,22 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                     onChange={(event) => updateChannelDraft(channel.id, { topic: event.target.value })}
                   />
                 </label>
+                {channel.type !== 'category' && (
+                  <label>
+                    <span>Категория</span>
+                    <Select
+                      value={draft.category_id ?? ''}
+                      onChange={(event) => updateChannelDraft(channel.id, {
+                        category_id: event.target.value ? Number(event.target.value) : null
+                      })}
+                    >
+                      <option value="">Без категории</option>
+                      {serverDetail.channels.filter((item) => item.type === 'category' && item.id !== channel.id).map((category) => (
+                        <option key={category.id} value={category.id}>{category.name}</option>
+                      ))}
+                    </Select>
+                  </label>
+                )}
                 {!isVoice && (
                   <>
                     <label>
