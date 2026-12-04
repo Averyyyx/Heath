@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-import type SimplePeer from 'simple-peer';
-
-type PeerWithConnection = SimplePeer.Instance & { _pc?: RTCPeerConnection };
-
-export function useVoicePeerLatency(peers: { current: Map<number, SimplePeer.Instance> }, active: boolean) {
+export function useVoicePeerLatency<T>(peers: { current: Map<number, T> }, active: boolean) {
   const [latency, setLatency] = useState<Record<number, number>>({});
 
   useEffect(() => {
@@ -15,7 +11,7 @@ export function useVoicePeerLatency(peers: { current: Map<number, SimplePeer.Ins
     const measure = async () => {
       const next: Record<number, number> = {};
       await Promise.all([...peers.current.entries()].map(async ([peerId, peer]) => {
-        const connection = (peer as PeerWithConnection)._pc;
+        const connection = (peer as unknown as { _pc?: RTCPeerConnection })._pc;
         if (!connection || connection.connectionState === 'closed') return;
         try {
           const reports = await connection.getStats();
