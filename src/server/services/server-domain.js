@@ -6,7 +6,7 @@ function createServerDomainServices(dependencies) {
     db, hasPermission, insertAttachmentRecord, insertMessage,
     insertServerAttachmentRecord, insertServerMessage, insertServerSettings, insertUserSettings, io,
     listChannelsForServer, listFriendships, listMessageReactions, listServerMembers, listServerMembersDetailed,
-    normalizeBadges, sanitizeUser, selectChannelById, selectChannelMessageReadReceipt, selectConversationById,
+    sanitizeUser, selectChannelById, selectChannelMessageReadReceipt, selectConversationById,
     selectFriendshipBetween, selectLastMessageForConversation, selectMemberRoles, selectMessageDeliverySummary, selectMessagePin,
     selectMessageWithAuthor, selectOverridesForChannel, selectParticipant, selectParticipants, selectRolesForServer,
     selectServerById, selectServerMember, selectServerMessageWithAuthor, selectServerSettings, selectUserById,
@@ -15,6 +15,8 @@ function createServerDomainServices(dependencies) {
   } = dependencies;
 
   const { createMessageSerializers } = require('./message-serializers');
+  const { createUserSettingsService } = require('./user-settings');
+  const { getUserSettings, updateUserSettingsRecord } = createUserSettingsService({ db, insertUserSettings, selectUserSettings, selectUserById, updateUserSettings });
 
 function broadcastUserUpdate(updatedUser) {
   if (!updatedUser || !io) return;
@@ -215,33 +217,6 @@ function listServerMembersSerialized(serverId) {
       position: role.position
     }))
   }));
-}
-
-function getUserSettings(userId) {
-  let settings = selectUserSettings.get(userId);
-  if (!settings) {
-    insertUserSettings.run(userId);
-    settings = selectUserSettings.get(userId);
-  }
-  return {
-    theme: settings.theme,
-    accent: settings.accent,
-    background_url: settings.background_url,
-    reduce_motion: Boolean(settings.reduce_motion),
-    badges: normalizeBadges(settings.badges)
-  };
-}
-
-function updateUserSettingsRecord(userId, payload) {
-  const allowedThemes = ['light', 'dark', 'system'];
-  const allowedAccents = ['terracotta'];
-  const theme = allowedThemes.includes(payload.theme) ? payload.theme : 'system';
-  const accent = allowedAccents.includes(payload.accent) ? payload.accent : 'terracotta';
-  const background = (payload.background_url || '').trim().slice(0, 512);
-  const reduceMotion = payload.reduce_motion ? 1 : 0;
-  const badges = JSON.stringify(payload.badges || []);
-  updateUserSettings.run(theme, accent, background, reduceMotion, badges, userId);
-  return getUserSettings(userId);
 }
 
 function getServerSettings(serverId) {
