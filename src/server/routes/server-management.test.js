@@ -38,6 +38,8 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     insertChannel: { run: (...args) => { insertCalls.push({ args }); return { lastInsertRowid: 21 }; } },
     updateServerProfile: { run: (...args) => { insertCalls.push({ profile: args }); } },
     selectServerById: { get: (id) => ({ id }) },
+    selectChannelById: { get: (id) => id === 7 ? { id, server_id: 3, type: 'text', name: 'general', topic: '', slow_mode_seconds: 0, is_nsfw: 0, bitrate: 64000, user_limit: 0, soundscape: '', category_id: null } : null },
+    serializeChannel: (channel) => channel,
     serializeServerEntity: (server) => ({ ...server, channels: [] }),
     broadcastServerUpdate: () => {}
   });
@@ -47,7 +49,7 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
 
 function invoke(handler, body) {
   const result = { status: 200, payload: null };
-  handler({ params: { serverId: '3' }, body, user: { id: 8 } }, {
+  handler({ params: { serverId: '3', channelId: '7' }, body, user: { id: 8 } }, {
     status(code) { result.status = code; return this; },
     json(payload) { result.payload = payload; return this; }
   });
@@ -124,4 +126,40 @@ test('channel creation rejects members without MANAGE_CHANNELS', () => {
   assert.equal(result.status, 403);
   assert.deepEqual(permissionCalls, [[3, 8, 1 << 3]]);
   assert.equal(insertCalls.length, 0);
+});
+
+
+test('channel settings can move a channel into a category', () => {
+  const { routes, permissionCalls, insertCalls } = setup();
+  const result = invoke(routes.get('PUT /api/servers/:serverId/channels/:channelId').at(-1), {
+    category_id: 12, topic: 'Moved channel'
+  });
+
+  assert.equal(result.status, 200);
+  assert.deepEqual(permissionCalls, [[3, 8, 1 << 3]]);
+  const update = insertCalls.find((call) => call.sql && call.sql.includes('UPDATE channels'));
+  assert.ok(update);
+  assert.equal(update.args.at(-2), 12);
+  assert.equal(update.args.at(-1), 7);
+});
+
+test('channel settings reject a category from another space', () => {
+  const { routes, insertCalls } = setup({ parent: { id: 12, server_id: 99, type: 'category' } });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/channels/:channelId').at(-1), {
+    category_id: 12
+  });
+
+  assert.equal(result.status, 400);
+  assert.equal(insertCalls.some((call) => call.sql && call.sql.includes('UPDATE channels')), false);
+});
+
+test('channel settings reject category nesting and invalid category identifiers', () => {
+  const { routes, insertCalls } = setup();
+  const handler = routes.get('PUT /api/servers/:serverId/channels/:channelId').at(-1);
+  const nested = invoke(handler, { category_id: 13 });
+  const invalid = invoke(handler, { category_id: 'not-an-id' });
+
+  assert.equal(nested.status, 400);
+  assert.equal(invalid.status, 400);
+  assert.equal(insertCalls.some((call) => call.sql && call.sql.includes('UPDATE channels')), false);
 });
