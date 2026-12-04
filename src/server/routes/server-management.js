@@ -178,15 +178,33 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
     return res.status(400).json({ message: 'Invalid server id.' });
   }
   const { name, type = 'text', topic = '' } = req.body || {};
-  const normalizedType = ['text', 'voice'].includes(type) ? type : 'text';
+  const normalizedType = ['text', 'voice', 'category'].includes(type) ? type : 'text';
   const trimmedName = (name || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
   if (trimmedName.length < 3 || trimmedName.length > 32) {
     return res.status(400).json({ message: 'Channel name must be 3-32 characters.' });
   }
+  const rawCategoryId = req.body?.category_id;
+  const categoryId = rawCategoryId === undefined || rawCategoryId === null || rawCategoryId === ''
+    ? null
+    : Number(rawCategoryId);
+  if (categoryId !== null && (!Number.isSafeInteger(categoryId) || categoryId <= 0)) {
+    return res.status(400).json({ message: 'Invalid channel category.' });
+  }
+  if (normalizedType === 'category' && categoryId !== null) {
+    return res.status(400).json({ message: 'Categories cannot be nested.' });
+  }
   try {
     ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
+    if (categoryId !== null) {
+      const parent = db.prepare('SELECT id, server_id, type FROM channels WHERE id = ?').get(categoryId);
+      if (!parent || parent.server_id !== serverId || parent.type !== 'category') {
+        return res.status(400).json({ message: 'Category must belong to this space.' });
+      }
+    }
     const existingCount = listChannelsForServer.all(serverId).length;
-    const created = insertChannel.run(serverId, normalizedType, trimmedName, topic.slice(0, 240), existingCount);
+    const created = db.prepare(
+      'INSERT INTO channels (server_id, type, name, topic, position, category_id) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(serverId, normalizedType, trimmedName, String(topic).slice(0, 240), existingCount, categoryId);
     const requestedLimit = Number(req.body?.userLimit);
     const userLimit = Number.isInteger(requestedLimit) ? Math.min(8, Math.max(2, requestedLimit)) : 8;
     if (normalizedType === 'voice') db.prepare('UPDATE channels SET user_limit = ? WHERE id = ?').run(userLimit, created.lastInsertRowid);
@@ -211,6 +229,7 @@ app.delete('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, fr
   const attachments = db.prepare('SELECT path FROM server_attachments WHERE channel_id = ?').all(channelId);
   try {
     db.transaction(() => {
+      db.prepare('UPDATE channels SET category_id = NULL WHERE category_id = ?').run(channelId);
       db.prepare("DELETE FROM message_reactions WHERE scope = 'channel' AND message_id IN (SELECT id FROM server_messages WHERE channel_id = ?)").run(channelId);
       db.prepare("DELETE FROM message_pins WHERE scope = 'channel' AND channel_id = ?").run(channelId);
       db.prepare('DELETE FROM server_attachments WHERE channel_id = ?').run(channelId);
