@@ -764,7 +764,7 @@ export default function App() {
     const channel = server.channels.find((item) => item.id === channelId);
     if (!channel || channel.type !== 'text') return;
     openTab({
-      id: `channel:${channel.id}`, kind: 'channel', title: `# ${channel.name} · ${server.name}`,
+      id: `channel:${channel.id}`, kind: 'channel', title: `${channel.name} · ${server.name}`,
       targetId: channel.id, serverId: server.id, channelId: channel.id, messageId
     }, background);
   }
@@ -976,7 +976,7 @@ export default function App() {
         ? { ...server, channels: server.channels.map((item) => item.id === channel.id ? { ...item, ...channel } : item) }
         : server));
       setTabs((current) => current.map((tab) => tab.kind === 'channel' && tab.channelId === channel.id
-        ? { ...tab, title: `# ${channel.name} · ${servers.find((server) => server.id === channelEditTarget.serverId)?.name || ''}` }
+        ? { ...tab, title: `${channel.name} · ${servers.find((server) => server.id === channelEditTarget.serverId)?.name || ''}` }
         : tab));
       setChannelEditTarget(null);
     } catch (error) {
@@ -1305,7 +1305,7 @@ export default function App() {
                           <strong>{server.name}</strong>
                         </button>
                         {expandedServers.includes(server.id) && server.channels.map((channel) => {
-                          const item: SidebarPin = { id: `channel:${channel.id}`, kind: 'channel', title: `# ${channel.name} · ${server.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id };
+                          const item: SidebarPin = { id: `channel:${channel.id}`, kind: 'channel', title: `${channel.name} · ${server.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id };
                           if (channel.type === 'voice') {
                             const members = voiceParticipantsByChannel[channel.id] || [];
                             const currentVoiceTab = activeTabId === `voice:${channel.id}`;

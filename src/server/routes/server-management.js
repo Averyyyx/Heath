@@ -36,7 +36,7 @@ app.post('/api/servers', ensureAuthenticated, (req, res) => {
       PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.SEND_MESSAGES | PERMISSIONS.CONNECT_VOICE | PERMISSIONS.SPEAK_VOICE | PERMISSIONS.STREAM,
       1
     );
-    insertChannel.run(result.lastInsertRowid, 'text', 'general', 'Welcome to your server', 0);
+    insertChannel.run(result.lastInsertRowid, 'text', 'general', 'Добро пожаловать в пространство', 0);
     const server = selectServerById.get(result.lastInsertRowid);
     const payload = serializeServerEntity(server, req.user.id);
     broadcastServerUpdate(server.id);

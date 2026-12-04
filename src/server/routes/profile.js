@@ -11,7 +11,7 @@ function registerProfileRoutes({ app, selectUserByUsername, ensureAuthenticated,
     return res.json({ available, reason: available ? 'Свободен' : 'Уже занят' });
   }
   app.get('/api/profile/check-handle', ensureAuthenticated, friendActionLimiter, checkHandleAvailability);
-  // Backward-compatible route for clients from 0.0.3.
+  // Backward-compatible route for older clients.
   app.get('/api/profile/username-availability', ensureAuthenticated, friendActionLimiter, checkHandleAvailability);
   
   app.post('/api/profile', ensureAuthenticated, friendActionLimiter, (req, res) => {

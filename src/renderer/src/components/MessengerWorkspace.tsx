@@ -51,7 +51,6 @@ import { getSocket } from '../lib/socket';
 import { CreateServerModal } from './messenger/CreateServerModal';
 import { CallOverlay } from './messenger/CallOverlay';
 import {
-  ServersRail,
   ServerSidebar,
   getMessageDayKey,
   getMessageDayLabel,
@@ -102,7 +101,6 @@ type MessengerWorkspaceProps = {
   onEditChannel?: () => void;
   onFindFriends?: () => void;
   initialMode?: WorkspaceMode;
-  showServersRail?: boolean;
 };
 
 type MessageStore = Record<number, Message[]>;
@@ -164,7 +162,6 @@ export function MessengerWorkspace({
   onEditChannel,
   onFindFriends,
   initialMode = 'servers',
-  showServersRail = true
 }: MessengerWorkspaceProps) {
   const [mode, setMode] = useState<WorkspaceMode>(initialMode);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -1718,12 +1715,6 @@ export function MessengerWorkspace({
 
   return (
     <div className={'workspace-shell ' + (embedded ? 'workspace-shell-embedded' : '')}>
-      {mode === 'servers' && showServersRail && !embedded && <ServersRail
-        servers={servers}
-        activeServerId={activeServerId}
-        onSelectServer={(serverId) => { setMode('servers'); setActiveServerId(serverId); }}
-        onCreateServer={() => setShowCreateServer(true)}
-      />}
       <div className="workspace-main">
         {mode === 'friends' ? renderDirectMessages() : renderServerView()}
       </div>

@@ -191,6 +191,10 @@ async function waitForStableModal(page, modal) {
       deviceScaleFactor: 1,
       permissions: ['microphone', 'camera']
     });
+    // Web fonts come from a CDN; tests must not depend on the network.
+    for (const context of [contextA, contextB, contextC]) {
+      await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+    }
     const pageA = await contextA.newPage();
     const pageB = await contextB.newPage();
     const pageC = await contextC.newPage();
@@ -248,7 +252,8 @@ async function waitForStableModal(page, modal) {
     await pageB.mouse.up();
     await expect.poll(async () => {
       const moved = await incomingCard.boundingBox();
-      return Boolean(moved && moved.x <= 35 && moved.y <= 75
+      // The window may reach the top-left corner of the content area but never the tab strip (78 px).
+      return Boolean(moved && moved.x <= 35 && moved.y >= 78 && moved.y <= 130
         && moved.x < incomingBeforeDrag.x - 100 && moved.y < incomingBeforeDrag.y - 100);
     }).toBe(true);
     await pageB.screenshot({ path: path.join(screenshotDir, 'incoming-call-dragged-dark-1440x900.png'), fullPage: false });
@@ -448,6 +453,12 @@ async function waitForStableModal(page, modal) {
         await pageA.locator('.settings-nav nav button').filter({ hasText: label }).click();
         if (key === 'updates') {
           await pageA.getByRole('button', { name: 'Что нового в этой версии' }).waitFor({ state: 'visible', timeout: 5000 });
+        }
+        if (key === 'premium') {
+          if (await pageA.getByRole('button', { name: 'Активировать' }).count()) {
+            throw new Error('Hearth Plus must not offer a free activation button.');
+          }
+          await pageA.getByText('Скоро. Подписка появится позже.').first().waitFor({ state: 'visible', timeout: 5000 });
         }
         await pageA.waitForTimeout(500);
         await pageA.screenshot({

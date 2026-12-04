@@ -1,7 +1,7 @@
 'use strict';
 
 function registerVoiceHandlers(socket, context) {
-  const { ensureServerMembership, getServerRoom, ensureChannelAccess, hasPermission, PERMISSIONS, db, listVoiceParticipants, selectServerMember, activeCallParticipants, getConversationRoom, io, getUserRoom, getChannelRoom, broadcastVoiceState, deleteVoiceSessionsForUser } = context;
+  const { ensureServerMembership, getServerRoom, ensureChannelAccess, hasPermission, PERMISSIONS, db, listVoiceParticipants, selectServerMember, activeCallParticipants, getConversationParticipants, sanitizeUser, getConversationRoom, io, getUserRoom, getChannelRoom, broadcastVoiceState, deleteVoiceSessionsForUser } = context;
       socket.on('channel:join', ({ serverId, channelId }) => {
         try {
           const { channel, permissions } = ensureChannelAccess(Number(serverId), Number(channelId), socket.user.id);

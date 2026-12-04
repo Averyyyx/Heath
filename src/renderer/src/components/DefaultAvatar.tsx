@@ -1,31 +1,31 @@
 import type { CSSProperties } from 'react';
 
 const BACKGROUNDS = [
-  '#D97757', '#668C84', '#7D779D', '#B38A5A', '#647F9B', '#B56D75',
-  '#6F9072', '#8D7A64', '#668B8F', '#9A758F', '#8C9462', '#6C7B9A'
+  '#C96442', '#5F8A7E', '#7D779D', '#B38A5A', '#5E7C9B', '#B56D75',
+  '#6F9072', '#8D7A64', '#4F8A8F', '#9A758F', '#8C9462', '#6C7B9A'
 ];
 
+// Simple filled shapes: they stay legible at 28-40 px, unlike thin line art.
 const MOTIFS = [
-  <g key="constellation"><path d="M10 17 22 9 37 18 29 37 12 34 10 17Z M22 9 24 25 37 18 M24 25 12 34 M24 25 29 37" /><circle cx="10" cy="17" r="2.6" /><circle cx="22" cy="9" r="2.6" /><circle cx="37" cy="18" r="2.6" /><circle cx="29" cy="37" r="2.6" /><circle cx="12" cy="34" r="2.6" /></g>,
-  <g key="branch"><path d="M24 40V9 M24 17 12 11 M24 25 37 18 M24 32 12 29" /><circle cx="24" cy="9" r="3" /><circle cx="12" cy="11" r="3" /><circle cx="37" cy="18" r="3" /><circle cx="12" cy="29" r="3" /></g>,
-  <g key="grid"><path d="m24 6 17 18-17 18L7 24 24 6Z M7 24h34 M24 6v36 M14 14l20 20 M34 14 14 34" /><circle cx="24" cy="24" r="4" /></g>,
-  <g key="orbit"><ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(-35 24 24)" /><ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(55 24 24)" /><circle cx="24" cy="24" r="4" /><circle cx="38" cy="14" r="2.5" /></g>,
-  <g key="crystal"><path d="m24 6 14 12-5 21H15l-5-21L24 6Z M10 18h28 M24 6v33 M10 18l14 8 14-8 M15 39l9-13 9 13" /></g>,
-  <g key="circuit"><path d="M9 13h10v10h10V11h10 M9 35h10V25h10v12h10" /><circle cx="9" cy="13" r="2.5" /><circle cx="39" cy="11" r="2.5" /><circle cx="9" cy="35" r="2.5" /><circle cx="39" cy="37" r="2.5" /></g>,
-  <g key="hex"><path d="m24 7 15 8v18l-15 8-15-8V15l15-8Z M9 15l15 9 15-9 M24 24v17 M9 33l15-9 15 9" /><circle cx="24" cy="24" r="3" /></g>,
-  <g key="wave"><path d="M7 27c6-18 10-18 17 0s11 18 17 0 M7 17c6-12 10-12 17 0s11 12 17 0 M7 37c6-12 10-12 17 0s11 12 17 0" /><circle cx="24" cy="27" r="3" /></g>,
-  <g key="radial"><circle cx="24" cy="24" r="6" /><circle cx="24" cy="24" r="16" /><path d="M24 8V4 M24 44v-4 M8 24H4 M44 24h-4 M12.7 12.7l-3-3 M38.3 38.3l-3-3 M35.3 12.7l3-3 M9.7 38.3l3-3" /></g>,
-  <g key="matrix"><rect x="9" y="9" width="12" height="12" rx="3" /><rect x="27" y="9" width="12" height="12" rx="3" /><rect x="9" y="27" width="12" height="12" rx="3" /><rect x="27" y="27" width="12" height="12" rx="3" /><path d="M21 15h6 M15 21v6 M33 21v6 M21 33h6" /></g>,
-  <g key="nodes"><path d="M12 12 24 24 36 12 M12 36 24 24 36 36 M12 12v24 M36 12v24" /><circle cx="12" cy="12" r="3" /><circle cx="36" cy="12" r="3" /><circle cx="12" cy="36" r="3" /><circle cx="36" cy="36" r="3" /><circle cx="24" cy="24" r="4" /></g>,
-  <g key="link"><path d="M17 15h-3a8 8 0 0 0 0 16h7 M31 33h3a8 8 0 0 0 0-16h-7 M16 24h16" /><circle cx="16" cy="15" r="2.5" /><circle cx="32" cy="33" r="2.5" /></g>
+  <path key="flame" d="M24 5c2 8 11 12 11 22a11 11 0 0 1-22 0c0-5 3-9 6-12 0 4 2 6 4 6-1-5-1-10 1-16Z" />,
+  <path key="leaf" d="M9 39C9 21 21 9 39 9c0 18-12 30-30 30Z" />,
+  <path key="mountain" d="M3 39 17 13l9 14 5-8 14 20H3Z" />,
+  <path key="moon" d="M30 7a17 17 0 1 0 11 30A14 14 0 0 1 30 7Z" />,
+  <g key="sun"><circle cx="24" cy="24" r="8" /><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M37.4 10.6l-4.2 4.2M14.8 33.2l-4.2 4.2" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></g>,
+  <path key="spark" d="M24 4c1.5 11 5 15 16 16.5C29 22 25.5 26 24 44c-1.5-18-5-22-16-23.5C19 19 22.5 15 24 4Z" />,
+  <path key="drop" d="M24 5c9 11 13 17 13 23a13 13 0 0 1-26 0c0-6 4-12 13-23Z" />,
+  <path key="wave" d="M5 20c5-8 9-8 14 0s9 8 14 0 7-6 10-3v9c-3-3-5-3-10 3s-9 8-14 0-9-8-14 0Z" />,
+  <path key="heart" d="M24 41S7 31 7 19a8.5 8.5 0 0 1 17-3 8.5 8.5 0 0 1 17 3c0 12-17 22-17 22Z" />,
+  <path key="gem" d="M24 5 41 17 24 43 7 17 24 5Z" />,
+  <path key="bolt" d="M28 3 9 27h13l-3 18 20-26H26L28 3Z" />,
+  <g key="cup"><path d="M8 17h27v7a13.5 13.5 0 0 1-27 0v-7Z" /><path d="M35 20h3a5 5 0 0 1 0 10h-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></g>
 ];
 
 export function DefaultAvatar({ preset = 0, size = 36 }: { preset?: number | null; size?: number }) {
   const index = Number.isInteger(preset) ? Math.abs(Number(preset)) % MOTIFS.length : 0;
   const style: CSSProperties = { width: size, height: size, minWidth: size, background: BACKGROUNDS[index] };
   return <span className="hr-default-avatar" style={style} aria-hidden="true">
-    <svg viewBox="0 0 48 48" width={size * .78} height={size * .78} fill="none"
-      stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 48 48" width={size * .58} height={size * .58} fill="currentColor" stroke="none">
       {MOTIFS[index]}
     </svg>
   </span>;

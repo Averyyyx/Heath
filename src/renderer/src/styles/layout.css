@@ -337,60 +337,6 @@
   color: var(--accent);
 }
 
-.servers-rail {
-  background: var(--bg-secondary);
-  border-right: 1px solid var(--border);
-  padding: 16px 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  overflow-y: auto;
-}
-
-.server-circle {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-family: inherit;
-  font-weight: 600;
-  font-size: var(--text-md);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: border-color 120ms ease, background-color 120ms ease;
-  flex-shrink: 0;
-}
-
-.server-circle:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-hover);
-}
-
-.server-circle.active {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.server-circle.ghost {
-  color: var(--text-muted);
-  border-style: dashed;
-}
-
-.server-circle.home {
-  margin-bottom: 8px;
-}
-
-.server-circle img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-}
-
 .workspace-main {
   display: flex;
   flex-direction: column;

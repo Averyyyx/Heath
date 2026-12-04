@@ -3,32 +3,6 @@ import { Hash, Plus, Settings, Volume2, Copy } from 'lucide-react';
 import type { ChannelMessage, Message, MessageReaction, MessageReply, Server } from '../../types';
 import { Avatar } from '../Avatar';
 
-export function ServersRail({
-  servers,
-  activeServerId,
-  onSelectServer,
-  onCreateServer
-}: {
-  servers: Server[];
-  activeServerId: number | null;
-  onSelectServer: (serverId: number) => void;
-  onCreateServer: () => void;
-}) {
-  return (
-    <aside className="servers-rail" aria-label="Ваши пространства">
-      <span className="servers-rail-label">ПРОСТРАНСТВА</span>
-      {servers.map((server) => (
-        <button key={server.id} type="button"
-          className={`server-circle ${activeServerId === server.id ? 'active' : ''}`}
-          onClick={() => onSelectServer(server.id)} data-tooltip={server.name} aria-label={server.name}>
-          {server.icon ? <img src={server.icon} alt="" /> : (server.name[0] || '?').toUpperCase()}
-        </button>
-      ))}
-      <button type="button" className="server-circle ghost" onClick={onCreateServer} data-tooltip="Создать пространство" aria-label="Создать пространство"><Plus size={18} /></button>
-    </aside>
-  );
-}
-
 export function ServerSidebar({
   server,
   activeChannelId,

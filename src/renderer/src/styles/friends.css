@@ -1,0 +1,53 @@
+/* Friends page: one calm column, no side panel. */
+.hr-friends-page { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; flex-direction: column; gap: 0; padding: 0; overflow: auto; }
+.hr-friends-header, .hr-friends-tabs, .hr-friends-main { width: min(100%, 720px); margin-inline: auto; }
+.hr-friends-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 24px 16px; }
+.hr-friends-heading { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.hr-friends-heading h1 { margin: 0; font-family: var(--font-serif); font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+.hr-friends-handle { display: inline-flex; width: fit-content; align-items: center; gap: 6px; padding: 3px 8px 3px 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; font: 13px var(--font-mono); }
+.hr-friends-handle small { color: var(--text-faint); font: 12px var(--font-sans); }
+.hr-friends-handle:hover { color: var(--text); }
+.hr-friends-add { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 38px; }
+.hr-friends-tabs { display: flex; gap: 4px; padding: 0 24px; border-bottom: 1px solid var(--border); }
+.hr-friends-tabs button { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; }
+.hr-friends-tabs button:hover { color: var(--text); }
+.hr-friends-tabs button.active { color: var(--text); }
+.hr-friends-tabs button.active::after { content: ""; position: absolute; inset: auto 8px -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+.hr-friends-tabs button span { color: var(--text-faint); font-size: 12px; }
+.hr-friends-tabs button b { min-width: 18px; padding: 1px 6px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600; text-align: center; }
+.hr-friends-main { display: flex; flex: 1 0 auto; flex-direction: column; gap: 14px; padding: 18px 24px 32px; }
+.hr-friends-search { display: flex; min-height: 40px; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text-faint); }
+.hr-friends-search:focus-within { border-color: var(--accent); }
+.hr-friends-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: 13px var(--font-sans); }
+.hr-friends-list { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.hr-friends-group { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; color: var(--text-muted); font: 600 13px var(--font-sans); }
+.hr-friends-group b { color: var(--text-faint); font-weight: 500; }
+.hr-friends-note { margin: 2px 0 8px; color: var(--text-faint); font-size: 13px; }
+.hr-friend-row { display: flex; min-height: 62px; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; transition: background .14s ease; }
+.hr-friend-row:hover { background: var(--surface-hover); }
+.hr-friend-identity { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.hr-friend-identity strong { overflow: hidden; color: var(--text); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.hr-friend-identity small { overflow: hidden; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.hr-friend-actions { display: flex; gap: 6px; margin-left: auto; }
+.hr-friend-actions button { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text-muted); cursor: pointer; }
+.hr-friend-actions button:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.hr-friend-actions .friend-decline:hover { border-color: var(--danger, #b3463f); background: transparent; color: var(--danger, #b3463f); }
+.hr-friends-empty { display: flex; min-height: 220px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text-faint); text-align: center; }
+.hr-friends-empty strong { color: var(--text-muted); font-size: 14px; }
+.hr-friends-empty span { max-width: 340px; font-size: 13px; line-height: 1.6; }
+.hr-friends-empty button { margin-top: 8px; }
+.hr-friends-add-card { display: flex; flex-direction: column; gap: 8px; padding: 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.hr-friends-add-card h2 { margin: 0; font-family: var(--font-serif); font-size: 20px; font-weight: 600; }
+.hr-friends-add-card > p { margin: 0 0 10px; color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+.hr-friends-add-form { display: flex; flex-direction: column; gap: 8px; }
+.hr-friends-add-form label { color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.hr-friends-add-form > div { display: flex; gap: 8px; }
+.hr-friends-add-form input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg); color: var(--text); font: 13px var(--font-sans); }
+.hr-friends-back { align-self: flex-start; margin-top: 8px; padding: 4px 0; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 13px; }
+.hr-friends-back:hover { color: var(--accent); }
+@media (max-width: 680px) {
+  .hr-friends-header { align-items: stretch; flex-direction: column; padding: 20px 16px 12px; }
+  .hr-friends-tabs { padding: 0 16px; overflow-x: auto; }
+  .hr-friends-main { padding: 14px 16px 24px; }
+  .hr-friends-add-form > div { flex-direction: column; }
+}

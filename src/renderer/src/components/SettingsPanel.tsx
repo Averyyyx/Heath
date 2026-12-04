@@ -14,7 +14,8 @@ import {
   Save,
   Trash2,
   LogOut,
-  Keyboard
+  Keyboard,
+  X
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { getHearthSoundPreferences, HEARTH_SOUND_EVENTS, playHearthSound, saveHearthSoundPreferences, type HearthSoundPreferences } from '../lib/sounds';
@@ -974,17 +975,19 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       <div className="settings-section">
         <p className="eyebrow">Hearth Desktop</p>
         <h2>Обновления</h2>
-        {onShowWhatsNew && <Button variant="secondary" onClick={onShowWhatsNew}>Что нового в этой версии</Button>}
         <p className="muted">Hearth проверяет новые Alpha-релизы автоматически при запуске. Здесь можно запустить проверку вручную.</p>
         <div className="update-version-card">
           <div><span>Установленная версия</span><strong>{appVersion}</strong></div>
           <span className="update-version-mark">ALPHA</span>
         </div>
-        <button type="button" className="primary update-check-button" onClick={handleCheckUpdates}
-          disabled={updateStatus.type === 'loading'}>
-          <RefreshCw size={16} className={updateStatus.type === 'loading' ? 'spin' : ''} />
-          {updateStatus.type === 'loading' ? 'Проверяем…' : 'Проверить обновления'}
-        </button>
+        <div className="update-actions">
+          <Button variant="secondary" className="update-check-button" onClick={handleCheckUpdates}
+            disabled={updateStatus.type === 'loading'}>
+            <RefreshCw size={16} className={updateStatus.type === 'loading' ? 'spin' : ''} />
+            {updateStatus.type === 'loading' ? 'Проверяем…' : 'Проверить обновления'}
+          </Button>
+          {onShowWhatsNew && <Button variant="secondary" onClick={onShowWhatsNew}>Что нового в этой версии</Button>}
+        </div>
         {updateProgress !== null && updateStatus.type === 'loading' && (
           <div className="update-progress" aria-label={`Загрузка обновления: ${updateProgress}%`}>
             <div><span style={{ width: `${updateProgress}%` }} /></div><small>{updateProgress}%</small>
@@ -1179,7 +1182,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
             onChange={(event) => setPasswordDraft((current) => ({ ...current, next: event.target.value }))} /></label>
           <label><span>Повторите новый пароль</span><Input type="password" autoComplete="new-password" maxLength={128} value={passwordDraft.confirm}
             onChange={(event) => setPasswordDraft((current) => ({ ...current, confirm: event.target.value }))} /></label>
-          <button type="button" className="primary" onClick={() => void updatePassword()}>Изменить пароль</button>
+          <Button variant="secondary" onClick={() => void updatePassword()}>Изменить пароль</Button>
           {passwordStatus.message && <p className={`status ${passwordStatus.type}`}>{passwordStatus.message}</p>}
         </div>
         <div className="settings-group">
@@ -1189,9 +1192,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           {(!user.twofa_enabled || twoFactorQr) && <label><span>Шестизначный код</span><Input inputMode="numeric" maxLength={6} value={twoFactorToken}
             onChange={(event) => setTwoFactorToken(event.target.value.replace(/\D/g, '').slice(0, 6))} /></label>}
           {!user.twofa_enabled
-            ? <button type="button" className="primary" onClick={() => twoFactorQr ? void confirmTwoFactor('enable') : void startTwoFactor()}>
+            ? <Button variant={twoFactorQr ? 'primary' : 'secondary'} onClick={() => twoFactorQr ? void confirmTwoFactor('enable') : void startTwoFactor()}>
                 {twoFactorQr ? 'Подтвердить и включить' : 'Настроить 2FA'}
-              </button>
+              </Button>
             : <button type="button" className="ghost danger" onClick={() => void confirmTwoFactor('disable')}>Отключить 2FA</button>}
           {twoFactorStatus.message && <p className={`status ${twoFactorStatus.type}`}>{twoFactorStatus.message}</p>}
         </div>
@@ -1229,9 +1232,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         <p className="eyebrow">Публичный профиль</p>
         <h2>Профиль</h2>
         <div className="profile-card-preview">
-          <Avatar user={{ ...user, display_name: accountName, username: accountHandle, avatar_color: profileColor, avatar_preset: profileAvatarPreset, avatar_url: avatarPreview || (profileAvatarPreset !== (user.avatar_preset ?? 0) ? '' : user.avatar_url) }} size={58} />
-          <div><strong>{accountName || 'Ваше имя'}</strong><small>@{accountHandle || 'username'} · #{user.discriminator || '0001'}</small>
-            <p>{profileBio || 'Описание профиля пока пустое.'}</p></div>
+          <Avatar user={{ ...user, display_name: accountName, username: accountHandle, avatar_color: profileColor, avatar_preset: profileAvatarPreset, avatar_url: avatarPreview || (profileAvatarPreset !== (user.avatar_preset ?? 0) ? '' : user.avatar_url) }} size={72} />
+          <div className="profile-card-text"><strong>{accountName || 'Ваше имя'}</strong><small>@{accountHandle || 'username'} · #{user.discriminator || '0001'}</small>
+            {profileBio && <p>{profileBio}</p>}</div>
         </div>
         <div className="settings-group">
           <h3>Статус</h3>
@@ -1240,9 +1243,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
             </Select></Field>
           <Field label="Свой статус"><Input value={profileCustomStatus} maxLength={60} placeholder="Над чем работаете?" onChange={(event) => setProfileCustomStatus(event.target.value)} /></Field>
           <small className="muted">{profileCustomStatus.length}/60</small>
-          <button type="button" className="hr-ui-button secondary" onClick={() => void savePresence()} disabled={presenceBusy}>
+          <Button variant="secondary" onClick={() => void savePresence()} disabled={presenceBusy}>
             {presenceBusy ? 'Сохраняем…' : 'Сохранить статус'}
-          </button>
+          </Button>
           {presenceStatus.message && <p className={`status ${presenceStatus.type}`}>{presenceStatus.message}</p>}
         </div>
         <div className="settings-group">
@@ -1292,7 +1295,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
 
   function renderVoice() {
     return (
-      <div className="settings-section discord-settings-page">
+      <div className="settings-section hr-settings-page">
         <p className="eyebrow">Голос и видео</p>
         <h2>Устройства</h2>
         <p className="muted">Выберите устройства, которые Hearth будет использовать для микрофона и вывода звука. Список обновляется при подключении или отключении оборудования.</p>
@@ -1314,7 +1317,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
 
   function renderNotifications() {
     return (
-      <div className="settings-section discord-settings-page">
+      <div className="settings-section hr-settings-page">
         <p className="eyebrow">Настройки приложения</p>
         <h2>Уведомления и звуки</h2>
         <p className="muted">Единая звуковая палитра Hearth. Каждый сигнал можно отдельно отключить и прослушать.</p>
@@ -1354,7 +1357,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
 
   function renderAccessibility() {
     return (
-      <div className="settings-section discord-settings-page">
+      <div className="settings-section hr-settings-page">
         <p className="eyebrow">Настройки приложения</p>
         <h2>Специальные возможности</h2>
         <p className="muted">Управляйте движением интерфейса и визуальными эффектами.</p>
@@ -1390,7 +1393,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       ]}
     ];
     return (
-      <div className="settings-section discord-settings-page hotkeys-settings">
+      <div className="settings-section hr-settings-page hotkeys-settings">
         <p className="eyebrow">Настройки приложения</p>
         <h2>Горячие клавиши</h2>
         <p className="muted">Быстро перемещайтесь по Hearth без мыши. На macOS сочетания используют Command вместо Ctrl.</p>
@@ -1483,7 +1486,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         </nav>
         <div className="settings-nav-footer">
           {onLogout && <button className="settings-logout" onClick={onLogout}><LogOut size={16} />Выйти из аккаунта</button>}
-          <button className="ghost" onClick={onClose}>Закрыть</button>
+          <button className="settings-close" onClick={onClose}><X size={16} />Закрыть</button>
         </div>
       </motion.aside>
       <motion.section className="settings-content" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
