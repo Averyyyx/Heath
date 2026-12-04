@@ -50,7 +50,7 @@ export function ServerSidebar({
       <footer className="self-card">
         <div>
           <p>{server.role === 'owner' ? 'Вы — владелец' : 'Участник'}</p>
-          <small>{server.description || 'Настройте сервер в любой момент'}</small>
+          <small>{server.description || 'Настройте пространство в любой момент'}</small>
         </div>
         <span className="self-status"><span className="status-dot" />В сети</span>
       </footer>

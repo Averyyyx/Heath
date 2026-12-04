@@ -1081,7 +1081,7 @@ export function MessengerWorkspace({
   }
 
   async function handleCreateServer(payload: { name: string; description: string }) {
-    setServerModalStatus({ type: 'loading', message: 'Создаём сервер…' });
+    setServerModalStatus({ type: 'loading', message: 'Создаём пространство…' });
     try {
       const response = await apiFetch('/api/servers', {
         method: 'POST',
@@ -1090,7 +1090,7 @@ export function MessengerWorkspace({
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.message || 'Не удалось создать сервер');
+        throw new Error(body.message || 'Не удалось создать пространство');
       }
       const data = await response.json();
       setServerModalStatus({ type: 'success', message: 'Сервер готов' });
@@ -1562,7 +1562,7 @@ export function MessengerWorkspace({
           <p>Создайте первое пространство для команды, проекта или сообщества.</p>
           <button className="primary" onClick={() => setShowCreateServer(true)}>
             <Plus size={16} />
-            Создать сервер
+            Создать пространство
           </button>
         </div>
       );
@@ -1579,7 +1579,7 @@ export function MessengerWorkspace({
               onOpenSettings={onOpenSettings}
             />
           ) : (
-            <div className="muted">Выберите сервер из списка слева.</div>
+            <div className="muted">Выберите пространство из списка слева.</div>
           )}
         </section>
         <section className="chat-window">

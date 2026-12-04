@@ -32,7 +32,7 @@ export function CreateServerModal({
         exit={{ opacity: 0, scale: 0.96 }}
       >
         <header>
-          <h2>Создать сервер</h2>
+          <h2>Создать пространство</h2>
           <button className="ghost-icon" onClick={onClose}>
             ✕
           </button>
@@ -61,7 +61,7 @@ export function CreateServerModal({
             />
           </label>
           <button className="primary" type="submit" disabled={status.type === 'loading'}>
-            {status.type === 'loading' ? 'Создаём…' : 'Запустить сервер'}
+            {status.type === 'loading' ? 'Создаём…' : 'Создать пространство'}
           </button>
           {status.message && <p className={`status ${status.type}`}>{status.message}</p>}
         </form>

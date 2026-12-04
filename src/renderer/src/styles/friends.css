@@ -18,7 +18,7 @@
 .hr-friends-main { display: flex; flex: 1 0 auto; flex-direction: column; gap: 14px; padding: 18px 24px 32px; }
 .hr-friends-search { display: flex; min-height: 40px; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text-faint); }
 .hr-friends-search:focus-within { border-color: var(--accent); }
-.hr-friends-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: 13px var(--font-sans); }
+.hr-friends-search input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: 13px var(--font-sans); }
 .hr-friends-list { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .hr-friends-group { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; color: var(--text-muted); font: 600 13px var(--font-sans); }
 .hr-friends-group b { color: var(--text-faint); font-weight: 500; }

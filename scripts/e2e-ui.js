@@ -444,7 +444,7 @@ async function waitForStableModal(page, modal) {
       ['notifications', 'Уведомления и звуки'],
       ['accessibility', 'Специальные возможности'],
       ['premium', 'Hearth Plus'],
-      ['servers', 'Серверы'],
+      ['servers', 'Пространства'],
       ['updates', 'Обновления']
     ];
     for (const theme of ['light', 'dark']) {

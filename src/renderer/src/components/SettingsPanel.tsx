@@ -92,7 +92,7 @@ const CHANNEL_OVERRIDE_FLAGS = [
 
 const PERMISSION_FLAGS = [
   { label: 'Администратор', value: 1 << 0 },
-  { label: 'Управление сервером', value: 1 << 1 },
+  { label: 'Управление пространством', value: 1 << 1 },
   { label: 'Управление ролями', value: 1 << 2 },
   { label: 'Управление каналами', value: 1 << 3 },
   { label: 'Просмотр каналов', value: 1 << 4 },
@@ -276,7 +276,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   async function refreshServers() {
     try {
       const response = await apiFetch('/api/servers');
-      if (!response.ok) throw new Error('Не удалось загрузить сервера');
+      if (!response.ok) throw new Error('Не удалось загрузить пространства');
       const payload = await response.json();
       const items = (payload.servers || []) as Server[];
       setServers(items);
@@ -296,7 +296,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   async function loadServer(serverId: number) {
     try {
       const response = await apiFetch(`/api/servers/${serverId}`);
-      if (!response.ok) throw new Error('Не удалось загрузить сервер');
+      if (!response.ok) throw new Error('Не удалось загрузить пространство');
       const payload = await response.json();
       setServerDetail(payload.server);
     } catch (error) {
@@ -877,7 +877,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
 
   function renderServerManager() {
     if (!servers.length) {
-      return <p className="muted">Вы ещё не управляете серверами. Создайте сервер и настройте его здесь.</p>;
+      return <p className="muted">Вы ещё не управляете пространствами. Создайте пространство и настройте его здесь.</p>;
     }
     return (
       <div className="server-manager">
@@ -899,14 +899,14 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           ))}
         </aside>
         <div className="server-config">
-          {!serverDetail && <p className="muted">Выберите сервер слева, чтобы настроить.</p>}
+          {!serverDetail && <p className="muted">Выберите пространство слева, чтобы настроить его.</p>}
           {serverDetail && (
             <>
               <section className="manager-card">
                 <header>
                   <Users size={18} />
                   <div>
-                    <h3>Профиль сервера</h3>
+                    <h3>Профиль пространства</h3>
                     <p className="muted">Имя, описание, иконка</p>
                   </div>
                 </header>
@@ -944,7 +944,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   function renderServers() {
     return (
       <div className="settings-section">
-        <h2>Управление серверами</h2>
+        <h2>Управление пространствами</h2>
         <p className="muted">Настройте роли, каналы и фирменные звуковые сцены.</p>
         {renderServerManager()}
       </div>
@@ -1477,7 +1477,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           </button>
           <button className={section === 'servers' ? 'active' : ''} onClick={() => setSection('servers')}>
             <Users size={16} />
-            Серверы
+            Пространства
           </button>
           <button className={section === 'updates' ? 'active' : ''} onClick={() => setSection('updates')}>
             <RefreshCw size={16} />
