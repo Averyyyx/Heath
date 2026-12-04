@@ -51,3 +51,46 @@
 .group-title-row .ghost-icon:hover {
   color: var(--accent);
 }
+
+
+.sidebar-channel-category {
+  margin: 3px 0;
+}
+
+.sidebar-channel-category-heading {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 5px 0 8px;
+  gap: 4px;
+}
+
+.sidebar-channel-category-toggle {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-channel-category-toggle strong {
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sidebar-channel-category-heading > .ghost-icon {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+}
