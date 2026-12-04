@@ -8,7 +8,6 @@ import { playHearthSound } from '../lib/sounds';
 import { Avatar } from './Avatar';
 import { Select, Slider, Switch } from './ui';
 import { useVoicePeerLatency } from '../features/voice/useVoicePeerLatency';
-
 type VoiceMember = {
   user: { id: number; username: string; display_name: string; avatar_url: string; avatar_color?: string };
   muted: boolean;
