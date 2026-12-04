@@ -34,6 +34,7 @@ import { DefaultAvatar } from './components/DefaultAvatar';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { WHATS_NEW } from './content/whats-new';
 import { apiFetch } from './lib/api';
+import { hasServerPermission, SERVER_PERMISSION } from './lib/server-permissions';
 import { applyTheme, isThemeChoice, type ThemeChoice } from './lib/theme';
 import { loadingPhrases } from './lib/phrases';
 import { playHearthSound } from './lib/sounds';
@@ -1475,8 +1476,12 @@ export default function App() {
           <MenuAction label="Открыть" onClick={() => { openSidebarTarget(contextMenu.target!); setContextMenu(null); }} />
         </>}
         {contextMenu.server && <>
-          <MenuAction icon={<Plus size={14} />} label="Создать канал" onClick={() => openCreateChannel(contextMenu.server!)} />
-          <MenuAction icon={<Settings size={14} />} label="Настройки пространства" onClick={() => { setContextMenu(null); openSettingsTab('servers'); }} />
+          {hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && (
+            <MenuAction icon={<Plus size={14} />} label="Создать канал" onClick={() => openCreateChannel(contextMenu.server!)} />
+          )}
+          {hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && (
+            <MenuAction icon={<Settings size={14} />} label="Настройки пространства" onClick={() => { setContextMenu(null); openSettingsTab('servers'); }} />
+          )}
           {contextMenu.server.role !== 'owner' && <MenuAction icon={<LogOut size={14} />} label="Покинуть пространство" onClick={() => void leaveServer(contextMenu.server!)} />}
         </>}
       </ContextMenu>}
