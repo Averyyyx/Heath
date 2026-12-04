@@ -55,9 +55,9 @@ export function ServerSidebar({
         const collapsed = collapsedCategories.includes(category.id);
         return <div className="channel-group" key={category.id}>
           <div className="group-title-row">
-            <button type="button" className="category-toggle" onClick={() => setCollapsedCategories((current) => current.includes(category.id) ? current.filter((id) => id !== category.id) : [...current, category.id])}>
+            <button type="button" className="sidebar-channel-category-toggle" onClick={() => setCollapsedCategories((current) => current.includes(category.id) ? current.filter((id) => id !== category.id) : [...current, category.id])}>
               {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
-              <span className="group-title">{category.name}</span>
+              <strong>{category.name}</strong>
             </button>
           </div>
           {!collapsed && children.map(renderChannel)}
