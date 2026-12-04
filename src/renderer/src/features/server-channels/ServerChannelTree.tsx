@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, Hash, Lock, MicOff, HeadphoneOff, Plus, Settings, Volume2 } from 'lucide-react';
+import type { MouseEvent } from 'react';
+import { ChevronDown, ChevronRight, Lock, MicOff, HeadphoneOff, Plus, Settings, Volume2 } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
 import { HashIcon, type SidebarPin } from '../../components/AppChrome';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
@@ -23,7 +24,7 @@ type Props = {
   onOpenChannelSettings: (target: SidebarPin) => void;
   onSelectTextChannel: (server: Server, channelId: number, background: boolean) => void;
   onOpenVoiceChannel: (server: Server, channelId: number) => void;
-  onChannelContextMenu: (event: React.MouseEvent, target: SidebarPin) => void;
+  onChannelContextMenu: (event: MouseEvent, target: SidebarPin) => void;
 };
 
 export function ServerChannelTree({
