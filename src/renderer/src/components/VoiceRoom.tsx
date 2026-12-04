@@ -7,6 +7,7 @@ import { getSocket } from '../lib/socket';
 import { playHearthSound } from '../lib/sounds';
 import { Avatar } from './Avatar';
 import { Select, Slider, Switch } from './ui';
+import { useVoicePeerLatency } from '../features/voice/useVoicePeerLatency';
 
 type VoiceMember = {
   user: { id: number; username: string; display_name: string; avatar_url: string; avatar_color?: string };
@@ -57,6 +58,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
   const joinedRef = useRef(false);
   const audioRefs = useRef<Record<number, HTMLAudioElement | null>>({});
   const analyserFrame = useRef<number | null>(null);
+  const peerLatency = useVoicePeerLatency(peers, joinedAt !== null);
 
   const closePeer = useCallback((peerId: number) => {
     const peer = peers.current.get(peerId);
@@ -443,7 +445,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
           return (
             <article key={member.user.id} className={`voice-member-tile ${((isLocal && speaking) || remoteSpeakingIds.includes(member.user.id)) ? 'speaking' : ''} ${member.muted || !member.canSpeak ? 'muted' : ''}`}>
               {hasVideo ? <video autoPlay playsInline muted={true} ref={(element) => { if (element && videoStream) element.srcObject = videoStream; }} /> : <Avatar user={member.user} size={76} />}
-              <div className="voice-member-label"><strong>{isLocal ? 'Вы' : member.user.display_name || member.user.username}</strong>{(member.muted || !member.canSpeak) && <MicOff size={13} />}{member.deafened && <VolumeX size={13} />}</div>
+              <div className="voice-member-label"><strong>{isLocal ? 'Вы' : member.user.display_name || member.user.username}</strong>{!isLocal && <small className="voice-member-ping">{peerLatency[member.user.id] === undefined ? 'Ping —' : `Ping ${Math.round(peerLatency[member.user.id])} ms`}</small>}{(member.muted || !member.canSpeak) && <MicOff size={13} />}{member.deafened && <VolumeX size={13} />}</div>
             </article>
           );
         })}
