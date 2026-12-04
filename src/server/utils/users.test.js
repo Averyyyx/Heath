@@ -12,7 +12,7 @@ test('sanitized users never expose password hashes or two-factor secrets', () =>
     twofa_secret: 'private-secret',
     twofa_enabled: 1
   };
-  assert.deepEqual(sanitizeUser(user), { id: 7, username: 'yuna', twofa_enabled: 1 });
+  assert.deepEqual(sanitizeUser(user), { id: 7, username: 'yuna', twofa_enabled: 1, badges: [] });
   assert.equal(sanitizeUser(null), null);
 });
 
