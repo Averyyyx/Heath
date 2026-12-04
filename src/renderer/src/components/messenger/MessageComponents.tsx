@@ -2,30 +2,35 @@ import type { ReactNode } from 'react';
 import { Hash, Plus, Settings, Volume2, Copy } from 'lucide-react';
 import type { ChannelMessage, Message, MessageReaction, MessageReply, Server } from '../../types';
 import { Avatar } from '../Avatar';
+import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
 
 export function ServerSidebar({
   server,
   activeChannelId,
   onSelectChannel,
-  onOpenSettings
+  onOpenSettings,
+  onCreateChannel
 }: {
   server: Server;
   activeChannelId: number | null;
   onSelectChannel: (channelId: number) => void;
   onOpenSettings?: () => void;
+  onCreateChannel?: () => void;
 }) {
   const textChannels = server.channels.filter((channel) => channel.type === 'text');
   const voiceChannels = server.channels.filter((channel) => channel.type !== 'text');
+  const canManageServer = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER);
+  const canManageChannels = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS);
   return (
     <>
       <div className="channel-header">
         {server.name}
-        <button type="button" className="ghost-icon" data-tooltip="Настройки пространства" onClick={onOpenSettings}>
+        {canManageServer && onOpenSettings && <button type="button" className="ghost-icon" data-tooltip="Настройки пространства" onClick={onOpenSettings}>
           <Settings size={16} />
-        </button>
+        </button>}
       </div>
       <div className="channel-group">
-        <p className="group-title">текстовые</p>
+        <div className="group-title-row"><p className="group-title">текстовые</p>{canManageChannels && <button type="button" className="ghost-icon" data-tooltip="Создать канал" onClick={onCreateChannel}><Plus size={14} /></button>}</div>
         {textChannels.map((channel) => (
           <button
             key={channel.id}
