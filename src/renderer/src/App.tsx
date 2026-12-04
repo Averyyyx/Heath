@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Home, Users, MessageCircle, Settings, Plus, X, ChevronDown, ChevronRight,
+  Home, Users, MessageCircle, Settings, Plus, X, Minus, Square, ChevronDown, ChevronRight,
   ChevronLeft, ChevronRight as ChevronRightIcon, Pin, Search, Command,
   Phone, PhoneOff, Mic, MicOff, Headphones, HeadphoneOff, Camera, MonitorUp, Lock, LogOut, Moon,
   Sun, Monitor, MoreHorizontal, CornerDownLeft, UserRoundPlus, FolderPlus, RefreshCw, Keyboard,
@@ -1205,7 +1205,16 @@ export default function App() {
         <button type="button" className="titlebar-command" onClick={() => openPalette()} data-tooltip="Найти или выполнить команду (Ctrl+K)">
           <Search size={15} /><span>Найти или выполнить команду</span><kbd>Ctrl K</kbd>
         </button>
-        <div className="titlebar-actions"><span className="titlebar-current">{currentTitle}</span></div>
+        <div className="titlebar-actions">
+          <span className="titlebar-current">{currentTitle}</span>
+          {navigator.userAgent.includes('Windows') && desktopApi && (
+            <div className="window-controls" aria-label="Управление окном">
+              <button type="button" className="window-control" aria-label="Свернуть" title="Свернуть" onClick={() => desktopApi.minimizeWindow()}><Minus size={14} /></button>
+              <button type="button" className="window-control" aria-label="Развернуть или восстановить" title="Развернуть или восстановить" onClick={() => desktopApi.maximizeWindow()}><Square size={12} /></button>
+              <button type="button" className="window-control close" aria-label="Закрыть" title="Закрыть" onClick={() => desktopApi.closeWindow()}><X size={15} /></button>
+            </div>
+          )}
+        </div>
       </header>
 
       {stage === 'login' && <main className="app-stage"><LoginPanel onSuccess={onLoginSuccess} /></main>}
