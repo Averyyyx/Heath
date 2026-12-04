@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { MutableRefObject } from 'react';
 import type SimplePeer from 'simple-peer';
 
 type PeerWithConnection = SimplePeer.Instance & { _pc?: RTCPeerConnection };
 
-export function useVoicePeerLatency(peers: MutableRefObject<Map<number, SimplePeer.Instance>>, active: boolean) {
+export function useVoicePeerLatency(peers: { current: Map<number, SimplePeer.Instance> }, active: boolean) {
   const [latency, setLatency] = useState<Record<number, number>>({});
 
   useEffect(() => {
