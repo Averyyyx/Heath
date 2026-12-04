@@ -1298,7 +1298,7 @@ const statusChoices: StatusChoice[] = [
                               <button type="button" className="ghost-icon" aria-label="Создать канал" data-tooltip="Создать канал" onClick={() => openCreateChannel(server)}><Plus size={14} /></button>
                               <button type="button" className="ghost-icon" aria-label="Создать категорию" data-tooltip="Создать категорию" onClick={() => openCreateCategory(server)}><FolderPlus size={14} /></button>
                             </>}
-                            {hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && (
+                            {(hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) || hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) && (
                               <button type="button" className="ghost-icon" aria-label="Настройки пространства" data-tooltip="Настройки пространства" onClick={() => openSettingsTab('servers')}><Settings size={14} /></button>
                             )}
                           </div>
@@ -1459,7 +1459,7 @@ const statusChoices: StatusChoice[] = [
           {hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && (
             <MenuAction icon={<Plus size={14} />} label="Создать канал" onClick={() => openCreateChannel(contextMenu.server!)} />
           )}
-          {hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && (
+          {(hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) || hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) && (
             <MenuAction icon={<Settings size={14} />} label="Настройки пространства" onClick={() => { setContextMenu(null); openSettingsTab('servers'); }} />
           )}
           {contextMenu.server.role !== 'owner' && <MenuAction icon={<LogOut size={14} />} label="Покинуть пространство" onClick={() => void leaveServer(contextMenu.server!)} />}
