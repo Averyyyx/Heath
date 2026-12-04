@@ -62,7 +62,6 @@ type VoiceInviteInfo = { serverId: number; channelId: number; serverName: string
 type DeepLinkPayload = { type: 'dm'; conversationId: number; messageId?: number } | { type: 'channel'; serverId: number; channelId: number; messageId?: number };
 type ActiveCallInfo = { conversationId: number; title: string; startedAt: number; group?: boolean };
 
-
 const tabHome: WorkspaceTab = { id: 'home', kind: 'home', title: 'Главная', pinned: true };
 const statusChoices: StatusChoice[] = [
   { value: 'online] = useState<ThemeChoice>('system');
@@ -1127,7 +1126,6 @@ const statusChoices: StatusChoice[] = [
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   }
-
 
   function setMic(next: boolean) {
     if (micMuted !== next) playHearthSound(next ? 'mic-off' : 'mic-on');
