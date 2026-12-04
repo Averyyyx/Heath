@@ -24,6 +24,7 @@ import { applyTheme, isThemeChoice } from '../lib/theme';
 import { t } from '../lib/strings';
 import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
 import { RoleEditor } from '../features/server-settings/RoleEditor';
+import { MemberRoleManager } from '../features/server-settings/MemberRoleManager';
 import type { Channel, Server, ServerRole } from '../types';
 
 type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'updates';
@@ -674,6 +675,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
             onClose={() => setRoleEditorOpen(false)} />
         </motion.div>
       </div>}
+      <MemberRoleManager server={server} />
     </>;
   }
 
