@@ -92,7 +92,8 @@ function createMessageSerializers({
         display_name: row.display_name,
         avatar_url: row.avatar_url,
         avatar_color: row.avatar_color || '#D97757',
-        avatar_preset: Number.isInteger(row.avatar_preset) ? row.avatar_preset : 0
+        avatar_preset: Number.isInteger(row.avatar_preset) ? row.avatar_preset : 0,
+        badges: row.is_developer ? ['dev'] : []
       },
       content: row.content,
       attachment: serializeAttachment(row.attachment),
