@@ -24,6 +24,7 @@ import { Field, Input, Select, Textarea, Switch, Slider, Button } from './ui';
 import type { User, UserStatus } from '../types';
 import { applyTheme, isThemeChoice } from '../lib/theme';
 import { t } from '../lib/strings';
+import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
 import type { Channel, Server, ServerRole } from '../types';
 
 type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'updates';
@@ -672,7 +673,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   }
 
   function renderRoles() {
-    if (!serverDetail) return null;
+    if (!serverDetail || !hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) return null;
     return (
       <section className="manager-card">
         <header>
@@ -711,6 +712,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                       <Input
                         type="checkbox"
                         checked={Boolean(draft.permissions & flag.value)}
+                        disabled={flag.value === SERVER_PERMISSION.ADMIN && !hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.ADMIN)}
                         onChange={() => togglePermission(role.id, flag.value)}
                       />
                       {flag.label}
