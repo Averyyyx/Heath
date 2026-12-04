@@ -25,6 +25,7 @@ import type { User, UserStatus } from '../types';
 import { applyTheme, isThemeChoice } from '../lib/theme';
 import { t } from '../lib/strings';
 import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
+import { PERMISSION_FLAGS } from '../lib/server-permission-flags';
 import type { Channel, Server, ServerRole } from '../types';
 
 type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'updates';
@@ -89,19 +90,6 @@ const CHANNEL_OVERRIDE_FLAGS = [
   { label: 'Сообщения', value: 1 << 5 },
   { label: 'Вход в голос', value: 1 << 7 },
   { label: 'Говорить', value: 1 << 8 }
-];
-
-const PERMISSION_FLAGS = [
-  { label: 'Администратор', value: 1 << 0 },
-  { label: 'Управление пространством', value: 1 << 1 },
-  { label: 'Управление ролями', value: 1 << 2 },
-  { label: 'Управление каналами', value: 1 << 3 },
-  { label: 'Просмотр каналов', value: 1 << 4 },
-  { label: 'Отправка сообщений', value: 1 << 5 },
-  { label: 'Модерация сообщений', value: 1 << 6 },
-  { label: 'Вход в голос', value: 1 << 7 },
-  { label: 'Говорить', value: 1 << 8 },
-  { label: 'Транслировать экран', value: 1 << 9 }
 ];
 
 export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', onClose, onLogout, appVersion = '0.0.9-alpha', onCheckUpdates, onShowWhatsNew, audioInputId = '', audioOutputId = '', videoInputId = '', onVideoInputChange, onAudioInputChange, onAudioOutputChange }: SettingsPanelProps) {
