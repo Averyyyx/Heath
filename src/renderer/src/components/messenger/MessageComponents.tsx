@@ -20,6 +20,7 @@ export function ServerSidebar({
 }) {
   const [collapsedCategories, setCollapsedCategories] = useState<number[]>([]);
   const canManageServer = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER);
+  const canManageRoles = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES);
   const canManageChannels = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS);
   const textChannels = server.channels.filter((channel) => channel.type === 'text' && !channel.category_id);
   const voiceChannels = server.channels.filter((channel) => channel.type === 'voice' && !channel.category_id);
@@ -44,7 +45,7 @@ export function ServerSidebar({
     <>
       <div className="channel-header">
         {server.name}
-        {canManageServer && onOpenSettings && <button type="button" className="ghost-icon" data-tooltip="Настройки пространства" onClick={onOpenSettings}>
+        {(canManageServer || canManageRoles) && onOpenSettings && <button type="button" className="ghost-icon" data-tooltip="Настройки пространства" onClick={onOpenSettings}>
           <Settings size={16} />
         </button>}
       </div>
