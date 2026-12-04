@@ -148,6 +148,7 @@ function serializeChannel(channel, currentUserId = null) {
     name: channel.name,
     topic: channel.topic,
     position: channel.position,
+    category_id: channel.category_id ?? null,
     slow_mode_seconds: channel.slow_mode_seconds || 0,
     is_nsfw: Boolean(channel.is_nsfw),
     bitrate: channel.bitrate || 64000,
