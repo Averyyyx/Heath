@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
+import { BadgeCheck } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { User, MessageAuthor, UserStatus } from '../types';
 import { DefaultAvatar } from './DefaultAvatar';
 
-type AvatarUser = Partial<Pick<User, 'id' | 'username' | 'display_name' | 'avatar_url' | 'avatar_color' | 'avatar_preset' | 'status'>> &
-  Partial<Pick<MessageAuthor, 'username' | 'display_name' | 'avatar_url' | 'avatar_color' | 'avatar_preset'>>;
+type AvatarUser = Partial<Pick<User, 'id' | 'username' | 'display_name' | 'avatar_url' | 'avatar_color' | 'avatar_preset' | 'status' | 'badges'>> &
+  Partial<Pick<MessageAuthor, 'username' | 'display_name' | 'avatar_url' | 'avatar_color' | 'avatar_preset' | 'badges'>>;
 
 type AvatarProps = {
   user?: AvatarUser | null;
@@ -39,6 +40,7 @@ export function Avatar({ user, name, size = 36, showStatus = false, className = 
       {showStatus && (
         <i className={`hr-avatar-status ${statusClass[user?.status || 'offline']}`} aria-label={user?.status || 'offline'} />
       )}
+      {user?.badges?.includes('dev') && <BadgeCheck className="hr-avatar-developer-badge" size={14} aria-label="Официальный разработчик Hearth" data-tooltip="Официальный разработчик Hearth" />}
     </span>
   );
 }
