@@ -222,7 +222,7 @@ const {
   generateHandleFromEmail
 } = createIdentityService({ selectUserByUsername });
 
-const { serializeAttachment, normalizeBadges } = require('./utils/serialization');
+const { serializeAttachment } = require('./utils/serialization');
 const { createPermissionService } = require('./services/permissions');
 const { computeBasePermissions, hasPermission } = createPermissionService({
   selectServerMember,
@@ -494,7 +494,7 @@ const {
   insertAttachmentRecord, insertMessage, insertServerAttachmentRecord, insertServerMessage,
   insertServerSettings, insertUserSettings, io, listChannelsForServer,
   listFriendships, listMessageReactions, listServerMembers, listServerMembersDetailed,
-  normalizeBadges, sanitizeUser, selectChannelById, selectChannelMessageReadReceipt,
+  sanitizeUser, selectChannelById, selectChannelMessageReadReceipt,
   selectConversationById, selectFriendshipBetween, selectLastMessageForConversation, selectMemberRoles,
   selectMessageDeliverySummary, selectMessagePin, selectMessageWithAuthor, selectOverridesForChannel,
   selectParticipant, selectParticipants, selectRolesForServer, selectServerById,
@@ -687,7 +687,7 @@ const routeContext = {
   insertMessageDelivery, insertMessagePin, insertMessageReaction, insertPremiumSubscription, insertPremiumTransaction,
   insertRole, insertServer, insertServerMember, io, listChannelMessages, deleteRole, updateRole,
   listChannelPins, listChannelsForServer, listDmPins, listMessages, listServerMembersSerialized,
-  listServersForUser, listVoiceParticipants, messageLimiter, normalizeBadges, passport,
+  listServersForUser, listVoiceParticipants, messageLimiter, passport,
   path, processDmAttachment, processServerAttachment, randomBytes, randomUUID,
   removeFileSafe, removeRoleFromMember, sanitizeUser, selectActiveSubscription, selectAttachmentById,
   selectChannelById, selectChannelReadState, selectMessageWithAuthor, selectPremiumBalance, selectPremiumPlanById,
