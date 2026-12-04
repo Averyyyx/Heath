@@ -16,7 +16,6 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
     db.prepare('INSERT OR IGNORE INTO http_sessions (sid, sess, expires_at) SELECT sid, sess, expires_at FROM app_sessions').run();
   }
 
-  
   db.prepare(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -441,8 +440,6 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
   // Voice sessions are ephemeral: never restore ghost participants after a process restart.
   db.prepare('DELETE FROM voice_sessions').run();
   
-  
-
   return db;
 }
 
