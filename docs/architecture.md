@@ -11,7 +11,7 @@ Hearth is a Windows desktop messenger for developers. The application keeps its 
 - **Group conversations** — `src/server/routes/conversations.js` validates friend relationships, creates the conversation and participant rows in one SQLite transaction, and broadcasts the new conversation to every participant. The renderer's Friends view provides a multi-select flow.
 - **WebRTC** — media is exchanged between call participants. Socket.IO carries signalling; the local server is not a central media relay.
 - **Shared code** — `src/shared` contains application identity, brand configuration, and validation shared by the desktop process and server.
-- **Server permissions in the renderer** — `src/renderer/src/lib/server-permissions.ts` exposes the small permission-bit helpers used to hide server actions the current member cannot perform. The server remains the authority for every mutation.
+- **Server permissions in the renderer** — `src/renderer/src/lib/server-permissions.ts` exposes the permission-bit helpers used to hide server actions the current member cannot perform. `serializeServerEntity` includes the current member's computed permission mask; the server remains the authority for every mutation.
 
 ## Project layout
 
