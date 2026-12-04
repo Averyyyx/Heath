@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { register } = require('./server-management');
 
-function setup({ deny = false } = {}) {
+function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category' } } = {}) {
   const routes = new Map();
   const permissionCalls = [];
   const insertCalls = [];
@@ -23,11 +23,19 @@ function setup({ deny = false } = {}) {
   register({
     PERMISSIONS: { MANAGE_CHANNELS: 1 << 3 },
     app,
+    db: {
+      prepare(sql) {
+        return {
+          get: () => sql.includes('SELECT id, server_id, type') ? parent : undefined,
+          run: (...args) => { insertCalls.push({ sql, args }); return { lastInsertRowid: 21 }; }
+        };
+      }
+    },
     ensureAuthenticated: (_req, _res, next) => next(),
     ensurePermission,
     ensureServerOwnership: () => { throw new Error('Channel management must use role permissions.'); },
     listChannelsForServer: { all: () => [] },
-    insertChannel: { run: (...args) => { insertCalls.push(args); return { lastInsertRowid: 21 }; } },
+    insertChannel: { run: (...args) => { insertCalls.push({ args }); return { lastInsertRowid: 21 }; } },
     selectServerById: { get: (id) => ({ id }) },
     serializeServerEntity: (server) => ({ ...server, channels: [] }),
     broadcastServerUpdate: () => {}
@@ -54,7 +62,35 @@ test('channel creation authorizes members through MANAGE_CHANNELS', () => {
   assert.equal(result.status, 201);
   assert.deepEqual(permissionCalls, [[3, 8, 1 << 3]]);
   assert.equal(insertCalls.length, 1);
-  assert.deepEqual(insertCalls[0].slice(0, 3), [3, 'text', 'dev-room']);
+  assert.deepEqual(insertCalls[0].args.slice(0, 3), [3, 'text', 'dev-room']);
+});
+
+test('category creation stores a category channel without a parent', () => {
+  const { routes, insertCalls } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/channels').at(-1), {
+    name: 'engineering', type: 'category'
+  });
+
+  assert.equal(result.status, 201);
+  assert.deepEqual(insertCalls[0].args, [3, 'category', 'engineering', '', 0, null]);
+});
+
+test('channel creation accepts only a category from the same server', () => {
+  const { routes } = setup({ parent: { id: 12, server_id: 99, type: 'category' } });
+  const result = invoke(routes.get('POST /api/servers/:serverId/channels').at(-1), {
+    name: 'dev-room', type: 'text', category_id: 12
+  });
+
+  assert.equal(result.status, 400);
+});
+
+test('channel creation rejects non-category parents', () => {
+  const { routes } = setup({ parent: { id: 12, server_id: 3, type: 'voice' } });
+  const result = invoke(routes.get('POST /api/servers/:serverId/channels').at(-1), {
+    name: 'dev-room', type: 'text', category_id: 12
+  });
+
+  assert.equal(result.status, 400);
 });
 
 test('channel creation rejects members without MANAGE_CHANNELS', () => {
