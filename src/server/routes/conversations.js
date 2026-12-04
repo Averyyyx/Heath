@@ -44,7 +44,7 @@ function registerConversationRoutes({ app, ensureAuthenticated, friendActionLimi
     if (!Array.isArray(rawIds) || rawIds.length < 2 || rawIds.length > 9) {
       return res.status(400).json({ message: 'Choose between 2 and 9 friends for a group.' });
     }
-    const userIds = rawIds.map(Number);
+    const userIds = rawIds;
     if (userIds.some((id) => !Number.isSafeInteger(id) || id <= 0)
       || new Set(userIds).size !== userIds.length
       || userIds.includes(req.user.id)) {
