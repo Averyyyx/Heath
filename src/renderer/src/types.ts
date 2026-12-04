@@ -26,6 +26,7 @@ export type User = {
   custom_status?: string;
   last_online?: string;
   last_read_message_id?: number | null;
+  badges?: string[];
 };
 
 export type Friend = {
@@ -87,6 +88,7 @@ export type MessageAuthor = {
   avatar_url: string;
   avatar_color?: string;
   avatar_preset?: number | null;
+  badges?: string[];
 };
 
 export type MessageReaction = {
