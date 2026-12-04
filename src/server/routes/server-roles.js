@@ -72,7 +72,7 @@ function register(context) {
       const payload = validateRoleInput(req.body || {}, {
         name: 'Новая роль', color: '#8b5cf6', permissions: 0,
         position: authority.admin
-          ? Math.max(1, Math.min(999, ...selectRolesForServer.all(serverId).map((role) => Number(role.position)).filter(Number.isFinite)))
+          ? Math.max(1, Math.min(999, Math.max(0, ...selectRolesForServer.all(serverId).map((role) => Number(role.position)).filter(Number.isFinite)) - 1))
           : authority.ceiling - 1
       });
       if (!authority.admin && (payload.permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN) {
