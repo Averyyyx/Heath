@@ -141,3 +141,10 @@
   .premium-plan-card > ul { grid-template-columns: 1fr; }
   .premium-overview { min-height: 120px; padding: 18px; }
 }
+
+
+.role-editor-window {
+  width: min(920px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
