@@ -36,6 +36,7 @@ import { WHATS_NEW } from './content/whats-new';
 import { apiFetch } from './lib/api';
 import { hasServerPermission, SERVER_PERMISSION } from './lib/server-permissions';
 import { ServerChannelTree } from './features/server-channels/ServerChannelTree';
+import { countUserMentions, pinStorageKey, sidebarStorageKey, statusChoices, tabStorageKey, unreadStorageKey } from './lib/workspace-state';
 import { applyTheme, isThemeChoice, type ThemeChoice } from './lib/theme';
 import { loadingPhrases } from './lib/phrases';
 import { playHearthSound } from './lib/sounds';
@@ -56,7 +57,6 @@ type WorkspaceTab = {
   unread?: number;
 };
 type ContextState = { x: number; y: number; tabId?: string; target?: SidebarPin; server?: Server } | null;
-type StatusChoice = { value: UserStatus; label: string };
 type IncomingCallInfo = { conversationId: number; from: number; user: User; mediaType: 'audio' | 'video'; groupTitle?: string };
 type VoiceInviteInfo = { serverId: number; channelId: number; serverName: string; channelName: string; from: number; user: User };
 type DeepLinkPayload = { type: 'dm'; conversationId: number; messageId?: number } | { type: 'channel'; serverId: number; channelId: number; messageId?: number };
@@ -65,35 +65,7 @@ type ActiveCallInfo = { conversationId: number; title: string; startedAt: number
 
 const tabHome: WorkspaceTab = { id: 'home', kind: 'home', title: 'Главная', pinned: true };
 const statusChoices: StatusChoice[] = [
-  { value: 'online', label: 'В сети' },
-  { value: 'idle', label: 'Отошёл' },
-  { value: 'dnd', label: 'Не беспокоить' },
-  { value: 'invisible', label: 'Невидимка' }
-];
-
-function tabStorageKey(userId: number) { return `hearth.tabs.v1.${userId}`; }
-function pinStorageKey(userId: number) { return `hearth.pins.v1.${userId}`; }
-function sidebarStorageKey(userId: number) { return `hearth.sidebar-width.v1.${userId}`; }
-function unreadStorageKey(userId: number) { return `hearth.unreads.v1.${userId}`; }
-
-function countUserMentions(content: string, username: string): number {
-  const needle = `@${username.trim().toLocaleLowerCase('en-US')}`;
-  if (!content || needle === '@') return 0;
-  const source = content.toLocaleLowerCase('en-US');
-  const isWord = (character: string) => /[a-z0-9_]/i.test(character);
-  let count = 0;
-  let cursor = 0;
-  while ((cursor = source.indexOf(needle, cursor)) !== -1) {
-    const before = cursor > 0 ? source[cursor - 1] : '';
-    const after = source[cursor + needle.length] || '';
-    if (!isWord(before) && !isWord(after)) count += 1;
-    cursor += needle.length;
-  }
-  return count;
-}
-
-export default function App() {
-  const [theme, setTheme] = useState<ThemeChoice>('system');
+  { value: 'online] = useState<ThemeChoice>('system');
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
