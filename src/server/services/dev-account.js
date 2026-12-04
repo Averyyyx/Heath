@@ -65,7 +65,7 @@ function createDevAccountSeeder({
       logger.log('Dev account password updated from HEARTH_DEV_PASSWORD.');
     }
 
-    const developerHandle = user.username === 'hearth' ? user.username : generateHandleFromEmail('hearth@hearth.local');
+    const developerHandle = /^hearth\d*$/.test(user.username) ? user.username : generateHandleFromEmail('hearth@hearth.local');
     const avatarPreset = Number.isInteger(user.avatar_preset) ? user.avatar_preset : 0;
     markProfile.run('Hearth', developerHandle, '0001', '', '#D97757', avatarPreset, avatarPreset, 'Hearth', developerHandle, user.id);
     user = selectUserById.get(user.id);
