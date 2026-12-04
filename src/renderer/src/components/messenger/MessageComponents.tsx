@@ -30,7 +30,7 @@ export function ServerSidebar({
         </button>}
       </div>
       <div className="channel-group">
-        <div className="group-title-row"><p className="group-title">текстовые</p>{canManageChannels && <button type="button" className="ghost-icon" data-tooltip="Создать канал" onClick={onCreateChannel}><Plus size={14} /></button>}</div>
+        <div className="group-title-row"><p className="group-title">текстовые</p>{canManageChannels && onCreateChannel && <button type="button" className="ghost-icon" data-tooltip="Создать канал" onClick={onCreateChannel}><Plus size={14} /></button>}</div>
         {textChannels.map((channel) => (
           <button
             key={channel.id}
