@@ -73,6 +73,7 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
   ensureUserColumn('email_verified', `email_verified INTEGER DEFAULT 0`);
   ensureUserColumn('twofa_secret', `twofa_secret TEXT`);
   ensureUserColumn('twofa_enabled', `twofa_enabled INTEGER DEFAULT 0`);
+  ensureUserColumn('is_developer', 'is_developer INTEGER DEFAULT 0');
   
   db.prepare(`
     CREATE TABLE IF NOT EXISTS oauth_accounts (
