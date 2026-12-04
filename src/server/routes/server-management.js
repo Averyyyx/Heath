@@ -184,7 +184,7 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
     return res.status(400).json({ message: 'Channel name must be 3-32 characters.' });
   }
   try {
-    ensureServerOwnership(serverId, req.user.id);
+    ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
     const existingCount = listChannelsForServer.all(serverId).length;
     const created = insertChannel.run(serverId, normalizedType, trimmedName, topic.slice(0, 240), existingCount);
     const requestedLimit = Number(req.body?.userLimit);
@@ -206,7 +206,7 @@ app.delete('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, fr
   }
   const channel = selectChannelById.get(channelId);
   if (!channel || channel.server_id !== serverId) return res.status(404).json({ message: 'Канал не найден.' });
-  try { ensureServerOwnership(serverId, req.user.id); }
+  try { ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS); }
   catch (error) { return res.status(error.statusCode || 500).json({ message: error.message }); }
   const attachments = db.prepare('SELECT path FROM server_attachments WHERE channel_id = ?').all(channelId);
   try {
@@ -241,7 +241,7 @@ app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req,
     return res.status(404).json({ message: 'Channel not found.' });
   }
   try {
-    ensureServerOwnership(serverId, req.user.id);
+    ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
     const payload = req.body || {};
     const slowMode = Math.max(0, Math.min(21600, Number(payload.slow_mode_seconds) || 0));
     const isNsfw = payload.is_nsfw ? 1 : 0;
