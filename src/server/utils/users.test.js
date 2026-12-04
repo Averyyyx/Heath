@@ -15,3 +15,16 @@ test('sanitized users never expose password hashes or two-factor secrets', () =>
   assert.deepEqual(sanitizeUser(user), { id: 7, username: 'yuna', twofa_enabled: 1 });
   assert.equal(sanitizeUser(null), null);
 });
+
+test('sanitized developer accounts receive the protected developer badge', () => {
+  const user = sanitizeUser({ id: 1, username: 'hearth', is_developer: 1, password_hash: 'secret', twofa_secret: 'secret' });
+  assert.deepEqual(user.badges, ['dev']);
+  assert.equal('is_developer' in user, false);
+  assert.equal('password_hash' in user, false);
+  assert.equal('twofa_secret' in user, false);
+});
+
+test('ordinary accounts cannot receive a developer badge from their user row', () => {
+  const user = sanitizeUser({ id: 2, username: 'member', is_developer: 0 });
+  assert.deepEqual(user.badges, []);
+});
