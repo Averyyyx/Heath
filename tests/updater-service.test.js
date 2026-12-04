@@ -97,3 +97,45 @@ test('respects the disabled automatic-download preference for an available prere
   assert.deepEqual(downloads, []);
   assert.equal(state.skipUpdateRequested, false);
 });
+
+function serviceFor(releases, version = '0.0.8-alpha') {
+  const mainWindow = makeWindow();
+  const compare = (left, right) => {
+    const key = (value) => String(value).replace(/^v/, '').split(/[.-]/).slice(0, 3).map(Number);
+    const [a, b] = [key(left), key(right)];
+    for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1;
+    return 0;
+  };
+  const service = createUpdaterService({
+    app: { isPackaged: true, getVersion: () => version },
+    brand: { name: 'Hearth', userAgent: 'Hearth-Desktop', repo: { owner: 'Averyyyx', name: 'Hearth' } },
+    fetch: async () => ({ ok: true, json: async () => releases }),
+    compareReleaseVersions: compare,
+    preferences: { getUpdatePreferences: () => ({ autoDownload: false }), setUpdatePreferences() {} },
+    downloader: { readExpectedSha256() {}, downloadAndVerifyUpdate() {}, abortDownload() {} },
+    installer: { installUpdate() {} },
+    getMainWindow: () => mainWindow,
+    getSplashWindow: () => null,
+    setPendingUpdateNotice() {},
+    state: { skipUpdateRequested: false }
+  });
+  return service;
+}
+
+const asset = (version) => [{ name: `Hearth-${version}-Setup.exe`, size: 10, browser_download_url: 'https://example.invalid/s.exe' }];
+
+test('offers a normal (non-prerelease) release as an update', async () => {
+  const service = serviceFor([{ draft: false, prerelease: false, tag_name: 'v0.9.0', assets: asset('0.9.0') }]);
+  const result = await service.checkForUpdates({ interactive: false, startup: true });
+  assert.equal(result.status, 'available');
+  assert.equal(result.version, '0.9.0');
+});
+
+test('ignores drafts and test builds for regular users', async () => {
+  const service = serviceFor([
+    { draft: true, prerelease: false, tag_name: 'v0.9.0', assets: asset('0.9.0') },
+    { draft: false, prerelease: true, tag_name: 'v0.10.0-beta.1', assets: asset('0.10.0-beta.1') }
+  ]);
+  const result = await service.checkForUpdates({ interactive: false, startup: true });
+  assert.equal(result.status, 'up-to-date');
+});

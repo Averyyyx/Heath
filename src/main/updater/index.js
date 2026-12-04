@@ -32,6 +32,8 @@ function createUpdaterService({
     if (splashWindow && !splashWindow.isDestroyed()) splashWindow.webContents.send('update-status', payload);
   }
 
+  const TEST_BUILD_TAG = /-(beta|test|rc|preview)(\.|$)/i;
+
   function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
@@ -58,7 +60,9 @@ function createUpdaterService({
         }
 
         const releases = await response.json();
-        const latest = releases.filter((item) => !item.draft && item.prerelease)
+        // Every published, non-draft release is a candidate, whether or not GitHub marks it as a
+        // prerelease. Test builds (-beta, -test, -rc) are skipped until a test channel exists.
+        const latest = releases.filter((item) => !item.draft && !TEST_BUILD_TAG.test(String(item.tag_name || '')))
           .sort((left, right) => compareReleaseVersions(right.tag_name, left.tag_name))[0];
         if (!latest) {
           const message = `У вас последняя доступная Alpha-версия ${brand.name}.`;

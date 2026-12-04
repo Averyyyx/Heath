@@ -45,7 +45,7 @@ win:
     - target: nsis
       arch:
         - x64
-  artifactName: "${productName}-0.0.9-Setup.${ext}"
+  artifactName: "${productName}-${version}-Setup.${ext}"
   signAndEditExecutable: true
   icon: "resources/icon.ico"
 
