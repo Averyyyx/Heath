@@ -8,11 +8,9 @@ import {
   Star,
   Users,
   Check,
-  Layers,
   Hash,
   Volume2,
   Save,
-  Trash2,
   LogOut,
   Keyboard,
   X
