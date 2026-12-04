@@ -18,3 +18,4 @@
 @import "./styles/settings-pages.css" layer(components);
 @import "./styles/dock.css" layer(components);
 @import "./styles/window-controls.css" layer(components);
+@import "./styles/server-sidebar.css" layer(components);
