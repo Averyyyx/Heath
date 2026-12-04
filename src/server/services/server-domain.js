@@ -205,7 +205,8 @@ function listServerMembersSerialized(serverId) {
       username: member.username,
       display_name: member.display_name,
       avatar_url: member.avatar_url,
-      avatar_color: member.avatar_color || '#D97757'
+      avatar_color: member.avatar_color || '#D97757',
+      badges: member.is_developer ? ['dev'] : []
     },
     role: member.role,
     nickname: member.nickname,
@@ -277,7 +278,8 @@ function listVoiceParticipants(channelId) {
         username: session.username,
         display_name: session.display_name,
         avatar_url: session.avatar_url,
-        avatar_color: session.avatar_color || '#D97757'
+        avatar_color: session.avatar_color || '#D97757',
+        badges: session.is_developer ? ['dev'] : []
       },
       muted: Boolean(session.muted),
       deafened: Boolean(session.deafened),
