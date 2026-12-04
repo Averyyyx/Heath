@@ -206,6 +206,8 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
   ensureChannelColumn('user_limit', 'user_limit INTEGER DEFAULT 8');
   db.prepare('UPDATE channels SET user_limit = 8 WHERE user_limit IS NULL OR user_limit = 0').run();
   ensureChannelColumn('soundscape', "soundscape TEXT DEFAULT ''");
+  ensureChannelColumn('category_id', 'category_id INTEGER REFERENCES channels(id)');
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_channels_category ON channels(server_id, category_id, position, id)').run();
   
   db.prepare(`
     CREATE TABLE IF NOT EXISTS server_messages (
