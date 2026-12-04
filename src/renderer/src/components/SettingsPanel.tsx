@@ -877,6 +877,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
               key={server.id}
               className={`server-row ${activeServerId === server.id ? 'active' : ''}`}
               onClick={() => {
+                setRoleEditorOpen(false);
                 setActiveServerId(server.id);
                 loadServer(server.id);
               }}
