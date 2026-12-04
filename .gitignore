@@ -43,3 +43,6 @@ LICENSES.chromium.html
 /resources/icon-*.png
 /resources/tray-*.png
 /resources/taskbar-badge-*.png
+
+# Local data and credentials
+data/

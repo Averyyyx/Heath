@@ -2,10 +2,10 @@
 
 function createSecretsService({ app, fs, path, crypto, process }) {
   function isDevAccountEnabled() {
-    const flag = process.env.HEARTH_DEV_ACCOUNT;
-    if (flag === 'false' || flag === '0') return false;
-    if (flag === 'true' || flag === '1') return true;
-    return !app.isPackaged || fs.existsSync(path.join(app.getPath('userData'), 'dev-account.enabled'));
+    // The developer account exists only when running from source.
+    if (app.isPackaged) return false;
+    const flag = String(process.env.HEARTH_DEV_ACCOUNT || '').toLowerCase();
+    return flag !== 'false' && flag !== '0';
   }
 
   function getOrCreateSecrets() {

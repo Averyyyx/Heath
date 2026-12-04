@@ -26,7 +26,6 @@ Build the application with `npm run build:app`. Create the Windows installer wit
 - [Architecture](docs/architecture.md)
 - [Development setup](docs/development.md)
 - [Releasing](docs/releasing.md)
-- [Developer test account](docs/dev-account.md)
 - [Engineering backlog](docs/backlog.md)
 
 ---
@@ -57,5 +56,4 @@ npm ci --prefix src/renderer
 - [Архитектура](docs/architecture.md)
 - [Настройка разработки](docs/development.md)
 - [Сборка релиза](docs/releasing.md)
-- [Тестовый аккаунт разработчика](docs/dev-account.md)
 - [Технический список задач](docs/backlog.md)

@@ -5,13 +5,17 @@ const brand = require('../shared/brand');
 const path = require('node:path');
 
 function createServerConfig(env = process.env, baseDir = __dirname) {
-  if (!env.SESSION_SECRET) {
-    console.warn('WARNING: Using default SESSION_SECRET. Set SESSION_SECRET in production!');
-    env.SESSION_SECRET = 'hearth-desktop-session-secret-change-in-production';
-  }
-  if (!env.JWT_SECRET) {
-    console.warn('WARNING: Using default JWT_SECRET. Set JWT_SECRET in production!');
-    env.JWT_SECRET = 'hearth-desktop-jwt-secret-change-in-production';
+  const defaultsAllowed = env.ELECTRON_DESKTOP === '1' || (env.NODE_ENV && env.NODE_ENV !== 'production');
+  for (const [name, fallback] of [
+    ['SESSION_SECRET', 'hearth-desktop-session-secret-change-in-production'],
+    ['JWT_SECRET', 'hearth-desktop-jwt-secret-change-in-production']
+  ]) {
+    if (env[name]) continue;
+    if (!defaultsAllowed) {
+      throw new Error(`${name} is required in production. Set it in the environment before starting the server.`);
+    }
+    console.warn(`WARNING: Using the built-in ${name}. This is only acceptable for local development.`);
+    env[name] = fallback;
   }
   if (!env.CLIENT_ORIGIN) env.CLIENT_ORIGIN = 'http://localhost:4000';
   if (!env.NODE_ENV) env.NODE_ENV = 'production';

@@ -45,6 +45,4 @@ npm run electron:build
 
 The CI workflow checks the baseline API/event inventory, runs the Node test suite, type-checks the renderer, builds the app, and captures UI screenshots with Playwright.
 
-## Developer account
 
-See [Developer test account](dev-account.md) for local-only test account setup and safety rules.

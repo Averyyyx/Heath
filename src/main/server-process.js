@@ -65,11 +65,18 @@ function createServerProcessService({
     }
 
     const secrets = getOrCreateSecrets();
+    const inheritedEnv = { ...process.env };
+    if (app.isPackaged) {
+      // A packaged app never honours developer or sandbox switches from the user's environment.
+      for (const key of Object.keys(inheritedEnv)) {
+        if (key.startsWith('HEARTH_DEV_') || key === 'HEARTH_PREMIUM_SANDBOX') delete inheritedEnv[key];
+      }
+    }
     const child = fork(serverPath, [], {
       cwd: serverCwd,
       execPath: runtime.execPath,
       env: {
-        ...process.env,
+        ...inheritedEnv,
         ...(runtime.useElectronAsNode ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
         ELECTRON_DESKTOP: '1',
         USE_MEMORY_SESSION: 'true',

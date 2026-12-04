@@ -29,7 +29,11 @@ app.get('/api/premium/status', ensureAuthenticated, (req, res) => {
   });
 });
 
+const paymentsEnabled = () => process.env.HEARTH_PREMIUM_SANDBOX === 'true';
+const paymentsUnavailable = (res) => res.status(501).json({ message: 'Payments are not available yet.' });
+
 app.post('/api/premium/checkout', ensureAuthenticated, (req, res) => {
+  if (!paymentsEnabled()) return paymentsUnavailable(res);
   const planId = Number(req.body?.planId);
   if (!Number.isFinite(planId)) {
     return res.status(400).json({ message: 'Invalid plan id.' });
@@ -62,6 +66,7 @@ app.post('/api/premium/checkout', ensureAuthenticated, (req, res) => {
 });
 
 app.post('/api/premium/confirm', ensureAuthenticated, (req, res) => {
+  if (!paymentsEnabled()) return paymentsUnavailable(res);
   const transactionId = Number(req.body?.transactionId);
   if (!Number.isFinite(transactionId)) {
     return res.status(400).json({ message: 'Invalid transaction id.' });

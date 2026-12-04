@@ -2,6 +2,8 @@
 
 const { randomBytes } = require('node:crypto');
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
+
 function createDevAccountSeeder({
   process,
   path,
@@ -26,10 +28,11 @@ function createDevAccountSeeder({
     const flag = String(process.env.HEARTH_DEV_ACCOUNT || '').toLowerCase();
     if (flag !== 'true' && flag !== '1') return false;
 
+    const host = String(process.env.HOST || (isDesktop ? '127.0.0.1' : '')).trim().toLowerCase();
     const looksLikePublicDeployment =
       REQUIRE_HTTPS || String(process.env.CLIENT_ORIGIN || '').startsWith('https://');
-    if (!isDesktop && looksLikePublicDeployment) {
-      logger.warn('HEARTH_DEV_ACCOUNT ignored: the dev account is never created on a public HTTPS deployment.');
+    if (!LOOPBACK_HOSTS.has(host) || looksLikePublicDeployment) {
+      logger.warn('HEARTH_DEV_ACCOUNT ignored: the account is created only for a local, non-public server.');
       return false;
     }
 
@@ -53,11 +56,11 @@ function createDevAccountSeeder({
       user = selectUserById.get(user.id);
 
       if (configuredPassword) {
-        logger.log(`Dev account created: ${email} (password from HEARTH_DEV_PASSWORD)`);
+        logger.log('Dev account created.');
       } else {
         const credentialsFile = path.join(dataDir, 'dev-account.txt');
         fs.writeFileSync(credentialsFile, `email: ${email}\npassword: ${password}\n`, { mode: 0o600 });
-        logger.log(`Dev account created: ${email} (password saved to ${credentialsFile})`);
+        logger.log('Dev account created.');
       }
     } else if (configuredPassword && !bcrypt.compareSync(configuredPassword, user.password_hash || '')) {
       updatePasswordHash.run(bcrypt.hashSync(configuredPassword, 12), user.id);

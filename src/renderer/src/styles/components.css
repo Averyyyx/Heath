@@ -565,17 +565,13 @@
   gap: 14px;
 }
 
-.premium-card .price {
-  font-family: var(--font-serif);
-  font-size: var(--text-2xl);
-  font-weight: 600;
-}
-
-.premium-card .price span {
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
+.premium-card .premium-soon {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
   color: var(--text-muted);
-  margin-left: 6px;
+  font-size: var(--text-sm);
 }
 
 .premium-card ul {

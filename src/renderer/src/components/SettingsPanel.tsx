@@ -73,17 +73,6 @@ type PremiumStatus = {
   renews_at: string | null;
 };
 
-type TransactionResponse = {
-  transaction: {
-    id: number;
-    plan_id: number;
-    payment_intent: string;
-    client_secret: string;
-    amount_cents: number;
-    currency: string;
-  };
-};
-
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
 
 const themeOptions = ['light', 'dark', 'system'] as const;
@@ -152,7 +141,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   const [roleStatus, setRoleStatus] = useState<Status>({ type: 'idle' });
   const [channelStatus, setChannelStatus] = useState<Status>({ type: 'idle' });
   const [premium, setPremium] = useState<PremiumResponse | null>(null);
-  const [premiumStatus, setPremiumStatus] = useState<Status>({ type: 'idle' });
   const [updateStatus, setUpdateStatus] = useState<Status>({ type: 'idle' });
   const [autoDownloadUpdates, setAutoDownloadUpdates] = useState(true);
   const [updateProgress, setUpdateProgress] = useState<number | null>(null);
@@ -536,38 +524,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
     }
   }
 
-  async function purchasePlan(planId: number) {
-    setPremiumStatus({ type: 'loading', message: `Создаём ${premium?.brand ?? 'Hearth Plus'}…` });
-    try {
-      const response = await apiFetch('/api/premium/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId })
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось создать заказ');
-      }
-      const checkout = (await response.json()) as TransactionResponse;
-      const confirm = await apiFetch('/api/premium/confirm', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transactionId: checkout.transaction.id })
-      });
-      if (!confirm.ok) {
-        const payload = await confirm.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось подтвердить');
-      }
-      setPremiumStatus({ type: 'success', message: `${premium?.brand ?? 'Hearth Plus'} активирован!` });
-      const statusResponse = await apiFetch('/api/premium/status');
-      if (statusResponse.ok) {
-        setSubscription((await statusResponse.json()) as PremiumStatus);
-      }
-    } catch (error) {
-      setPremiumStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
   function renderAppearance() {
     if (!settings) {
       return <p className="muted">Загружаем…</p>;
@@ -635,7 +591,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           </p>
         )}
         <p className="muted">
-          Персонализируйте фон, получайте уникальные значки и поддерживайте сервера. Всё, как в Discord Nitro.
+          Персонализируйте фон, получайте уникальные значки и поддерживайте пространства.
         </p>
         <div className="premium-grid">
           {premium.plans.map((plan) => (
@@ -643,10 +599,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
               <header>
                 <h3>{plan.name}</h3>
                 <p className="muted">{plan.description}</p>
-                <div className="price">
-                  ${(plan.price_cents / 100).toFixed(2)}
-                  <span>/мес</span>
-                </div>
               </header>
               <ul>
                 {plan.perks.map((perk) => (
@@ -656,13 +608,12 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                   </li>
                 ))}
               </ul>
-              <button className="primary" onClick={() => purchasePlan(plan.id)} disabled={premiumStatus.type === 'loading' || Boolean(subscription?.active)}>
-                {subscription?.active ? 'Уже активно' : 'Активировать'}
-              </button>
+              <p className="premium-soon">
+                {subscription?.active ? 'Подписка уже активна.' : 'Скоро. Подписка появится позже.'}
+              </p>
             </article>
           ))}
         </div>
-        {premiumStatus.message && <p className={`status ${premiumStatus.type}`}>{premiumStatus.message}</p>}
       </div>
     );
   }

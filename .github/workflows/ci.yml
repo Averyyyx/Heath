@@ -72,6 +72,9 @@ jobs:
         timeout-minutes: 12
         run: npm test
 
+      - name: Check file structure
+        run: npm run check:structure
+
       - name: Check Hearth brand references
         run: node scripts/check-brand.js
 
@@ -123,15 +126,22 @@ jobs:
           $env:NODE_ENV = 'production'
           $env:USE_MEMORY_SESSION = 'true'
           $env:CLIENT_ORIGIN = 'http://127.0.0.1:4000'
+          function New-RandomSecret { $bytes = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); [Convert]::ToBase64String($bytes) }
+          $e2ePassword = (New-RandomSecret) + 'aA1!'
+          $sessionSecret = New-RandomSecret
+          $jwtSecret = New-RandomSecret
+          foreach ($value in @($e2ePassword, $sessionSecret, $jwtSecret)) { Write-Output "::add-mask::$value" }
           $env:HEARTH_DEV_ACCOUNT = 'true'
           $env:HEARTH_DEV_EMAIL = 'dev@hearth.local'
-          $env:HEARTH_DEV_PASSWORD = 'Hearth-E2E-Password-2026!'
-          $env:SESSION_SECRET = 'hearth-e2e-temporary-session-secret'
+          $env:HEARTH_DEV_PASSWORD = $e2ePassword
+          $env:SESSION_SECRET = $sessionSecret
+          $env:JWT_SECRET = $jwtSecret
+          $env:HEARTH_PREMIUM_SANDBOX = 'true'
           $env:DB_PATH = Join-Path $env:RUNNER_TEMP 'hearth-e2e.db'
           $env:DATA_DIR = Join-Path $env:RUNNER_TEMP 'hearth-e2e-data'
           $env:HEARTH_E2E_URL = 'http://127.0.0.1:4000'
           $env:HEARTH_E2E_EMAIL = 'dev@hearth.local'
-          $env:HEARTH_E2E_PASSWORD = 'Hearth-E2E-Password-2026!'
+          $env:HEARTH_E2E_PASSWORD = $e2ePassword
           $env:HEARTH_E2E_SCREENSHOT_DIR = 'artifacts/current/shots'
           $stdout = Join-Path $env:RUNNER_TEMP 'hearth-e2e-server.log'
           $stderr = Join-Path $env:RUNNER_TEMP 'hearth-e2e-server-error.log'

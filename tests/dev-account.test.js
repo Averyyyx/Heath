@@ -92,3 +92,33 @@ test('creates a local developer account, applies badges and grants a developer s
     fs.rmSync(f.root, { recursive: true, force: true });
   }
 });
+
+test('never seeds a developer account when the server listens on a public address', () => {
+  for (const host of ['0.0.0.0', '', undefined]) {
+    const f = fixture({
+      process: { env: { HEARTH_DEV_ACCOUNT: 'true', ...(host === undefined ? {} : { HOST: host }) } },
+      isDesktop: false
+    });
+    try {
+      assert.equal(f.service.seedDevAccount(), false, `HOST=${host}`);
+      assert.equal(f.calls.some((call) => call[0] === 'insertUser'), false);
+    } finally {
+      fs.rmSync(f.root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('seeds a developer account for an explicit loopback host and never logs the password or path', () => {
+  const f = fixture({ process: { env: { HEARTH_DEV_ACCOUNT: 'true', HOST: '127.0.0.1' } }, isDesktop: false });
+  try {
+    assert.equal(f.service.seedDevAccount(), true);
+    const logged = JSON.stringify(f.calls.filter((call) => call[0] === 'log'));
+    assert.equal(logged.includes(f.root), false);
+    const file = path.join(f.root, 'dev-account.txt');
+    assert.equal(fs.existsSync(file), true);
+    const password = /password: (.+)/.exec(fs.readFileSync(file, 'utf8'))[1];
+    assert.equal(logged.includes(password), false);
+  } finally {
+    fs.rmSync(f.root, { recursive: true, force: true });
+  }
+});

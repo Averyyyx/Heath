@@ -25,20 +25,24 @@ test('creates strong desktop secrets once and reuses them', () => {
   }
 });
 
-test('respects explicit developer-account environment flags and packaged opt-in file', () => {
+test('the developer account is available only when running from source', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hearth-dev-account-'));
-  const app = { isPackaged: true, getPath: () => root };
   const saved = process.env.HEARTH_DEV_ACCOUNT;
   try {
-    const service = createSecretsService({ app, fs, path, crypto, process });
+    const source = createSecretsService({ app: { isPackaged: false, getPath: () => root }, fs, path, crypto, process });
+    const packaged = createSecretsService({ app: { isPackaged: true, getPath: () => root }, fs, path, crypto, process });
     delete process.env.HEARTH_DEV_ACCOUNT;
-    assert.equal(service.isDevAccountEnabled(), false);
-    fs.writeFileSync(path.join(root, 'dev-account.enabled'), '1');
-    assert.equal(service.isDevAccountEnabled(), true);
+    assert.equal(source.isDevAccountEnabled(), true);
+    assert.equal(packaged.isDevAccountEnabled(), false);
     process.env.HEARTH_DEV_ACCOUNT = 'false';
-    assert.equal(service.isDevAccountEnabled(), false);
+    assert.equal(source.isDevAccountEnabled(), false);
+    process.env.HEARTH_DEV_ACCOUNT = '0';
+    assert.equal(source.isDevAccountEnabled(), false);
     process.env.HEARTH_DEV_ACCOUNT = 'true';
-    assert.equal(service.isDevAccountEnabled(), true);
+    assert.equal(packaged.isDevAccountEnabled(), false);
+    fs.writeFileSync(path.join(root, 'enable-flag-file'), '1');
+    delete process.env.HEARTH_DEV_ACCOUNT;
+    assert.equal(packaged.isDevAccountEnabled(), false);
   } finally {
     if (saved === undefined) delete process.env.HEARTH_DEV_ACCOUNT;
     else process.env.HEARTH_DEV_ACCOUNT = saved;

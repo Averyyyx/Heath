@@ -29,5 +29,4 @@ npm start
 - [Архитектура](docs/architecture.md)
 - [Настройка разработки](docs/development.md)
 - [Сборка релиза](docs/releasing.md)
-- [Тестовый аккаунт разработчика](docs/dev-account.md)
 - [Технический список задач](docs/backlog.md)

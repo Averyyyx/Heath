@@ -41,3 +41,23 @@ test('server config respects explicit environment values', () => {
   assert.equal(config.REQUIRE_HTTPS, true);
   assert.deepEqual([...config.ALLOWED_EXTENSIONS], ['.png', '.webp']);
 });
+
+test('server config refuses built-in secrets in production outside the desktop app', () => {
+  assert.throws(() => createServerConfig({ NODE_ENV: 'production' }, __dirname), /SESSION_SECRET is required/);
+  assert.throws(
+    () => createServerConfig({ NODE_ENV: 'production', SESSION_SECRET: 'a'.repeat(40) }, __dirname),
+    /JWT_SECRET is required/
+  );
+});
+
+test('server config accepts explicit production secrets', () => {
+  const env = { NODE_ENV: 'production', SESSION_SECRET: 'a'.repeat(40), JWT_SECRET: 'b'.repeat(40) };
+  createServerConfig(env, __dirname);
+  assert.equal(env.SESSION_SECRET, 'a'.repeat(40));
+});
+
+test('server config allows built-in secrets outside production', () => {
+  const env = { NODE_ENV: 'development' };
+  createServerConfig(env, __dirname);
+  assert.ok(env.SESSION_SECRET && env.JWT_SECRET);
+});

@@ -66,3 +66,38 @@ test('starts the embedded server with the Electron runtime and the Hearth data p
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('a packaged app never forwards developer or sandbox switches to the embedded server', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hearth-server-process-'));
+  const serverPath = path.join(root, 'src', 'server', 'index.js');
+  fs.mkdirSync(path.dirname(serverPath), { recursive: true });
+  fs.writeFileSync(serverPath, '');
+  let forkArgs;
+  const service = createServerProcessService({
+    app: { isQuitting: false, getPath: () => path.join(root, 'profile'), isPackaged: true },
+    path,
+    fs,
+    fork: (...args) => { forkArgs = args; return makeChild(); },
+    http: {},
+    process: {
+      execPath: '/runtime/Hearth.exe',
+      env: { PATH: 'p', HEARTH_DEV_ACCOUNT: 'true', HEARTH_DEV_EMAIL: 'x@y.z', HEARTH_DEV_PASSWORD: 'secret', HEARTH_PREMIUM_SANDBOX: 'true' }
+    },
+    paths: { serverPath, serverWorkingDirectory: root },
+    serverPort: 4000,
+    serverUrl: 'http://127.0.0.1:4000',
+    getOrCreateSecrets: () => ({ SESSION_SECRET: 's', JWT_SECRET: 'j' }),
+    isDevAccountEnabled: () => false
+  });
+  try {
+    service.startServer();
+    const env = forkArgs[2].env;
+    assert.equal(env.HEARTH_DEV_ACCOUNT, 'false');
+    assert.equal(env.HEARTH_DEV_EMAIL, undefined);
+    assert.equal(env.HEARTH_DEV_PASSWORD, undefined);
+    assert.equal(env.HEARTH_PREMIUM_SANDBOX, undefined);
+    service.stop();
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
