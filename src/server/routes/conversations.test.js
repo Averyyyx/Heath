@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { registerConversationRoutes } = require('./conversations');
 
-function setup() {
+function setup(options = {}) {
   const routes = new Map();
   const participants = [];
   const calls = [];
@@ -23,7 +23,10 @@ function setup() {
     normalizeHandle: (value) => String(value || '').trim().toLowerCase(),
     selectUserByUsername: { get: () => null },
     selectUserById: { get: (id) => id === 10 || id === 11 ? { id } : null },
-    ensureFriends: (ownerId, friendId) => { calls.push(['friend', ownerId, friendId]); return friendId === 10 || friendId === 11; },
+    ensureFriends: (ownerId, friendId) => {
+      calls.push(['friend', ownerId, friendId]);
+      return options.isFriend ? options.isFriend(ownerId, friendId) : friendId === 10 || friendId === 11;
+    },
     selectConversationBetween: { get: () => null },
     insertConversation: { run: (type, title) => { calls.push(['conversation', type, title]); return { lastInsertRowid: 42 }; } },
     insertParticipant: { run: (...args) => participants.push(args) },
@@ -73,4 +76,29 @@ test('group conversation creation rejects unknown users without partial records'
   assert.equal(result.status, 404);
   assert.equal(calls.some((entry) => entry[0] === 'conversation'), false);
   assert.equal(participants.length, 0);
+});
+
+test('group conversation creation rejects string IDs, duplicates, and the current user', () => {
+  const { routes, calls } = setup();
+  const create = routes.get('POST /api/conversations/group');
+  for (const userIds of [['10', 11], [10, 10], [7, 10]]) {
+    const result = invoke(create, { userIds });
+    assert.equal(result.status, 400);
+  }
+  assert.equal(calls.some((entry) => entry[0] === 'conversation'), false);
+});
+
+test('group conversation creation rejects participants who are not friends', () => {
+  const { routes, calls, participants } = setup({ isFriend: (_ownerId, friendId) => friendId === 10 });
+  const result = invoke(routes.get('POST /api/conversations/group'), { userIds: [10, 11] });
+  assert.equal(result.status, 403);
+  assert.equal(calls.some((entry) => entry[0] === 'conversation'), false);
+  assert.equal(participants.length, 0);
+});
+
+test('group conversation creation limits the selected friend count', () => {
+  const { routes, calls } = setup();
+  const result = invoke(routes.get('POST /api/conversations/group'), { userIds: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19] });
+  assert.equal(result.status, 400);
+  assert.equal(calls.some((entry) => entry[0] === 'conversation'), false);
 });
