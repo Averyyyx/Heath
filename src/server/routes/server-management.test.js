@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { register } = require('./server-management');
 
-function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category' } } = {}) {
+function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category' }, channelType = 'text' } = {}) {
   const routes = new Map();
   const permissionCalls = [];
   const insertCalls = [];
@@ -38,7 +38,7 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     insertChannel: { run: (...args) => { insertCalls.push({ args }); return { lastInsertRowid: 21 }; } },
     updateServerProfile: { run: (...args) => { insertCalls.push({ profile: args }); } },
     selectServerById: { get: (id) => ({ id }) },
-    selectChannelById: { get: (id) => id === 7 ? { id, server_id: 3, type: 'text', name: 'general', topic: '', slow_mode_seconds: 0, is_nsfw: 0, bitrate: 64000, user_limit: 0, soundscape: '', category_id: null } : null },
+    selectChannelById: { get: (id) => id === 7 ? { id, server_id: 3, type: channelType, name: 'general', topic: '', slow_mode_seconds: 0, is_nsfw: 0, bitrate: 64000, user_limit: 0, soundscape: '', category_id: null } : null },
     serializeChannel: (channel) => channel,
     serializeServerEntity: (server) => ({ ...server, channels: [] }),
     broadcastServerUpdate: () => {}
@@ -154,7 +154,7 @@ test('channel settings reject a category from another space', () => {
 });
 
 test('channel settings reject category nesting and invalid category identifiers', () => {
-  const { routes, insertCalls } = setup();
+  const { routes, insertCalls } = setup({ channelType: 'category' });
   const handler = routes.get('PUT /api/servers/:serverId/channels/:channelId').at(-1);
   const nested = invoke(handler, { category_id: 13 });
   const invalid = invoke(handler, { category_id: 'not-an-id' });
