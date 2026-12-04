@@ -1,4 +1,4 @@
-import { Layers, Save, Trash2 } from 'lucide-react';
+import { Layers, Save, Trash2, X } from 'lucide-react';
 import { Input } from '../../components/ui';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
 import { PERMISSION_FLAGS } from '../../lib/server-permission-flags';
@@ -13,9 +13,10 @@ type Props = {
   onTogglePermission: (roleId: number, flag: number) => void;
   onSave: (roleId: number) => void;
   onDelete: (roleId: number) => void;
+  onClose: () => void;
 };
 
-export function RoleEditor({ server, roleDrafts, status, onCreate, onDraftChange, onTogglePermission, onSave, onDelete }: Props) {
+export function RoleEditor({ server, roleDrafts, status, onCreate, onDraftChange, onTogglePermission, onSave, onDelete, onClose }: Props) {
   const canGrantAdmin = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.ADMIN);
   return (
     <section className="manager-card">
@@ -23,6 +24,7 @@ export function RoleEditor({ server, roleDrafts, status, onCreate, onDraftChange
         <Layers size={18} />
         <div><h3>Роли и разрешения</h3><p className="muted">Определите иерархию и доступ.</p></div>
         <button className="ghost" type="button" onClick={onCreate}>+ Создать роль</button>
+        <button className="ghost-icon" type="button" aria-label="Закрыть редактор ролей" onClick={onClose}><X size={16} /></button>
       </header>
       <div className="role-grid">
         {server.roles.map((role) => {
