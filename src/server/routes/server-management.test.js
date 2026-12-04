@@ -163,3 +163,16 @@ test('channel settings reject category nesting and invalid category identifiers'
   assert.equal(invalid.status, 400);
   assert.equal(insertCalls.some((call) => call.sql && call.sql.includes('UPDATE channels')), false);
 });
+
+
+test('channel settings can remove a channel from its category', () => {
+  const { routes, insertCalls } = setup();
+  const result = invoke(routes.get('PUT /api/servers/:serverId/channels/:channelId').at(-1), {
+    category_id: null
+  });
+
+  assert.equal(result.status, 200);
+  const update = insertCalls.find((call) => call.sql && call.sql.includes('UPDATE channels'));
+  assert.ok(update);
+  assert.equal(update.args.at(-2), null);
+});
