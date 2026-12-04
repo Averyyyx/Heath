@@ -6,7 +6,7 @@ module.exports = Object.freeze({
   cssPrefix: 'hr',
   protocol: 'hearth',
   envPrefix: 'HEARTH_',
-  repo: Object.freeze({ owner: 'Averyyyx', name: 'Nexo' }),
+  repo: Object.freeze({ owner: 'Averyyyx', name: 'Heath' }),
   premium: 'Hearth Plus',
   userAgent: 'Hearth-Desktop'
 });
