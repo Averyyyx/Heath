@@ -1307,13 +1307,23 @@ export default function App() {
                     action={<button type="button" className="ghost-icon" aria-label="Создать пространство" data-tooltip="Создать пространство" onClick={() => setCreateSpaceOpen(true)}><Plus size={14} /></button>}>
                     {servers.map((server) => (
                       <div className="sidebar-server" key={server.id}>
-                        <button type="button" className="sidebar-server-head" onClick={() => setExpandedServers((current) => current.includes(server.id) ? current.filter((id) => id !== server.id) : [...current, server.id])}
-                          onContextMenu={(event) => { event.preventDefault(); setContextMenu({ x: event.clientX, y: event.clientY, server }); }}>
-                          {expandedServers.includes(server.id) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                          <span className="server-tree-icon">{server.icon && (server.icon.startsWith('http') || server.icon.startsWith('data:image/'))
-                            ? <img src={server.icon} alt="" /> : server.icon || <DefaultAvatar preset={(server.id * 7 + 3) % 12} size={26} />}</span>
-                          <strong>{server.name}</strong>
-                        </button>
+                        <div className="sidebar-server-heading">
+                          <button type="button" className="sidebar-server-head" onClick={() => setExpandedServers((current) => current.includes(server.id) ? current.filter((id) => id !== server.id) : [...current, server.id])}
+                            onContextMenu={(event) => { event.preventDefault(); setContextMenu({ x: event.clientX, y: event.clientY, server }); }}>
+                            {expandedServers.includes(server.id) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            <span className="server-tree-icon">{server.icon && (server.icon.startsWith('http') || server.icon.startsWith('data:image/'))
+                              ? <img src={server.icon} alt="" /> : server.icon || <DefaultAvatar preset={(server.id * 7 + 3) % 12} size={26} />}</span>
+                            <strong>{server.name}</strong>
+                          </button>
+                          <div className="sidebar-server-actions">
+                            {hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && (
+                              <button type="button" className="ghost-icon" aria-label="Создать канал" data-tooltip="Создать канал" onClick={() => openCreateChannel(server)}><Plus size={14} /></button>
+                            )}
+                            {hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && (
+                              <button type="button" className="ghost-icon" aria-label="Настройки пространства" data-tooltip="Настройки пространства" onClick={() => openSettingsTab('servers')}><Settings size={14} /></button>
+                            )}
+                          </div>
+                        </div>
                         {expandedServers.includes(server.id) && server.channels.map((channel) => {
                           const item: SidebarPin = { id: `channel:${channel.id}`, kind: 'channel', title: `${channel.name} · ${server.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id };
                           if (channel.type === 'voice') {
