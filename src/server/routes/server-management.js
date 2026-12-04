@@ -56,7 +56,7 @@ app.put('/api/servers/:serverId/profile', ensureAuthenticated, (req, res) => {
     return res.status(400).json({ message: 'Server name must be between 3 and 48 characters.' });
   }
   try {
-    ensureServerOwnership(serverId, req.user.id);
+    ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_SERVER);
     const existing = selectServerById.get(serverId);
     updateServerProfile.run(
       name ? name.trim() : existing.name,
