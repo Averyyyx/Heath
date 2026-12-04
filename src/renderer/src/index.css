@@ -20,3 +20,4 @@
 @import "./styles/window-controls.css" layer(components);
 @import "./styles/server-sidebar.css" layer(components);
 @import "./styles/voice-room.css" layer(components);
+@import "./styles/developer-badge.css" layer(components);
