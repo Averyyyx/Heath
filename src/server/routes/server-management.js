@@ -2,12 +2,12 @@
 
 function register(context) {
   const {
-    PERMISSIONS, Server, app, assignRoleToMember, broadcastServerUpdate,
+    PERMISSIONS, Server, app, broadcastServerUpdate,
     db, ensureAuthenticated, ensurePermission, ensureServerMembership, ensureServerOwnership,
     friendActionLimiter, getChannelRoom, getServerSettings, getUserRoom, insertChannel,
     insertRole, insertServer, insertServerMember, io, listChannelsForServer,
-    listServerMembersSerialized, listServersForUser, path, removeFileSafe, removeRoleFromMember,
-    selectChannelById, selectRoleById, selectServerById, selectServerMember, serializeChannel,
+    listServerMembersSerialized, listServersForUser, path, removeFileSafe,
+    selectChannelById, selectServerById, selectServerMember, serializeChannel,
     serializeServerEntity, server, updateServerProfile, updateServerSettingsRecord, uploadsDir
   } = context;
 
