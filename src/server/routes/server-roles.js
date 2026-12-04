@@ -2,13 +2,9 @@
 
 const MAX_PERMISSION_MASK = (1 << 11) - 1;
 
-function register(context) {
+function createRoleHelpers(context) {
   const {
-    PERMISSIONS, app, assignRoleToMember, broadcastServerUpdate, db, deleteRole,
-    ensureAuthenticated, ensurePermission, hasPermission, insertRole,
-    listServerMembersSerialized, removeRoleFromMember, selectDefaultRole,
-    selectMemberRoles, selectRoleById, selectRolesForServer, selectServerById,
-    selectServerMember, updateRole
+    PERMISSIONS, ensurePermission, hasPermission, selectDefaultRole, selectMemberRoles, selectServerById
   } = context;
 
   function reject(statusCode, message) {
@@ -22,13 +18,13 @@ function register(context) {
     if (!server) reject(404, 'Space not found.');
     const permissions = ensurePermission(serverId, userId, PERMISSIONS.MANAGE_ROLES);
     if (server.owner_id === userId || hasPermission(permissions, PERMISSIONS.ADMIN)) {
-      return { admin: true, ceiling: Infinity };
+      return { server, admin: true, ceiling: Infinity };
     }
     const roles = selectMemberRoles.all(serverId, userId);
     const defaultRole = roles.length ? null : selectDefaultRole.get(serverId);
     const positions = roles.map((role) => Number(role.position)).filter(Number.isFinite);
     if (defaultRole && Number.isFinite(Number(defaultRole.position))) positions.push(Number(defaultRole.position));
-    return { admin: false, ceiling: positions.length ? Math.max(...positions) : -Infinity };
+    return { server, admin: false, ceiling: positions.length ? Math.max(...positions) : -Infinity };
   }
 
   function requireRoleBelow(role, authority) {
@@ -49,38 +45,33 @@ function register(context) {
     const color = payload.color === undefined ? currentRole?.color : String(payload.color);
     const permissions = payload.permissions === undefined ? currentRole?.permissions : Number(payload.permissions);
     const position = payload.position === undefined ? currentRole?.position : Number(payload.position);
-    if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 32) {
-      reject(400, 'Role name must be between 2 and 32 characters.');
-    }
-    if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) {
-      reject(400, 'Role color must be a six-digit hex value.');
-    }
-    if (!Number.isSafeInteger(permissions) || permissions < 0 || (permissions & ~MAX_PERMISSION_MASK) !== 0) {
-      reject(400, 'Role permissions contain invalid flags.');
-    }
-    if (!Number.isSafeInteger(position) || position < -1000 || position > 1000) {
-      reject(400, 'Role position is invalid.');
-    }
+    if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 32) reject(400, 'Role name must be between 2 and 32 characters.');
+    if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) reject(400, 'Role color must be a six-digit hex value.');
+    if (!Number.isSafeInteger(permissions) || permissions < 0 || (permissions & ~MAX_PERMISSION_MASK) !== 0) reject(400, 'Role permissions contain invalid flags.');
+    if (!Number.isSafeInteger(position) || position < -1000 || position > 1000) reject(400, 'Role position is invalid.');
     return { name: name.trim(), color, permissions, position };
   }
 
+  return { reject, getAuthority, requireRoleBelow, getMemberCeiling, validateRoleInput };
+}
+
+function registerCreateRoleRoute(context, helpers) {
+  const { PERMISSIONS, app, ensureAuthenticated, insertRole, selectRolesForServer, broadcastServerUpdate } = context;
+  const { getAuthority, reject, validateRoleInput } = helpers;
   app.post('/api/servers/:serverId/roles', ensureAuthenticated, (req, res) => {
     const serverId = Number(req.params.serverId);
     if (!Number.isSafeInteger(serverId) || serverId <= 0) return res.status(400).json({ message: 'Invalid space id.' });
     try {
       const authority = getAuthority(serverId, req.user.id);
+      const positions = selectRolesForServer.all(serverId).map((role) => Number(role.position)).filter(Number.isFinite);
+      const defaultPosition = authority.admin ? Math.max(1, Math.min(999, Math.max(0, ...positions) - 1)) : authority.ceiling - 1;
       const payload = validateRoleInput(req.body || {}, {
-        name: 'Новая роль', color: '#8b5cf6', permissions: 0,
-        position: authority.admin
-          ? Math.max(1, Math.min(999, Math.max(0, ...selectRolesForServer.all(serverId).map((role) => Number(role.position)).filter(Number.isFinite)) - 1))
-          : authority.ceiling - 1
+        name: 'Новая роль', color: '#8b5cf6', permissions: 0, position: defaultPosition
       });
       if (!authority.admin && (payload.permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN) {
         reject(403, 'Only a space owner or administrator can grant administrator permission.');
       }
-      if (!authority.admin && payload.position >= authority.ceiling) {
-        reject(403, 'A new role must be below your highest role.');
-      }
+      if (!authority.admin && payload.position >= authority.ceiling) reject(403, 'A new role must be below your highest role.');
       const result = insertRole.run(serverId, payload.name, payload.color, payload.position, payload.permissions, 0);
       broadcastServerUpdate(serverId);
       return res.status(201).json({ role: { id: result.lastInsertRowid, server_id: serverId, ...payload, is_default: false } });
@@ -88,25 +79,22 @@ function register(context) {
       return res.status(error.statusCode || 500).json({ message: error.message });
     }
   });
+}
 
+function registerUpdateRoleRoute(context, helpers) {
+  const { PERMISSIONS, app, ensureAuthenticated, selectRoleById, updateRole, broadcastServerUpdate } = context;
+  const { getAuthority, reject, requireRoleBelow, validateRoleInput } = helpers;
   app.put('/api/servers/:serverId/roles/:roleId', ensureAuthenticated, (req, res) => {
-    const serverId = Number(req.params.serverId);
-    const roleId = Number(req.params.roleId);
-    if (!Number.isSafeInteger(serverId) || serverId <= 0 || !Number.isSafeInteger(roleId) || roleId <= 0) {
-      return res.status(400).json({ message: 'Invalid identifiers.' });
-    }
+    const serverId = Number(req.params.serverId), roleId = Number(req.params.roleId);
+    if (!Number.isSafeInteger(serverId) || serverId <= 0 || !Number.isSafeInteger(roleId) || roleId <= 0) return res.status(400).json({ message: 'Invalid identifiers.' });
     const role = selectRoleById.get(roleId);
     if (!role || role.server_id !== serverId) return res.status(404).json({ message: 'Role not found.' });
     try {
       const authority = getAuthority(serverId, req.user.id);
       requireRoleBelow(role, authority);
       const payload = validateRoleInput(req.body || {}, role);
-      if (!authority.admin && (payload.permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN) {
-        reject(403, 'Only a space owner or administrator can grant administrator permission.');
-      }
-      if (!authority.admin && payload.position >= authority.ceiling) {
-        reject(403, 'A role cannot be moved to or above your highest role.');
-      }
+      if (!authority.admin && (payload.permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN) reject(403, 'Only a space owner or administrator can grant administrator permission.');
+      if (!authority.admin && payload.position >= authority.ceiling) reject(403, 'A role cannot be moved to or above your highest role.');
       updateRole.run(payload.name, payload.color, payload.position, payload.permissions, role.is_default ? 1 : 0, roleId);
       broadcastServerUpdate(serverId);
       return res.json({ role: { ...role, ...payload, is_default: Boolean(role.is_default) } });
@@ -114,13 +102,14 @@ function register(context) {
       return res.status(error.statusCode || 500).json({ message: error.message });
     }
   });
+}
 
+function registerDeleteRoleRoute(context, helpers) {
+  const { app, db, deleteRole, ensureAuthenticated, selectRoleById, broadcastServerUpdate } = context;
+  const { getAuthority, requireRoleBelow } = helpers;
   app.delete('/api/servers/:serverId/roles/:roleId', ensureAuthenticated, (req, res) => {
-    const serverId = Number(req.params.serverId);
-    const roleId = Number(req.params.roleId);
-    if (!Number.isSafeInteger(serverId) || serverId <= 0 || !Number.isSafeInteger(roleId) || roleId <= 0) {
-      return res.status(400).json({ message: 'Invalid identifiers.' });
-    }
+    const serverId = Number(req.params.serverId), roleId = Number(req.params.roleId);
+    if (!Number.isSafeInteger(serverId) || serverId <= 0 || !Number.isSafeInteger(roleId) || roleId <= 0) return res.status(400).json({ message: 'Invalid identifiers.' });
     const role = selectRoleById.get(roleId);
     if (!role || role.server_id !== serverId) return res.status(404).json({ message: 'Role not found.' });
     if (role.is_default) return res.status(400).json({ message: 'The default role cannot be deleted.' });
@@ -138,11 +127,16 @@ function register(context) {
       return res.status(error.statusCode || 500).json({ message: error.message });
     }
   });
+}
 
+function registerMemberRoleRoute(context, helpers) {
+  const {
+    app, assignRoleToMember, ensureAuthenticated, listServerMembersSerialized, removeRoleFromMember,
+    selectRoleById, selectServerById, selectServerMember, broadcastServerUpdate
+  } = context;
+  const { getAuthority, getMemberCeiling, reject, requireRoleBelow } = helpers;
   app.post('/api/servers/:serverId/members/:memberId/roles', ensureAuthenticated, (req, res) => {
-    const serverId = Number(req.params.serverId);
-    const memberId = Number(req.params.memberId);
-    const roleId = Number(req.body?.roleId);
+    const serverId = Number(req.params.serverId), memberId = Number(req.params.memberId), roleId = Number(req.body?.roleId);
     const action = req.body?.action;
     if (!Number.isSafeInteger(serverId) || serverId <= 0 || !Number.isSafeInteger(memberId) || memberId <= 0
       || !Number.isSafeInteger(roleId) || roleId <= 0 || !['assign', 'remove'].includes(action)) {
@@ -150,8 +144,7 @@ function register(context) {
     }
     const role = selectRoleById.get(roleId);
     if (!role || role.server_id !== serverId) return res.status(404).json({ message: 'Role not found.' });
-    const targetMember = selectServerMember.get(serverId, memberId);
-    if (!targetMember) return res.status(404).json({ message: 'Member not found.' });
+    if (!selectServerMember.get(serverId, memberId)) return res.status(404).json({ message: 'Member not found.' });
     try {
       const authority = getAuthority(serverId, req.user.id);
       requireRoleBelow(role, authority);
@@ -167,6 +160,14 @@ function register(context) {
       return res.status(error.statusCode || 500).json({ message: error.message });
     }
   });
+}
+
+function register(context) {
+  const helpers = createRoleHelpers(context);
+  registerCreateRoleRoute(context, helpers);
+  registerUpdateRoleRoute(context, helpers);
+  registerDeleteRoleRoute(context, helpers);
+  registerMemberRoleRoute(context, helpers);
 }
 
 module.exports = { register };
