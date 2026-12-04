@@ -21,7 +21,7 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
   };
 
   register({
-    PERMISSIONS: { MANAGE_CHANNELS: 1 << 3 },
+    PERMISSIONS: { MANAGE_SERVER: 1 << 1, MANAGE_CHANNELS: 1 << 3 },
     app,
     db: {
       prepare(sql) {
@@ -36,6 +36,7 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     ensureServerOwnership: () => { throw new Error('Channel management must use role permissions.'); },
     listChannelsForServer: { all: () => [] },
     insertChannel: { run: (...args) => { insertCalls.push({ args }); return { lastInsertRowid: 21 }; } },
+    updateServerProfile: { run: (...args) => { insertCalls.push({ profile: args }); } },
     selectServerById: { get: (id) => ({ id }) },
     serializeServerEntity: (server) => ({ ...server, channels: [] }),
     broadcastServerUpdate: () => {}
@@ -52,6 +53,17 @@ function invoke(handler, body) {
   });
   return result;
 }
+
+test('server profile edits authorize through MANAGE_SERVER', () => {
+  const { routes, permissionCalls, insertCalls } = setup();
+  const result = invoke(routes.get('PUT /api/servers/:serverId/profile').at(-1), {
+    name: 'Updated space', description: 'Updated description'
+  });
+
+  assert.equal(result.status, 200);
+  assert.deepEqual(permissionCalls, [[3, 8, 1 << 1]]);
+  assert.equal(insertCalls.some((call) => call.profile), true);
+});
 
 test('channel creation authorizes members through MANAGE_CHANNELS', () => {
   const { routes, permissionCalls, insertCalls } = setup();
