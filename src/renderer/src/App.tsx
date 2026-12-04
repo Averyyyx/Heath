@@ -1447,13 +1447,15 @@ export default function App() {
                   })()}
                   {tab.kind === 'channel' && <MessengerWorkspace key={tab.id} user={user} initialMode="servers" embedded isActive={tab.id === activeTabId}
                     showChannelSidebar={false} openServerId={tab.serverId || null} openChannelId={tab.channelId || null} openMessageId={tab.messageId || null}
-                    onEditChannel={() => {
+                    onEditChannel={(() => {
                       const server = servers.find((item) => item.id === tab.serverId);
-                      if (server && tab.channelId) openChannelSettings({
+                      if (!server || !tab.channelId
+                        || !hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS)) return undefined;
+                      return () => openChannelSettings({
                         id: `channel:${tab.channelId}`, kind: 'channel',
                         title: tab.title, targetId: tab.channelId, serverId: server.id, channelId: tab.channelId
                       });
-                    }}
+                    })()}
                     micMuted={micMuted} onToggleMic={() => setMic(!micMuted)} deafened={deafened} audioInputId={audioInputId} audioOutputId={audioOutputId} videoInputId={videoInputId} />}
                   {tab.kind === 'settings' && <SettingsPanel key={tab.id} user={user} onUserUpdate={(nextUser) => setUser(nextUser)}
                     initialSection={tab.initialSection || 'account'} appVersion={appVersion} onCheckUpdates={handleCheckUpdates} onShowWhatsNew={() => setShowWhatsNew(true)}
@@ -1482,7 +1484,9 @@ export default function App() {
         </>}
         {contextMenu.target && <>
           <MenuAction icon={<Pin size={14} />} label={pinnedItems.some((item) => item.id === contextMenu.target?.id) ? 'Убрать из закреплённого' : 'Закрепить'} onClick={() => setPinned(contextMenu.target!)} />
-          {contextMenu.target.kind === 'channel' && <MenuAction icon={<Settings size={14} />} label="Настройки канала" onClick={() => openChannelSettings(contextMenu.target!)} />}
+          {contextMenu.target.kind === 'channel'
+            && hasServerPermission(servers.find((server) => server.id === contextMenu.target?.serverId)?.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS)
+            && <MenuAction icon={<Settings size={14} />} label="Настройки канала" onClick={() => openChannelSettings(contextMenu.target!)} />}
           <MenuAction label="Открыть" onClick={() => { openSidebarTarget(contextMenu.target!); setContextMenu(null); }} />
         </>}
         {contextMenu.server && <>
