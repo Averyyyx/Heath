@@ -86,39 +86,6 @@ app.get('/api/servers/:serverId/members', ensureAuthenticated, (req, res) => {
   }
 });
 
-app.post('/api/servers/:serverId/members/:memberId/roles', ensureAuthenticated, (req, res) => {
-  const serverId = Number(req.params.serverId);
-  const memberId = Number(req.params.memberId);
-  if (!Number.isFinite(serverId) || !Number.isFinite(memberId)) {
-    return res.status(400).json({ message: 'Invalid identifiers.' });
-  }
-  const { roleId, action } = req.body || {};
-  if (!Number.isFinite(roleId) || !['assign', 'remove'].includes(action)) {
-    return res.status(400).json({ message: 'Invalid payload.' });
-  }
-  const targetRole = selectRoleById.get(roleId);
-  if (!targetRole || targetRole.server_id !== serverId) {
-    return res.status(404).json({ message: 'Role not found.' });
-  }
-  const targetMember = selectServerMember.get(serverId, memberId);
-  if (!targetMember) {
-    return res.status(404).json({ message: 'Member not found.' });
-  }
-  try {
-    ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_ROLES);
-    if (action === 'assign') {
-      assignRoleToMember.run(serverId, roleId, memberId);
-    } else {
-      removeRoleFromMember.run(serverId, roleId, memberId);
-    }
-    broadcastServerUpdate(serverId);
-    const members = listServerMembersSerialized(serverId);
-    return res.json({ members });
-  } catch (error) {
-    return res.status(error.statusCode || 500).json({ message: error.message });
-  }
-});
-
 app.get('/api/servers/:serverId', ensureAuthenticated, (req, res) => {
   const serverId = Number(req.params.serverId);
   if (!Number.isFinite(serverId)) {
@@ -314,6 +281,7 @@ app.put('/api/servers/:serverId/settings', ensureAuthenticated, (req, res) => {
     return res.status(error.statusCode || 500).json({ message: error.message });
   }
 });
+  require('./server-roles').register(context);
 }
 
 module.exports = { register };
