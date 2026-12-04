@@ -98,3 +98,24 @@ test('role managers cannot assign a role at or above their own position', () => 
   assert.equal(result.status, 403);
   assert.equal(assigned.length, 0);
 });
+
+
+test('role managers can assign a lower role to a member below their hierarchy', () => {
+  const { routes, assigned } = setup({ roles: [{ id: 11, server_id: 3, name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }] });
+  const result = invoke(routes.get('POST /api/servers/:serverId/members/:memberId/roles').at(-1), {
+    params: { serverId: '3', memberId: '12' },
+    body: { roleId: 11, action: 'assign' }
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(assigned, [['assign', 3, 11, 12]]);
+});
+
+test('role managers cannot change roles for a member at or above their hierarchy', () => {
+  const { routes, assigned } = setup({ roles: [{ id: 11, server_id: 3, name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }] });
+  const result = invoke(routes.get('POST /api/servers/:serverId/members/:memberId/roles').at(-1), {
+    params: { serverId: '3', memberId: '99' },
+    body: { roleId: 11, action: 'assign' }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(assigned.length, 0);
+});
