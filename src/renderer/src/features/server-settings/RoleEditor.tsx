@@ -31,6 +31,7 @@ export function RoleEditor({ server, roleDrafts, status, onCreate, onDraftChange
             <div className="role-header">
               <Input value={draft.name} onChange={(event) => onDraftChange(role.id, { name: event.target.value })} />
               <Input type="color" value={draft.color} onChange={(event) => onDraftChange(role.id, { color: event.target.value })} />
+              <label className="role-position-field">Позиция<Input type="number" value={draft.position} onChange={(event) => onDraftChange(role.id, { position: Number(event.target.value) })} /></label>
             </div>
             <div className="permissions-grid">
               {PERMISSION_FLAGS.map((flag) => <label key={`${role.id}-${flag.value}`}>
