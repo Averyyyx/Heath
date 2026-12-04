@@ -19,7 +19,7 @@ function createMessageSerializers({
           FROM messages m JOIN users u ON u.id = m.author_id WHERE m.id = ?
         `).get(replyToMessageId)
       : db.prepare(`
-          SELECT sm.id, sm.content, sm.attachment, u.id AS author_id, u.username, u.display_name
+          SELECT sm.id, sm.content, sm.attachment, u.id AS author_id, u.username, u.display_name, u.is_developer
           FROM server_messages sm JOIN users u ON u.id = sm.author_id WHERE sm.id = ?
         `).get(replyToMessageId);
     if (!row) return null;
