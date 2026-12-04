@@ -127,6 +127,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   const [channelDrafts, setChannelDrafts] = useState<Record<number, Channel>>({});
   const [serverStatus, setServerStatus] = useState<Status>({ type: 'idle' });
   const [roleStatus, setRoleStatus] = useState<Status>({ type: 'idle' });
+  const [roleEditorOpen, setRoleEditorOpen] = useState(false);
   const [channelStatus, setChannelStatus] = useState<Status>({ type: 'idle' });
   const [premium, setPremium] = useState<PremiumResponse | null>(null);
   const [updateStatus, setUpdateStatus] = useState<Status>({ type: 'idle' });
@@ -660,10 +661,19 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
 
   function renderRoles() {
     if (!serverDetail || !hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) return null;
-    return <RoleEditor server={serverDetail} roleDrafts={roleDrafts} status={roleStatus}
-      onCreate={createRole}
-      onDraftChange={(roleId, patch) => setRoleDrafts((prev) => ({ ...prev, [roleId]: { ...(prev[roleId] || serverDetail.roles.find((role) => role.id === roleId)!), ...patch } }))}
-      onTogglePermission={togglePermission} onSave={saveRole} onDelete={deleteRole} />;
+    return <>
+      <button className="ghost" type="button" onClick={() => setRoleEditorOpen(true)}>Открыть редактор ролей</button>
+      {roleEditorOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setRoleEditorOpen(false); }}>
+        <motion.div className="modal-panel role-editor-window" role="dialog" aria-modal="true" aria-label="Редактор ролей"
+          initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .98 }}>
+          <RoleEditor server={serverDetail} roleDrafts={roleDrafts} status={roleStatus}
+            onCreate={createRole}
+            onDraftChange={(roleId, patch) => setRoleDrafts((prev) => ({ ...prev, [roleId]: { ...(prev[roleId] || serverDetail.roles.find((role) => role.id === roleId)!), ...patch } }))}
+            onTogglePermission={togglePermission} onSave={saveRole} onDelete={deleteRole}
+            onClose={() => setRoleEditorOpen(false)} />
+        </motion.div>
+      </div>}
+    </>;
   }
 
   function renderChannels() {
