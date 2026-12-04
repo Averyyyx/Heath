@@ -321,8 +321,6 @@ function broadcastVoiceState(channelId) {
   });
 }
 
-
-
 function ensureConversationAccess(conversationId, userId) {
   const conversation = selectConversationById.get(conversationId);
   if (!conversation) {
