@@ -2,9 +2,9 @@
 
 ## Requirements
 
-- Windows 10/11 for the desktop packaging workflow
-- Node.js 22
-- npm
+- Node.js 22 and npm
+- Git
+- Windows 10/11 for packaging the desktop installer (the server and the interface also run on other systems)
 
 ## Install
 
@@ -17,32 +17,53 @@ npm ci --prefix src/renderer
 
 ## Run
 
-Start the local server:
+Build the interface once, then start the desktop app:
+
+```sh
+npm run build:app
+npm start
+```
+
+Server only (HTTP and Socket.IO, no Electron window):
 
 ```sh
 npm run dev
 ```
 
-Start the Electron desktop app:
+Outside the desktop app the server needs `SESSION_SECRET` and `JWT_SECRET` in the environment when `NODE_ENV=production`, and uses Redis for sessions unless `USE_MEMORY_SESSION=true` is set. See `.env.example` for all options.
 
-```sh
-npm start
-```
-
-Run the renderer dev server separately when working on the UI:
+Interface development with hot reload:
 
 ```sh
 npm run dev:client
 ```
 
-## Build and checks
+## Checks
 
 ```sh
-npm test
+npm test                 # syntax checks and the Node test suite
+npm run check:structure  # file size limits, see docs/engineering-rules.md
+npm run check:brand      # no legacy product name in source
+(cd src/renderer && npx tsc --noEmit)
 npm run build:app
-npm run electron:build
 ```
 
-The CI workflow checks the baseline API/event inventory, runs the Node test suite, type-checks the renderer, builds the app, and captures UI screenshots with Playwright.
+## End-to-end tests and screenshots
 
+`scripts/e2e-ui.js` drives real browser windows with Playwright: two accounts in a direct call, a three-person call, voice channels, settings pages in both themes, the account dock, and the incoming-call window. It needs a running server with an empty or disposable database and `@playwright/test` installed:
 
+```sh
+HEARTH_E2E_URL=http://127.0.0.1:4000 DB_PATH=<path to that server's database> node scripts/e2e-ui.js
+```
+
+Screenshots go to `artifacts/e2e-ui` (override with `HEARTH_E2E_SCREENSHOT_DIR`). `npm run visual-diff` compares the current screenshots with the stored baseline and writes differences to `artifacts/diff`. `node scripts/inventory.js` lists routes, socket events, IPC channels, and database columns so accidental API changes show up in review.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs the inventory comparison, tests, the structure check, the TypeScript check, the application build, installer packaging with packaged-file checks, the end-to-end run with randomly generated credentials, and the visual comparison.
+
+## Common problems
+
+- `NODE_MODULE_VERSION` mismatch from `better-sqlite3`: the native module was built for another runtime. Run `npm ci` again; `postinstall` rebuilds it for Electron. To run plain Node tests afterwards, run `npm rebuild better-sqlite3`.
+- Blank window or stale interface: run `npm run build:app` again, the server serves the files from `public/`.
+- Server exits with "SESSION_SECRET is required": set both secrets, or set `NODE_ENV=development` for local work.

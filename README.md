@@ -1,59 +1,72 @@
 # Hearth
 
-Hearth is a desktop communication application built with Electron, React, TypeScript, Node.js, Express, Socket.IO, and SQLite.
+Desktop messenger for developers.
 
-The current application includes user accounts, friends, direct messages, text and voice channels, notifications, sound preferences, and voice/video communication.
+[Русский](README.ru.md)
 
-## Development
+## Status
 
-Requirements: Node.js 22 and npm.
+Alpha. Windows 10/11 (x64). Features and data formats may change between versions.
 
-Install dependencies:
+## Features
 
-```sh
-npm ci
-npm ci --prefix src/renderer
-```
+- Accounts with email and password sign-in, two-factor authentication, and optional GitHub sign-in (requires server configuration)
+- Friends and direct messages
+- Replies, reactions, pinned messages, message editing, delivery and read states, code blocks
+- Spaces with text and voice channels, roles, and permissions
+- One-to-one and group voice and video calls, screen sharing
+- Browser-style workspace tabs and a command palette (Ctrl+K)
+- Light and dark themes
+- Automatic updates with SHA-256 verification of the installer
 
-Run the server with `npm run dev`, or start the desktop application with `npm start`.
+## Current limitations
 
-Build the application with `npm run build:app`. Create the Windows installer with `npm run electron:build`. Run automated checks with `npm test`.
+- Each installation runs its own local server and keeps its own data. Two installations on different computers cannot talk to each other yet.
+- Windows only.
+
+## Installation
+
+Download the latest `Hearth-<version>-Setup.exe` from the Releases page and run it. The app updates itself afterwards.
+
+## Running from source
+
+Requirements: Node.js 22, npm, Git, Windows 10/11.
+
+    npm ci
+    npm ci --prefix src/renderer
+    npm run build:app
+    npm start
+
+`npm run dev` starts the server only.
+
+## Tests
+
+    npm test
+    npm run check:structure
+    npm run check:brand
+
+End-to-end tests are described in [docs/development.md](docs/development.md).
+
+## Project structure
+
+    src/main       Electron main process
+    src/preload    bridge between Electron and the interface
+    src/server     local HTTP and real-time server
+    src/renderer   React interface (Vite)
+    src/shared     code shared by the desktop process and the server
+    tests          cross-module tests
+    scripts        build, icon, and check tools
+    resources      brand assets and application icons
+    docs           architecture, development, and release notes
 
 ## Documentation
 
-- [Русская версия](README.ru.md)
+[Architecture](docs/architecture.md) · [Development](docs/development.md) · [Releasing](docs/releasing.md) · [Engineering rules](docs/engineering-rules.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-- [Architecture](docs/architecture.md)
-- [Development setup](docs/development.md)
-- [Releasing](docs/releasing.md)
-- [Engineering backlog](docs/backlog.md)
+## Contributing
 
----
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-# Hearth — Русский
+## License
 
-Hearth — настольное приложение для общения и совместной работы. Технологический стек: Electron, React, TypeScript, Node.js, Express, Socket.IO и SQLite.
-
-Сейчас приложение включает аккаунты, друзей, личные сообщения, текстовые и голосовые каналы, уведомления, настройки звука, голосовые и видеозвонки.
-
-## Разработка
-
-Требуются Node.js 22 и npm.
-
-Установка зависимостей:
-
-```sh
-npm ci
-npm ci --prefix src/renderer
-```
-
-Запустить сервер: `npm run dev`. Запустить настольное приложение: `npm start`.
-
-Собрать приложение: `npm run build:app`. Создать установщик Windows: `npm run electron:build`. Запустить тесты: `npm test`.
-
-## Документация
-
-- [Архитектура](docs/architecture.md)
-- [Настройка разработки](docs/development.md)
-- [Сборка релиза](docs/releasing.md)
-- [Технический список задач](docs/backlog.md)
+ISC. See [LICENSE](LICENSE).

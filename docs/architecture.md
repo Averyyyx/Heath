@@ -13,7 +13,7 @@ Hearth is a Windows desktop messenger for developers. The application keeps its 
 
 ## Project layout
 
-- `docs` — architecture, development, release, test-account, and engineering notes.
+- `docs` — architecture, development, release, and engineering notes.
 - `resources` — Hearth branding, Windows application icons, and installer assets.
 - `scripts` — icon generation, public asset preparation, source inventory, E2E, and visual-difference tools.
 - `src/main` — Electron desktop lifecycle and supporting modules.
@@ -38,3 +38,13 @@ The desktop updater checks GitHub Releases, downloads the Windows setup executab
 ## Boundaries and limitations
 
 Each desktop installation runs its own local server and stores its own SQLite database. There is no shared central Hearth server. Group calls currently use a peer-to-peer mesh and are intended for a small group of participants.
+
+## Where to put code
+
+The full table and the size limits are in [engineering-rules.md](engineering-rules.md). In short:
+
+- A user-visible function gets its own folder in the interface: component, hook, and styles next to each other.
+- Shared building blocks (buttons, inputs, dialogs) live in `components/ui`; request helpers, sockets, and WebRTC live in `lib`; types live in `types`.
+- A new server endpoint goes into a module in `src/server/routes`; logic shared by several routes goes into `src/server/services`.
+- Electron work goes into a module of `src/main`, never into the entry file.
+- Do not add code to a file that is over its limit. Split it first. `npm run check:structure` enforces this.
