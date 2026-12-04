@@ -1476,14 +1476,14 @@ const statusChoices: StatusChoice[] = [
 
       {createChannelServerId !== null && <div className="modal-backdrop"><motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void createChannel(); }}
         initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
-        <header><h2>Создать канал</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setCreateChannelServerId(null)}><X size={16} /></button></header>
+        <header><h2>{createChannelType === 'category' ? 'Создать категорию' : 'Создать канал'}</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setCreateChannelServerId(null)}><X size={16} /></button></header>
         <Field label="Название"><Input value={createChannelName} onChange={(event) => setCreateChannelName(event.target.value)} minLength={3} maxLength={32} required /></Field>
         <Field label="Тип"><Select value={createChannelType} onChange={(event) => setCreateChannelType(event.target.value as 'text' | 'voice' | 'category')}><option value="text">Текстовый канал</option><option value="voice">Голосовой канал</option><option value="category">Категория</option></Select></Field>
         {createChannelType !== 'category' && <Field label="Категория"><Select value={createChannelCategoryId ?? ''} onChange={(event) => setCreateChannelCategoryId(event.target.value ? Number(event.target.value) : null)}><option value="">Без категории</option>{servers.find((server) => server.id === createChannelServerId)?.channels.filter((channel) => channel.type === 'category').map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</Select></Field>}
         {createChannelType === 'voice' && <Field label="Лимит участников"><Select value={createChannelUserLimit} onChange={(event) => setCreateChannelUserLimit(Number(event.target.value))}>{[2,3,4,5,6,7,8].map((limit) => <option key={limit} value={limit}>{limit} участников</option>)}</Select></Field>}
         {createChannelType !== 'category' && <Field label="Тема"><Textarea value={createChannelTopic} onChange={(event) => setCreateChannelTopic(event.target.value)} maxLength={240} rows={3} /></Field>}
         {createChannelStatus && <p className="status error">{createChannelStatus}</p>}
-        <button type="submit" className="primary" disabled={createChannelStatus === 'Создаём канал…'}>Создать канал</button>
+        <button type="submit" className="primary" disabled={createChannelStatus === 'Создаём канал…'}>{createChannelType === 'category' ? 'Создать категорию' : 'Создать канал'}</button>
       </motion.form></div>}
       {channelEditTarget && <div className="modal-backdrop"><motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void saveChannelSettings(); }}
         initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
