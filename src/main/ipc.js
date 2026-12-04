@@ -65,11 +65,7 @@ function createIpcService({
       const mainWindow = getMainWindow();
       if (!mainWindow || mainWindow.isDestroyed()) return;
       const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors);
-      mainWindow.setTitleBarOverlay({
-        color: dark ? '#262624' : '#FAF9F5',
-        symbolColor: dark ? '#ECE9E3' : '#262624',
-        height: 34
-      });
+      mainWindow.setBackgroundColor(dark ? '#262624' : '#FAF9F5');
     });
   }
 
