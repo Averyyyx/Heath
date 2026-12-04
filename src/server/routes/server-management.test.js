@@ -93,6 +93,16 @@ test('channel creation rejects non-category parents', () => {
   assert.equal(result.status, 400);
 });
 
+test('categories cannot be nested', () => {
+  const { routes, insertCalls } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/channels').at(-1), {
+    name: 'nested', type: 'category', category_id: 12
+  });
+
+  assert.equal(result.status, 400);
+  assert.equal(insertCalls.length, 0);
+});
+
 test('channel creation rejects members without MANAGE_CHANNELS', () => {
   const { routes, permissionCalls, insertCalls } = setup({ deny: true });
   const result = invoke(routes.get('POST /api/servers/:serverId/channels').at(-1), {
