@@ -133,15 +133,19 @@ export function useChannelManager(server: Server, onRefresh: () => Promise<void>
     const index = siblings.findIndex((channel) => channel.id === channelId);
     const target = siblings[index + direction];
     if (!target) return;
-    const from = ordered.findIndex((channel) => channel.id === current.id);
-    const to = ordered.findIndex((channel) => channel.id === target.id);
-    [ordered[from], ordered[to]] = [ordered[to], ordered[from]];
+    const siblingIds = siblings.map((channel) => channel.id);
+    [siblingIds[index], siblingIds[index + direction]] = [siblingIds[index + direction], siblingIds[index]];
+    const siblingSet = new Set(siblingIds);
+    const channelsById = new Map(ordered.map((channel) => [channel.id, channel]));
+    const reorderedSiblings = siblingIds.map((id) => channelsById.get(id)).filter((channel): channel is Channel => Boolean(channel));
+    let siblingIndex = 0;
+    const nextOrder = ordered.map((channel) => siblingSet.has(channel.id) ? reorderedSiblings[siblingIndex++] : channel);
     setChannelStatus({ type: 'loading', message: 'Меняем порядок каналов…' });
     try {
       const response = await apiFetch(`/api/servers/${server.id}/channels/reorder`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channelIds: ordered.map((channel) => channel.id) })
+        body: JSON.stringify({ channelIds: nextOrder.map((channel) => channel.id) })
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
