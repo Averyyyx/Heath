@@ -962,3 +962,51 @@
 @media (max-width: 760px) {
   .member-role-row { align-items: flex-start; flex-direction: column; gap: 10px; }
 }
+
+
+/* Server channel creation controls */
+.channel-create-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.channel-create-panel h4 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.channel-create-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.channel-create-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.channel-card header > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.channel-card header .danger {
+  align-self: flex-start;
+}
+
+@media (max-width: 640px) {
+  .channel-create-fields {
+    grid-template-columns: 1fr;
+  }
+}
