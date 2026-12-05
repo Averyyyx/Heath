@@ -1,141 +1,54 @@
-import { useState } from 'react';
-import { apiFetch } from '../../lib/api';
 import { Input, Select } from '../../components/ui';
 import type { Channel, Server } from '../../types';
+import { useChannelOverrides } from './useChannelOverrides';
 
-type MemberOption = { user: { id: number; username: string; display_name: string } };
-type TargetType = 'role' | 'member';
-type Props = {
-  server: Server;
-  channel: Channel;
-  members: MemberOption[];
-  onRefresh: () => Promise<void>;
-};
-type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
-
-const FLAGS = [
+type Props = { server: Server; channel: Channel; onRefresh: () => Promise<void> };
+const flags = [
   { label: 'Просмотр', value: 1 << 4 },
-  { label: 'Отправка сообщений', value: 1 << 5 },
-  { label: 'Управление сообщениями', value: 1 << 6 },
+  { label: 'Сообщения', value: 1 << 5 },
   { label: 'Вход в голос', value: 1 << 7 },
-  { label: 'Говорить', value: 1 << 8 },
-  { label: 'Трансляция', value: 1 << 9 },
-  { label: 'Приоритетный голос', value: 1 << 10 }
+  { label: 'Говорить', value: 1 << 8 }
 ];
 
-export function ChannelOverrideEditor({ server, channel, members, onRefresh }: Props) {
-  const [draft, setDraft] = useState<{ targetType: TargetType; targetId: number | ''; allow: number; deny: number }>({
-    targetType: 'role', targetId: '', allow: 0, deny: 0
-  });
-  const [status, setStatus] = useState<Status>({ type: 'idle' });
-  const overrides = channel.overrides || [];
-
-  async function saveOverride() {
-    if (!draft.targetId) {
-      setStatus({ type: 'error', message: 'Выберите роль или участника.' });
-      return;
-    }
-    if (draft.allow === 0 && draft.deny === 0) {
-      setStatus({ type: 'error', message: 'Выберите хотя бы одно правило Allow или Deny.' });
-      return;
-    }
-    setStatus({ type: 'loading', message: 'Обновляем права…' });
-    try {
-      const response = await apiFetch(`/api/servers/${server.id}/channels/${channel.id}/permissions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          targetType: draft.targetType, targetId: draft.targetId, allow: draft.allow, deny: draft.deny
-        })
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось обновить права');
-      }
-      await onRefresh();
-      setDraft((current) => ({ ...current, allow: 0, deny: 0 }));
-      setStatus({ type: 'success', message: 'Права обновлены' });
-    } catch (error) {
-      setStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
-  async function removeOverride(targetType: TargetType, targetId: number) {
-    setStatus({ type: 'loading', message: 'Сбрасываем override…' });
-    try {
-      const response = await apiFetch(`/api/servers/${server.id}/channels/${channel.id}/permissions`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetType, targetId })
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось удалить override');
-      }
-      await onRefresh();
-      setStatus({ type: 'success', message: 'Override удалён' });
-    } catch (error) {
-      setStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
-  function targetLabel(targetType: TargetType, targetId: number) {
-    if (targetType === 'role') return server.roles.find((role) => role.id === targetId)?.name || `Role ${targetId}`;
-    const member = members.find((item) => item.user.id === targetId);
-    return member?.user.display_name || member?.user.username || `Member ${targetId}`;
-  }
+export function ChannelOverrideEditor({ server, channel, onRefresh }: Props) {
+  const editor = useChannelOverrides(server, channel, onRefresh);
+  const overrides = (channel.overrides || []).filter((item) => item.target_type === 'role');
+  const disabled = editor.status.type === 'loading';
 
   return (
     <div className="override-section">
-      <strong>Переопределения прав</strong>
-      {overrides.filter((override) => override.target_type === 'role' || override.target_type === 'member').length === 0 && (
-        <p className="muted small">Пока нет индивидуальных переопределений.</p>
-      )}
-      {overrides.filter((override) => override.target_type === 'role' || override.target_type === 'member').map((override) => {
-        const allowLabels = FLAGS.filter((flag) => override.allow & flag.value).map((flag) => flag.label);
-        const denyLabels = FLAGS.filter((flag) => override.deny & flag.value).map((flag) => flag.label);
+      <strong>Переопределения</strong>
+      {!overrides.length && <p className="muted small">Пока нет кастомных прав.</p>}
+      {overrides.map((override) => {
+        const role = server.roles.find((item) => item.id === override.target_id);
+        const allow = flags.filter((flag) => override.allow & flag.value).map((flag) => flag.label);
+        const deny = flags.filter((flag) => override.deny & flag.value).map((flag) => flag.label);
         return (
-          <div key={`${channel.id}-${override.target_type}-${override.target_id}`} className="override-row">
+          <div key={`${channel.id}-${override.target_id}`} className="override-row">
             <div>
-              <strong>{targetLabel(override.target_type as TargetType, override.target_id)}</strong>
-              <small>{override.target_type === 'role' ? 'Роль' : 'Участник'} · Allow: {allowLabels.length ? allowLabels.join(', ') : '—'} · Deny: {denyLabels.length ? denyLabels.join(', ') : '—'}</small>
+              <strong>{role?.name || `Role ${override.target_id}`}</strong>
+              <small>Allow: {allow.length ? allow.join(', ') : '—'} · Deny: {deny.length ? deny.join(', ') : '—'}</small>
             </div>
-            <button className="ghost-icon" type="button" disabled={status.type === 'loading'} onClick={() => void removeOverride(override.target_type as TargetType, override.target_id)}>✕</button>
+            <button className="ghost-icon" type="button" disabled={disabled} onClick={() => void editor.removeOverride(override.target_id)}>✕</button>
           </div>
         );
       })}
       <div className="override-form">
-        <Select value={draft.targetType} onChange={(event) => setDraft((current) => ({
-          ...current, targetType: event.target.value as TargetType, targetId: ''
-        }))}>
-          <option value="role">Роль</option>
-          <option value="member">Участник</option>
-        </Select>
-        <Select value={draft.targetId || ''} onChange={(event) => setDraft((current) => ({
-          ...current, targetId: event.target.value ? Number(event.target.value) : ''
-        }))}>
-          <option value="">{draft.targetType === 'role' ? 'Выберите роль…' : 'Выберите участника…'}</option>
-          {draft.targetType === 'role'
-            ? server.roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)
-            : members.map((member) => <option key={member.user.id} value={member.user.id}>{member.user.display_name || member.user.username}</option>)}
+        <Select value={editor.draft.roleId || ''} disabled={disabled} onChange={(event) => editor.updateRole(event.target.value ? Number(event.target.value) : '')}>
+          <option value="">Роль…</option>
+          {server.roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
         </Select>
         <div className="override-flag-grid">
-          {FLAGS.map((flag) => (
-            <div key={`${channel.id}-allow-${flag.value}`}>
-              <label>
-                <Input type="checkbox" checked={Boolean(draft.allow & flag.value)} disabled={status.type === 'loading'} onChange={() => setDraft((current) => ({ ...current, allow: current.allow ^ flag.value, deny: current.deny & ~flag.value }))} />
-                Allow {flag.label}
-              </label>
-              <label>
-                <Input type="checkbox" checked={Boolean(draft.deny & flag.value)} disabled={status.type === 'loading'} onChange={() => setDraft((current) => ({ ...current, deny: current.deny ^ flag.value, allow: current.allow & ~flag.value }))} />
-                Deny {flag.label}
-              </label>
+          {flags.map((flag) => (
+            <div key={`${channel.id}-${flag.value}`}>
+              <label><Input type="checkbox" disabled={disabled} checked={Boolean(editor.draft.allow & flag.value)} onChange={() => editor.toggleAllow(flag.value)} />Allow {flag.label}</label>
+              <label><Input type="checkbox" disabled={disabled} checked={Boolean(editor.draft.deny & flag.value)} onChange={() => editor.toggleDeny(flag.value)} />Deny {flag.label}</label>
             </div>
           ))}
         </div>
-        <button className="ghost tiny" type="button" disabled={status.type === 'loading'} onClick={() => void saveOverride()}>Сохранить override</button>
+        <button className="ghost tiny" type="button" disabled={disabled} onClick={() => void editor.saveOverride()}>Сохранить override</button>
       </div>
-      {status.message && <p className={`status ${status.type}`}>{status.message}</p>}
+      {editor.status.message && <p className={`status ${editor.status.type}`}>{editor.status.message}</p>}
     </div>
   );
 }
