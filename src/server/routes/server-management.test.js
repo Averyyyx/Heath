@@ -28,7 +28,11 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
   };
 
   register({
-    PERMISSIONS: { MANAGE_SERVER: 1 << 1, MANAGE_CHANNELS: 1 << 3 },
+    PERMISSIONS: {
+      ADMIN: 1 << 0, MANAGE_SERVER: 1 << 1, MANAGE_ROLES: 1 << 2, MANAGE_CHANNELS: 1 << 3,
+      VIEW_CHANNEL: 1 << 4, SEND_MESSAGES: 1 << 5, MANAGE_MESSAGES: 1 << 6,
+      CONNECT_VOICE: 1 << 7, SPEAK_VOICE: 1 << 8, STREAM: 1 << 9, PRIORITY_SPEAKER: 1 << 10
+    },
     app,
     db: {
       transaction(callback) { return callback; },
