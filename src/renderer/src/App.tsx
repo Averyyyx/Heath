@@ -1304,11 +1304,7 @@ export default function App() {
                           onSelectTextChannel={(targetServer, channelId, background) => openChannelTab(targetServer, channelId, background)}
                           onOpenVoiceChannel={openVoiceTab}
                           onChannelContextMenu={contextTargetClick}
-                        />                              </header>
-                              {!collapsed && categoryChannels.map((channel) => renderChannelRow(server, channel))}
-                            </section>;
-                          })}
-                        </>}
+                        />
                       </div>
                     ))}
                     {servers.length === 0 && <small className="sidebar-empty">Ваши командные пространства появятся здесь.</small>}
