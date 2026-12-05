@@ -316,9 +316,16 @@ function broadcastServerUpdate(serverId) {
   const server = selectServerById.get(serverId);
   if (!server) return;
   const members = listServerMembers.all(serverId);
+  const channels = listChannelsForServer.all(serverId);
   members.forEach((member) => {
-    io.to(getUserRoom(member.user_id)).emit('server:upsert', {
-      server: serializeServerEntity(server, member.user_id)
+    const userRoom = getUserRoom(member.user_id);
+    const payload = serializeServerEntity(server, member.user_id);
+    io.to(userRoom).emit('server:upsert', { server: payload });
+    const visibleChannelIds = new Set(payload.channels.filter((channel) => channel.canView !== false).map((channel) => channel.id));
+    channels.forEach((channel) => {
+      if (!visibleChannelIds.has(channel.id)) {
+        io.in?.(userRoom)?.socketsLeave?.(getChannelRoom(channel.id));
+      }
     });
   });
 }
@@ -331,6 +338,10 @@ function emitChannelMessage(message) {
     message
   });
   listServerMembers.all(message.server_id).forEach((member) => {
+    try {
+      const access = ensureChannelAccess(message.server_id, message.channel_id, member.user_id);
+      if (!hasPermission(access.permissions, PERMISSIONS.VIEW_CHANNEL)) return;
+    } catch { return; }
     io.to(getUserRoom(member.user_id)).emit('channel:message:notify', {
       serverId: message.server_id,
       channelId: message.channel_id,
