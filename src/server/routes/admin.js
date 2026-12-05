@@ -4,7 +4,7 @@ function register(context) {
   const {
     app, db, ensureAuthenticated, ensureDeveloper, selectAdminOverview,
     listAdminUsers, countAdminUsers, listAdminAuditLog, banUser, unbanUser,
-    getDeveloperPremiumState, setDeveloperPremiumEnabled
+    getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, selectUserById
   } = context;
 
   app.get('/api/admin/overview', ensureAuthenticated, ensureDeveloper, (_req, res) => {
@@ -69,6 +69,25 @@ function register(context) {
     } catch (error) {
       return res.status(error.statusCode || 500).json({
         message: error.statusCode ? error.message : 'Не удалось снять блокировку.'
+      });
+    }
+  });
+
+  app.get('/api/admin/developer-account', ensureAuthenticated, ensureDeveloper, (req, res) => {
+    const account = selectUserById.get(req.user.id);
+    return res.json({
+      email: account.email,
+      username: account.username,
+      display_name: account.display_name
+    });
+  });
+
+  app.post('/api/admin/developer-account/password', ensureAuthenticated, ensureDeveloper, (req, res) => {
+    try {
+      return res.json(rotateDeveloperPassword(req.user.id));
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({
+        message: error.statusCode ? error.message : 'Не удалось создать новый пароль разработчика.'
       });
     }
   });
