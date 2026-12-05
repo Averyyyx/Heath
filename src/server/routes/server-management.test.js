@@ -411,3 +411,26 @@ test('server profile rejects invalid field types and oversized descriptions', ()
   assert.equal(tooLong.status, 400);
   assert.equal(insertCalls.some((call) => call.profile), false);
 });
+
+
+test('channel permission overrides cannot be removed from a higher role or member', () => {
+  const highRole = setup({ roleTarget: { id: 12, server_id: 3, position: 20 } });
+  const highRoleResult = invoke(highRole.routes.get('DELETE /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
+    targetType: 'role', targetId: 12
+  });
+  const highMember = setup({ targetRoles: [{ position: 10 }] });
+  const highMemberResult = invoke(highMember.routes.get('DELETE /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
+    targetType: 'member', targetId: 9
+  });
+  const owner = setup({ memberTarget: { user_id: 1 }, ownerId: 1 });
+  const ownerResult = invoke(owner.routes.get('DELETE /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
+    targetType: 'member', targetId: 1
+  });
+
+  assert.equal(highRoleResult.status, 403);
+  assert.equal(highMemberResult.status, 403);
+  assert.equal(ownerResult.status, 403);
+  assert.equal(highRole.insertCalls.some((call) => call.deletedOverride), false);
+  assert.equal(highMember.insertCalls.some((call) => call.deletedOverride), false);
+  assert.equal(owner.insertCalls.some((call) => call.deletedOverride), false);
+});
