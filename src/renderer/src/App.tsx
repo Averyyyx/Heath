@@ -32,6 +32,7 @@ import { SettingsPanel } from './components/SettingsPanel';
 import { Avatar } from './components/Avatar';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { WHATS_NEW } from './content/whats-new';
+import { markWhatsNewSeenForUser, registerWhatsNewVersion, shouldShowWhatsNewForUser } from './lib/whats-new-state.mjs';
 import { apiFetch } from './lib/api';
 import { hasServerPermission, SERVER_PERMISSION } from './lib/server-permissions';
 import { applyServerUpsert, countUserMentions, pinStorageKey, sidebarStorageKey, statusChoices, tabStorageKey, unreadStorageKey } from './lib/workspace-state';
@@ -119,7 +120,7 @@ export default function App() {
   const [voiceParticipantsByChannel, setVoiceParticipantsByChannel] = useState<Record<number, Array<{ user: { id: number; username: string; display_name: string; avatar_url: string; avatar_color?: string }; muted: boolean; deafened: boolean; canSpeak?: boolean }>>>({});
   const [voiceSpeakingByChannel, setVoiceSpeakingByChannel] = useState<Record<number, number[]>>({});
   const [createChannelUserLimit, setCreateChannelUserLimit] = useState(8);
-  const [appVersion, setAppVersion] = useState('0.0.9-alpha');
+  const [appVersion, setAppVersion] = useState('');
   const [showWhatsNew, setShowWhatsNew] = useState(false);
 
   const desktopApi = typeof window !== 'undefined' ? window.hearthAPI : undefined;
@@ -141,7 +142,11 @@ export default function App() {
   const currentTitle = activeTab.title;
 
   useEffect(() => {
-    desktopApi?.getAppVersion?.().then(setAppVersion).catch(() => {});
+    if (!desktopApi?.getAppVersion) {
+      setAppVersion('0.0.9-alpha');
+      return;
+    }
+    desktopApi.getAppVersion().then(setAppVersion).catch(() => setAppVersion('0.0.9-alpha'));
   }, [desktopApi]);
 
   useEffect(() => {
@@ -149,17 +154,12 @@ export default function App() {
     try {
       const release = WHATS_NEW.find((entry) => entry.version === appVersion);
       if (!release) return;
-      const seenKey = 'hearth.last-seen-version';
-      const seenVersion = localStorage.getItem(seenKey);
-      if (!seenVersion) {
-        localStorage.setItem(seenKey, appVersion);
-        return;
-      }
-      if (seenVersion !== appVersion) setShowWhatsNew(true);
+      registerWhatsNewVersion(localStorage, appVersion);
+      if (user?.id && shouldShowWhatsNewForUser(localStorage, user.id, appVersion)) setShowWhatsNew(true);
     } catch {
       // The app should remain usable when browser storage is unavailable.
     }
-  }, [appVersion, loading]);
+  }, [appVersion, loading, user?.id]);
 
   useEffect(() => {
     const onVoiceState = (event: Event) => {
@@ -1034,13 +1034,14 @@ export default function App() {
       setTabs([tabHome]);
       setActiveTabId('home');
       setWelcomeKind(null);
+      setShowWhatsNew(false);
     }
   }
 
   function closeWhatsNew() {
     setShowWhatsNew(false);
     try {
-      localStorage.setItem('hearth.last-seen-version', appVersion);
+      if (user?.id) markWhatsNewSeenForUser(localStorage, user.id, appVersion);
     } catch {
       // Storage may be unavailable.
     }
@@ -1473,7 +1474,7 @@ export default function App() {
         <button className="ghost-icon" aria-label="Позже" onClick={() => setNotificationUpdate(null)}><X size={14} /></button>
       </div>}
 
-      {showWhatsNew && <WhatsNewModal version={appVersion} onClose={closeWhatsNew} />}
+      {showWhatsNew && user && <WhatsNewModal version={appVersion} onClose={closeWhatsNew} />}
       {welcomeKind && <WelcomeOverlay kind={welcomeKind} name={welcomeName} onClose={() => setWelcomeKind(null)} />}
     </div>
   );
