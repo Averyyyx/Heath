@@ -67,7 +67,7 @@ test('admin user search returns only explicitly selected safe fields', () => {
   assert.equal(result.status, 200);
   assert.equal(result.payload.total, 1);
   assert.deepEqual(result.payload.users[0], {
-    id: 7, username: 'yuna', display_name: 'Yuna', email: 'yuna@example.com', created_at: 'today', badges: ['dev']
+    id: 7, username: 'yuna', display_name: 'Yuna', email: 'yuna@example.com', created_at: 'today', badges: ['dev'], is_banned: false, ban_reason: ''
   });
   assert.equal(JSON.stringify(result.payload).includes('password_hash'), false);
 });
