@@ -1899,3 +1899,50 @@ html[data-reduce-motion="true"] .hr-root *, html[data-reduce-motion="true"] .hr-
   line-height: 1.55;
   white-space: pre-wrap;
 }
+
+
+/* Server member moderation context menu */
+.channel-member-row.is-manageable {
+  cursor: context-menu;
+}
+
+.channel-member-row.is-manageable:hover {
+  background: var(--surface-hover);
+}
+
+.hr-member-context-menu {
+  min-width: 210px;
+  max-width: 260px;
+  z-index: 120;
+}
+
+.hr-member-context-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+
+.hr-member-context-heading strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hr-member-context-heading small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.hr-member-context-menu button.danger {
+  color: var(--danger, #dc6868);
+}
+
+.hr-member-context-menu button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
