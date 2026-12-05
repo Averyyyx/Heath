@@ -142,6 +142,16 @@ test('category creation stores a category channel without a parent', () => {
   assert.deepEqual(insertCalls[0].args, [3, 'category', 'engineering', '', 0, null, 0, 0, 64000, 8, '']);
 });
 
+test('text channel creation persists slow mode and NSFW settings', () => {
+  const { routes, insertCalls } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/channels').at(-1), {
+    name: 'announcements', type: 'text', slow_mode_seconds: 30, is_nsfw: true
+  });
+
+  assert.equal(result.status, 201);
+  assert.deepEqual(insertCalls[0].args, [3, 'text', 'announcements', '', 0, null, 30, 1, 64000, 8, '']);
+});
+
 test('voice channel creation persists bitrate, user limit, and soundscape', () => {
   const { routes, insertCalls } = setup();
   const result = invoke(routes.get('POST /api/servers/:serverId/channels').at(-1), {
