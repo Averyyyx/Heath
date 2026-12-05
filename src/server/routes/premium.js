@@ -2,7 +2,7 @@
 
 function register(context) {
   const {
-    PREMIUM_BALANCE_TOKEN, PREMIUM_BRAND, app, ensureAuthenticated,
+    PREMIUM_BRAND, app, ensureAuthenticated, ensureDeveloper,
     normalizeBadges, selectActiveSubscription, selectPremiumBalance, selectPremiumPlans
   } = context;
 
@@ -37,10 +37,7 @@ function register(context) {
   app.post('/api/premium/checkout', ensureAuthenticated, paymentsUnavailable);
   app.post('/api/premium/confirm', ensureAuthenticated, paymentsUnavailable);
 
-  app.get('/api/admin/premium/balance', (req, res) => {
-    if (!PREMIUM_BALANCE_TOKEN || req.headers['x-admin-token'] !== PREMIUM_BALANCE_TOKEN) {
-      return res.status(403).json({ message: 'Forbidden' });
-    }
+  app.get('/api/admin/premium/balance', ensureAuthenticated, ensureDeveloper, (_req, res) => {
     const totals = selectPremiumBalance.get();
     res.json({
       brand: PREMIUM_BRAND,
