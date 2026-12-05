@@ -29,3 +29,34 @@ export function countUserMentions(content: string, username: string): number {
   }
   return count;
 }
+
+
+type ChannelScopedItem = { serverId?: number; channelId?: number };
+type WorkspaceTabRef = ChannelScopedItem & { id: string };
+type StateSetter<T> = (next: T | ((current: T) => T)) => void;
+
+export function applyServerUpsert<
+  TServer extends { id: number; channels: Array<{ id: number }> },
+  TTab extends WorkspaceTabRef,
+  TPin extends ChannelScopedItem
+>(
+  server: TServer,
+  tabs: TTab[],
+  setServers: StateSetter<TServer[]>,
+  setTabs: StateSetter<TTab[]>,
+  setPinnedItems: StateSetter<TPin[]>,
+  setActiveTabId: StateSetter<string>
+) {
+  const availableChannelIds = new Set(server.channels.map((channel) => channel.id));
+  setServers((current) => current.some((item) => item.id === server.id)
+    ? current.map((item) => item.id === server.id ? server : item)
+    : [server, ...current]);
+  setTabs((current) => current.filter((tab) => tab.serverId !== server.id || tab.channelId == null || availableChannelIds.has(tab.channelId)));
+  setPinnedItems((current) => current.filter((item) => item.serverId !== server.id || item.channelId == null || availableChannelIds.has(item.channelId)));
+  setActiveTabId((current) => {
+    const activeTab = tabs.find((tab) => tab.id === current);
+    return activeTab?.serverId === server.id && activeTab.channelId != null && !availableChannelIds.has(activeTab.channelId)
+      ? 'home'
+      : current;
+  });
+}
