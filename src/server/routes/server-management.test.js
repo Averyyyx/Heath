@@ -59,7 +59,9 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     getChannelRoom: (channelId) => `channel:${channelId}`,
     io: { to: () => ({ emit: () => {} }) },
     ensureServerOwnership: () => { throw new Error('Channel management must use role permissions.'); },
-    listChannelsForServer: { all: () => [] },
+    listChannelsForServer: { all: () => channelRows },
+    insertChannelWithSettings: { run: (...args) => { insertCalls.push({ sql: 'INSERT INTO channels with settings', args }); return { lastInsertRowid: 21 }; } },
+    reorderChannels: (serverId, channelIds) => channelIds.forEach((id, position) => insertCalls.push({ sql: 'UPDATE channels SET position', args: [position, id, serverId] })),
     insertChannel: { run: (...args) => { insertCalls.push({ args }); return { lastInsertRowid: 21 }; } },
     updateServerProfile: { run: (...args) => { insertCalls.push({ profile: args }); } },
     selectServerById: { get: (id) => ({ id }) },
@@ -205,7 +207,7 @@ test('category creation stores a category channel without a parent', () => {
   });
 
   assert.equal(result.status, 201);
-  assert.deepEqual(insertCalls[0].args, [3, 'category', 'engineering', '', 0, null, 0, 0, 64000, 8, '']);
+  assert.deepEqual(insertCalls[0].args, [3, 'category', 'engineering', '', 2, null, 0, 0, 64000, 8, '']);
 });
 
 test('text channel creation persists slow mode and NSFW settings', () => {
@@ -225,7 +227,7 @@ test('voice channel creation persists bitrate, user limit, and soundscape', () =
   });
 
   assert.equal(result.status, 201);
-  assert.deepEqual(insertCalls[0].args, [3, 'voice', 'voice-room', '', 0, null, 0, 0, 96000, 0, 'Forest Bloom']);
+  assert.deepEqual(insertCalls[0].args, [3, 'voice', 'voice-room', '', 2, null, 0, 0, 96000, 0, 'Forest Bloom']);
 });
 
 test('channel creation rejects invalid channel settings', () => {
