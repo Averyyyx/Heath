@@ -164,8 +164,14 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
     return res.status(400).json({ message: 'Invalid server id.' });
   }
   const { name, type = 'text', topic = '' } = req.body || {};
-  const normalizedType = ['text', 'voice', 'category'].includes(type) ? type : 'text';
-  const trimmedName = (name || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+  if (typeof name !== 'string' || !['text', 'voice', 'category'].includes(type)) {
+    return res.status(400).json({ message: 'Provide a valid channel name and type.' });
+  }
+  if (typeof topic !== 'string' || topic.length > 240) {
+    return res.status(400).json({ message: 'Channel topic must be text of at most 240 characters.' });
+  }
+  const normalizedType = type;
+  const trimmedName = name.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
   if (trimmedName.length < 3 || trimmedName.length > 32) {
     return res.status(400).json({ message: 'Channel name must be 3-32 characters.' });
   }
@@ -190,7 +196,7 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
     const existingCount = listChannelsForServer.all(serverId).length;
     const created = db.prepare(
       'INSERT INTO channels (server_id, type, name, topic, position, category_id) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run(serverId, normalizedType, trimmedName, String(topic).slice(0, 240), existingCount, categoryId);
+    ).run(serverId, normalizedType, trimmedName, topic.trim(), existingCount, categoryId);
     const requestedLimit = Number(req.body?.userLimit);
     const userLimit = Number.isInteger(requestedLimit) ? Math.min(8, Math.max(2, requestedLimit)) : 8;
     if (normalizedType === 'voice') db.prepare('UPDATE channels SET user_limit = ? WHERE id = ?').run(userLimit, created.lastInsertRowid);
