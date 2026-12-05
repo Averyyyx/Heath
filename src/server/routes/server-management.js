@@ -241,6 +241,41 @@ app.delete('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, fr
   }
 });
 
+app.put('/api/servers/:serverId/channels/reorder', ensureAuthenticated, (req, res) => {
+  const serverId = Number(req.params.serverId);
+  if (!Number.isSafeInteger(serverId) || serverId <= 0) {
+    return res.status(400).json({ message: 'Invalid server id.' });
+  }
+  const channelIds = req.body?.channelIds;
+  if (!Array.isArray(channelIds) || channelIds.length > 500 ||
+      channelIds.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
+      new Set(channelIds).size !== channelIds.length) {
+    return res.status(400).json({ message: 'Provide a unique ordered list of valid channel ids.' });
+  }
+  try {
+    ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
+    const channels = db.prepare(
+      'SELECT id FROM channels WHERE server_id = ? ORDER BY position ASC, id ASC'
+    ).all(serverId);
+    const existingIds = channels.map((channel) => channel.id);
+    if (existingIds.length !== channelIds.length ||
+        existingIds.some((id) => !channelIds.includes(id))) {
+      return res.status(400).json({ message: 'The order must include every channel in this space exactly once.' });
+    }
+    const updatePosition = db.prepare(
+      'UPDATE channels SET position = ? WHERE id = ? AND server_id = ?'
+    );
+    const reorder = db.transaction(() => {
+      channelIds.forEach((channelId, position) => updatePosition.run(position, channelId, serverId));
+    });
+    reorder();
+    broadcastServerUpdate(serverId);
+    return res.json({ reordered: true, channelIds });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ message: error.message });
+  }
+});
+
 app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req, res) => {
   const serverId = Number(req.params.serverId);
   const channelId = Number(req.params.channelId);
@@ -291,41 +326,6 @@ app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req,
     broadcastServerUpdate(serverId);
     const updated = selectChannelById.get(channelId);
     return res.json({ channel: serializeChannel(updated) });
-  } catch (error) {
-    return res.status(error.statusCode || 500).json({ message: error.message });
-  }
-});
-
-app.put('/api/servers/:serverId/channels/reorder', ensureAuthenticated, (req, res) => {
-  const serverId = Number(req.params.serverId);
-  if (!Number.isSafeInteger(serverId) || serverId <= 0) {
-    return res.status(400).json({ message: 'Invalid server id.' });
-  }
-  const channelIds = req.body?.channelIds;
-  if (!Array.isArray(channelIds) || channelIds.length > 500 ||
-      channelIds.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
-      new Set(channelIds).size !== channelIds.length) {
-    return res.status(400).json({ message: 'Provide a unique ordered list of valid channel ids.' });
-  }
-  try {
-    ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
-    const channels = db.prepare(
-      'SELECT id FROM channels WHERE server_id = ? ORDER BY position ASC, id ASC'
-    ).all(serverId);
-    const existingIds = channels.map((channel) => channel.id);
-    if (existingIds.length !== channelIds.length ||
-        existingIds.some((id) => !channelIds.includes(id))) {
-      return res.status(400).json({ message: 'The order must include every channel in this space exactly once.' });
-    }
-    const updatePosition = db.prepare(
-      'UPDATE channels SET position = ? WHERE id = ? AND server_id = ?'
-    );
-    const reorder = db.transaction(() => {
-      channelIds.forEach((channelId, position) => updatePosition.run(position, channelId, serverId));
-    });
-    reorder();
-    broadcastServerUpdate(serverId);
-    return res.json({ reordered: true, channelIds });
   } catch (error) {
     return res.status(error.statusCode || 500).json({ message: error.message });
   }
