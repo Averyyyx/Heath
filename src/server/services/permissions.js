@@ -1,7 +1,9 @@
 'use strict';
 
-function createPermissionService({ selectServerMember, selectMemberRoles, selectDefaultRole, PERMISSIONS }) {
+function createPermissionService({ selectServerById, selectServerMember, selectMemberRoles, selectDefaultRole, PERMISSIONS }) {
   function computeBasePermissions(serverId, userId, cachedRoles = null) {
+    const server = selectServerById?.get(serverId);
+    if (server && Number(server.owner_id) === Number(userId)) return PERMISSIONS.ADMIN;
     const membership = selectServerMember.get(serverId, userId);
     if (!membership) return 0;
     let permissions = 0;
