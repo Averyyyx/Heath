@@ -101,7 +101,7 @@ export function ServerPreferences({ server, onRefresh }: Props) {
         </label>
         <label>
           <span>Уровень проверки</span>
-          <Select value={draft.verification_level} disabled={status.type === 'loading'} onChange={(event) => setDraft((current) => ({ ...current, verification_level: event.target.value as Preferences['verification_level'] }))}>
+          <Select value={draft.verification_level} disabled={!loaded || status.type === 'loading'} onChange={(event) => setDraft((current) => ({ ...current, verification_level: event.target.value as Preferences['verification_level'] }))}>
             <option value="none">Без проверки</option>
             <option value="low">Низкий</option>
             <option value="medium">Средний</option>
@@ -110,21 +110,21 @@ export function ServerPreferences({ server, onRefresh }: Props) {
         </label>
         <label>
           <span>Системный канал</span>
-          <Select value={draft.system_channel_id ?? ''} disabled={status.type === 'loading'} onChange={(event) => setDraft((current) => ({ ...current, system_channel_id: event.target.value ? Number(event.target.value) : null }))}>
+          <Select value={draft.system_channel_id ?? ''} disabled={!loaded || status.type === 'loading'} onChange={(event) => setDraft((current) => ({ ...current, system_channel_id: event.target.value ? Number(event.target.value) : null }))}>
             <option value="">Не выбран</option>
             {server.channels.filter((channel) => channel.type === 'text').map((channel) => <option key={channel.id} value={channel.id}># {channel.name}</option>)}
           </Select>
         </label>
         <label>
           <span>Баннер (URL)</span>
-          <Input value={draft.banner_url} maxLength={512} placeholder="https://…" disabled={status.type === 'loading'} onChange={(event) => setDraft((current) => ({ ...current, banner_url: event.target.value }))} />
+          <Input value={draft.banner_url} maxLength={512} placeholder="https://…" disabled={!loaded || status.type === 'loading'} onChange={(event) => setDraft((current) => ({ ...current, banner_url: event.target.value }))} />
         </label>
       </div>
       <div className="hr-server-preferences-actions">
         <button className="ghost" type="button" disabled={!loaded || !hasChanges || status.type === 'loading'} onClick={() => { setDraft(savedDraft); setStatus({ type: 'idle' }); }}>
           <RotateCcw size={14} />Сбросить
         </button>
-        <button className="primary" type="button" disabled={!hasChanges || status.type === 'loading'} onClick={() => void save()}>
+        <button className="primary" type="button" disabled={!loaded || !hasChanges || status.type === 'loading'} onClick={() => void save()}>
           <Save size={14} />Сохранить настройки
         </button>
       </div>
