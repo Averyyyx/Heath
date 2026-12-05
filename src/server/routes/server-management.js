@@ -51,17 +51,36 @@ app.put('/api/servers/:serverId/profile', ensureAuthenticated, (req, res) => {
   if (!Number.isFinite(serverId)) {
     return res.status(400).json({ message: 'Invalid server id.' });
   }
-  const { name, description, icon } = req.body || {};
-  if (name && (name.length < 3 || name.length > 48)) {
+  const payload = req.body || {};
+  if (payload.name !== undefined && typeof payload.name !== 'string') {
+    return res.status(400).json({ message: 'Server name must be text.' });
+  }
+  if (payload.description !== undefined && typeof payload.description !== 'string') {
+    return res.status(400).json({ message: 'Server description must be text.' });
+  }
+  if (payload.icon !== undefined && typeof payload.icon !== 'string') {
+    return res.status(400).json({ message: 'Server icon must be a URL or empty text.' });
+  }
+  const name = payload.name === undefined ? undefined : payload.name.trim();
+  const description = payload.description === undefined ? undefined : payload.description.trim();
+  const icon = payload.icon === undefined ? undefined : payload.icon.trim();
+  if (name !== undefined && (name.length < 3 || name.length > 48)) {
     return res.status(400).json({ message: 'Server name must be between 3 and 48 characters.' });
+  }
+  if (description !== undefined && description.length > 240) {
+    return res.status(400).json({ message: 'Server description cannot exceed 240 characters.' });
+  }
+  if (icon !== undefined && icon.length > 512) {
+    return res.status(400).json({ message: 'Server icon URL cannot exceed 512 characters.' });
   }
   try {
     ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_SERVER);
     const existing = selectServerById.get(serverId);
+    if (!existing) return res.status(404).json({ message: 'Space not found.' });
     updateServerProfile.run(
-      name ? name.trim() : existing.name,
-      description ? description.trim().slice(0, 240) : existing.description,
-      icon ? icon.trim().slice(0, 512) : existing.icon,
+      name === undefined ? existing.name : name,
+      description === undefined ? existing.description : description,
+      icon === undefined ? existing.icon : icon,
       serverId
     );
     broadcastServerUpdate(serverId);
