@@ -1440,9 +1440,10 @@ export default function App() {
           <MenuAction label="Открыть" onClick={() => { openSidebarTarget(contextMenu.target!); setContextMenu(null); }} />
         </>}
         {contextMenu.server && <>
-          {hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && (
-            <MenuAction icon={<Plus size={14} />} label="Создать канал" onClick={() => openCreateChannel(contextMenu.server!)} />
-          )}
+          {hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && <>
+            <MenuAction icon={<Plus size={14} />} label="Создать канал" onClick={() => { openCreateChannel(contextMenu.server!); setContextMenu(null); }} />
+            <MenuAction icon={<FolderPlus size={14} />} label="Создать категорию" onClick={() => { openCreateCategory(contextMenu.server!); setContextMenu(null); }} />
+          </>}
           {(hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) || hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) && (
             <MenuAction icon={<Settings size={14} />} label="Настройки пространства" onClick={() => { setContextMenu(null); openSettingsTab('servers'); }} />
           )}
