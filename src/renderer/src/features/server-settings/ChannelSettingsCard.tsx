@@ -16,13 +16,16 @@ type Props = {
   onRefresh: () => Promise<void>;
   onDraftChange: (patch: Partial<Channel>) => void;
   onDelete: () => void;
+  deleteConfirm: boolean;
+  onRequestDelete: () => void;
+  onCancelDelete: () => void;
   onReorder: (direction: -1 | 1) => void;
   onSave: () => void;
   canMoveUp: boolean;
   canMoveDown: boolean;
 };
 
-export function ChannelSettingsCard({ server, channel, members, draft, status, onRefresh, onDraftChange, onDelete, onReorder, onSave, canMoveUp, canMoveDown }: Props) {
+export function ChannelSettingsCard({ server, channel, members, draft, status, onRefresh, onDraftChange, onDelete, deleteConfirm, onRequestDelete, onCancelDelete, onReorder, onSave, canMoveUp, canMoveDown }: Props) {
   const disabled = status.type === 'loading';
   const isText = channel.type === 'text';
   const isVoice = channel.type === 'voice';
@@ -35,7 +38,13 @@ export function ChannelSettingsCard({ server, channel, members, draft, status, o
           <div className="hr-channel-order-controls">
             <button className="ghost-icon" type="button" aria-label={`Переместить ${channel.name} выше`} disabled={!canMoveUp || disabled} onClick={() => onReorder(-1)}>↑</button>
             <button className="ghost-icon" type="button" aria-label={`Переместить ${channel.name} ниже`} disabled={!canMoveDown || disabled} onClick={() => onReorder(1)}>↓</button>
-            <button className="ghost danger tiny" type="button" disabled={disabled} onClick={onDelete}>Удалить</button>
+            {deleteConfirm ? (
+              <div className="hr-channel-delete-confirm">
+                <span>Удалить без возможности восстановления?</span>
+                <button className="ghost danger tiny" type="button" disabled={disabled} onClick={onDelete}>Подтвердить</button>
+                <button className="ghost tiny" type="button" disabled={disabled} onClick={onCancelDelete}>Отмена</button>
+              </div>
+            ) : <button className="ghost danger tiny" type="button" disabled={disabled} onClick={onRequestDelete}>Удалить</button>}
           </div>
           <small>{channel.type}</small>
         </div>
