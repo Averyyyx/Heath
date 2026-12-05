@@ -44,7 +44,7 @@ function createUpdaterService({
       return { status: 'unavailable', message: 'Режим разработки — обновления не проверяются.' };
     }
     if (updateCheckPromise) return updateCheckPromise;
-    if (startup) state.skipUpdateRequested = false;
+    state.skipUpdateRequested = false;
 
     updateCheckPromise = (async () => {
       sendUpdateStatus('checking', 'Проверяем обновления…');
@@ -108,8 +108,10 @@ function createUpdaterService({
         }
 
         const installerPath = await downloader.downloadAndVerifyUpdate(asset, expectedHash, version);
-        if (!installerPath) {
-          return { status: 'skipped', version, message: `Запуск ${brand.name} продолжается без обновления.` };
+        if (!installerPath || state.skipUpdateRequested) {
+          const message = `Запуск ${brand.name} продолжается без обновления.`;
+          sendUpdateStatus('skipped', message, version);
+          return { status: 'skipped', version, message };
         }
         if (startup) return installer.installUpdate(installerPath, version, { silent: true });
         if (interactive) return installer.installUpdate(installerPath, version, { silent: false });
