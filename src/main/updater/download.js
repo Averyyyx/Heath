@@ -57,6 +57,11 @@ function createUpdateDownloader({
     if (!safeVersion) throw new Error('Некорректная версия обновления.');
     const installerPath = path.join(updatesDirectory, `Hearth-${safeVersion}-Setup.exe`);
 
+    if (isSkipUpdateRequested()) {
+      sendUpdateStatus('skipped', 'Запуск продолжается без обновления.', version);
+      return null;
+    }
+
     try {
       const stat = await fs.promises.stat(installerPath);
       if (stat.isFile() && stat.size === asset.size) {
@@ -69,11 +74,6 @@ function createUpdateDownloader({
       }
     } catch {}
     await fs.promises.unlink(installerPath).catch(() => {});
-
-    if (isSkipUpdateRequested()) {
-      sendUpdateStatus('skipped', 'Запуск продолжается без обновления.', version);
-      return null;
-    }
 
     activeUpdateController = new AbortController();
     try {
