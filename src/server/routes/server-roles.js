@@ -48,10 +48,10 @@ function createRoleHelpers(context) {
   }
 
   function validateRoleInput(payload, currentRole = null) {
-    const name = payload.name === undefined ? currentRole?.name : String(payload.name).trim();
-    const color = payload.color === undefined ? currentRole?.color : String(payload.color);
-    const permissions = payload.permissions === undefined ? currentRole?.permissions : Number(payload.permissions);
-    const position = payload.position === undefined ? currentRole?.position : Number(payload.position);
+    const name = payload.name === undefined ? currentRole?.name : payload.name;
+    const color = payload.color === undefined ? currentRole?.color : payload.color;
+    const permissions = payload.permissions === undefined ? currentRole?.permissions : payload.permissions;
+    const position = payload.position === undefined ? currentRole?.position : payload.position;
     if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 32) reject(400, 'Role name must be between 2 and 32 characters.');
     if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) reject(400, 'Role color must be a six-digit hex value.');
     if (!Number.isSafeInteger(permissions) || permissions < 0 || (permissions & ~MAX_PERMISSION_MASK) !== 0) reject(400, 'Role permissions contain invalid flags.');
