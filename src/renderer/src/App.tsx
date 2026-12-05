@@ -17,8 +17,6 @@ import {
   formatCallDuration,
   fuzzyMatch,
   HashIcon,
-  SidebarSection,
-  SidebarTarget,
   HomeView,
   CommandPalette,
   ContextMenu,
@@ -28,21 +26,20 @@ import {
 import type { SidebarPin, PaletteEntry } from './components/AppChrome';
 
 import { FriendsPanel } from './components/FriendsPanel';
+import { WorkspaceNavigation } from './features/workspace/WorkspaceNavigation';
 import { CreateServerModal, type CreateServerInput } from './features/servers/CreateServerModal';
 import { SettingsPanel } from './components/SettingsPanel';
 import { Avatar } from './components/Avatar';
-import { DefaultAvatar } from './components/DefaultAvatar';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { WHATS_NEW } from './content/whats-new';
 import { apiFetch } from './lib/api';
 import { hasServerPermission, SERVER_PERMISSION } from './lib/server-permissions';
-import { ServerChannelTree } from './features/server-channels/ServerChannelTree';
 import { applyServerUpsert, countUserMentions, pinStorageKey, sidebarStorageKey, statusChoices, tabStorageKey, unreadStorageKey } from './lib/workspace-state';
 import { applyPalette, applyTheme, isThemeChoice, type ThemeChoice } from './lib/theme';
 import { loadingPhrases } from './lib/phrases';
 import { playHearthSound } from './lib/sounds';
 import { getSocket } from './lib/socket';
-import type { ChannelMessage, Conversation, FriendPayload, Message, Server, User, UserStatus } from './types';
+import type { ChannelMessage, Conversation, FriendPayload, FriendRecord, Message, Server, User, UserStatus } from './types';
 
 type TabKind = 'home' | 'friends' | 'dm' | 'channel' | 'voice' | 'settings';
 type WorkspaceTab = {
@@ -57,7 +54,7 @@ type WorkspaceTab = {
   pinned?: boolean;
   unread?: number;
 };
-type ContextState = { x: number; y: number; tabId?: string; target?: SidebarPin; server?: Server } | null;
+type ContextState = { x: number; y: number; tabId?: string; target?: SidebarPin; server?: Server; friend?: FriendRecord } | null;
 type IncomingCallInfo = { conversationId: number; from: number; user: User; mediaType: 'audio' | 'video'; groupTitle?: string };
 type VoiceInviteInfo = { serverId: number; channelId: number; serverName: string; channelName: string; from: number; user: User };
 type DeepLinkPayload = { type: 'dm'; conversationId: number; messageId?: number } | { type: 'channel'; serverId: number; channelId: number; messageId?: number };
@@ -83,9 +80,7 @@ export default function App() {
   const [unreadChannelCounts, setUnreadChannelCounts] = useState<Record<number, number>>({});
   const [unreadDmMentionCounts, setUnreadDmMentionCounts] = useState<Record<number, number>>({});
   const [unreadChannelMentionCounts, setUnreadChannelMentionCounts] = useState<Record<number, number>>({});
-  const [expandedServers, setExpandedServers] = useState<number[]>([]);
-  const [collapsedSections, setCollapsedSections] = useState<string[]>([]);
-  const [sidebarWidth, setSidebarWidth] = useState(264);
+  const [sidebarWidth, setSidebarWidth] = useState(320);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState('');
@@ -93,6 +88,7 @@ export default function App() {
   const [paletteMode, setPaletteMode] = useState<'all' | 'new-message'>('all');
   const [contextMenu, setContextMenu] = useState<ContextState>(null);
   const [createSpaceOpen, setCreateSpaceOpen] = useState(false);
+  const [groupSeedFriendId, setGroupSeedFriendId] = useState<number | null>(null);
   const [createChannelServerId, setCreateChannelServerId] = useState<number | null>(null);
   const [createChannelName, setCreateChannelName] = useState('');
   const [createChannelTopic, setCreateChannelTopic] = useState('');
@@ -275,7 +271,7 @@ export default function App() {
       } catch { setPinnedItems([]); }
     }
     const savedWidth = Number(localStorage.getItem(sidebarStorageKey(currentUser.id)));
-    if (Number.isFinite(savedWidth) && savedWidth >= 220 && savedWidth <= 360) setSidebarWidth(savedWidth);
+    if (Number.isFinite(savedWidth) && savedWidth >= 280 && savedWidth <= 420) setSidebarWidth(savedWidth);
 
     // Socket is part of the first-run barrier: don't remove it from hidden tab contents.
     const socket = getSocket();
@@ -1101,7 +1097,7 @@ export default function App() {
     resizeRef.current = { startX: event.clientX, width: sidebarWidth, initialWidth: sidebarWidth };
     const onMove = (move: globalThis.MouseEvent) => {
       if (!resizeRef.current) return;
-      const nextWidth = Math.max(220, Math.min(360, resizeRef.current.initialWidth + move.clientX - resizeRef.current.startX));
+      const nextWidth = Math.max(280, Math.min(420, resizeRef.current.initialWidth + move.clientX - resizeRef.current.startX));
       resizeRef.current.width = nextWidth;
       setSidebarWidth(nextWidth);
     };
@@ -1229,87 +1225,38 @@ export default function App() {
           <div className={`hr-workbench ${activeTab.kind === 'settings' ? 'settings-active' : ''}`}>
             <aside className={`hr-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} style={{ width: sidebarCollapsed ? 0 : sidebarWidth }}>
               {!sidebarCollapsed && (
-                <>
-                  <div className="sidebar-quick">
-                    <button type="button" className={activeTab.kind === 'home' ? 'active' : ''} onClick={() => setActiveTabId('home')}><Home size={17} />Главная</button>
-                    <button type="button" className={activeTab.kind === 'friends' ? 'active' : ''} onClick={() => openFriendsTab()}>
-                      <Users size={17} />Друзья{unreadRequests > 0 && <span className="sidebar-badge">{unreadRequests > 99 ? '99+' : unreadRequests}</span>}
-                    </button>
-                  </div>
-
-                  <div className="sidebar-scroll-area">
-                  <SidebarSection title="Закреплённое" count={pinnedItems.length} collapsed={collapsedSections.includes('pinned')}
-                    onToggle={() => setCollapsedSections((current) => current.includes('pinned') ? current.filter((item) => item !== 'pinned') : [...current, 'pinned'])}>
-                    {pinnedItems.map((item) => <SidebarTarget key={item.id} item={item} onClick={() => openSidebarTarget(item)}
-                      onContextMenu={(event) => contextTargetClick(event, item)} />)}
-                    {pinnedItems.length === 0 && <small className="sidebar-empty">Закрепляйте диалоги и каналы через правую кнопку.</small>}
-                  </SidebarSection>
-
-                  <SidebarSection title="Диалоги" count={conversations.length} collapsed={collapsedSections.includes('dms')}
-                    onToggle={() => setCollapsedSections((current) => current.includes('dms') ? current.filter((item) => item !== 'dms') : [...current, 'dms'])}
-                    action={<button type="button" className="ghost-icon" aria-label="Новое сообщение" data-tooltip="Новое сообщение" onClick={() => openPalette('new-message')}><Plus size={14} /></button>}>
-                    {conversations.map((conversation) => {
-                      const person = conversation.counterpart || conversation.participants.find((participant) => participant.id !== user.id);
-                      const isGroupConversation = conversation.type === 'group' || conversation.participants.length > 2;
-                      const conversationTitle = isGroupConversation ? conversation.title || 'Групповой диалог' : person?.display_name || person?.username || 'Диалог';
-                      const item: SidebarPin = { id: `dm:${conversation.id}`, kind: 'dm', title: conversationTitle, targetId: conversation.id };
-                      return <button type="button" key={conversation.id} className={`sidebar-row ${activeTabId === item.id ? 'active' : ''} ${unreadDmCounts[conversation.id] ? 'has-unread' : ''} ${unreadDmMentionCounts[conversation.id] ? 'has-mention' : ''}`}
-                        onClick={(event) => openDmTab(conversation, event.ctrlKey || event.metaKey)}
-                        onAuxClick={(event) => { if (event.button === 1) { event.preventDefault(); openDmTab(conversation, true); } }}
-                        onContextMenu={(event) => contextTargetClick(event, item)}>
-                        <Avatar user={person} size={27} showStatus />
-                        <span className="sidebar-row-text"><strong>{conversationTitle}</strong><small>{conversation.last_message
-                          ? `${conversation.last_message.author.id === user.id ? 'Вы: ' : ''}${conversation.last_message.content?.trim() || (conversation.last_message.attachment ? (conversation.last_message.attachment.mime.startsWith('image/') ? 'Фото' : `Файл: ${conversation.last_message.attachment.name}`) : 'Сообщение')}`
-                          : 'Нет сообщений'}</small></span>
-                        {unreadDmCounts[conversation.id] > 0 && <span className="sidebar-count-badge" data-tooltip={`${unreadDmCounts[conversation.id]} новых сообщений`}>{unreadDmCounts[conversation.id] > 99 ? '99+' : unreadDmCounts[conversation.id]}</span>}
-                        {unreadDmMentionCounts[conversation.id] > 0 && <span className="sidebar-mention-badge" data-tooltip={`${unreadDmMentionCounts[conversation.id]} упоминаний`}>@{unreadDmMentionCounts[conversation.id] > 99 ? '99+' : unreadDmMentionCounts[conversation.id]}</span>}
-                      </button>;
-                    })}
-                    {conversations.length === 0 && <button type="button" className="sidebar-empty-action" onClick={() => openFriendsTab()}>Диалогов пока нет — найдите друга</button>}
-                  </SidebarSection>
-
-                  <SidebarSection title="Пространства" count={servers.length} collapsed={collapsedSections.includes('servers')}
-                    onToggle={() => setCollapsedSections((current) => current.includes('servers') ? current.filter((item) => item !== 'servers') : [...current, 'servers'])}
-                    action={<button type="button" className="ghost-icon" aria-label="Создать пространство" data-tooltip="Создать пространство" onClick={() => setCreateSpaceOpen(true)}><Plus size={14} /></button>}>
-                    {servers.map((server) => (
-                      <div className="sidebar-server" key={server.id}>
-                        <div className="sidebar-server-heading">
-                          <button type="button" className="sidebar-server-head" onClick={() => setExpandedServers((current) => current.includes(server.id) ? current.filter((id) => id !== server.id) : [...current, server.id])}
-                            onContextMenu={(event) => { event.preventDefault(); setContextMenu({ x: event.clientX, y: event.clientY, server }); }}>
-                            {expandedServers.includes(server.id) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                            <span className="server-tree-icon">{server.icon && (server.icon.startsWith('http') || server.icon.startsWith('data:image/'))
-                              ? <img src={server.icon} alt="" /> : server.icon || <DefaultAvatar preset={(server.id * 7 + 3) % 12} size={26} />}</span>
-                            <strong>{server.name}</strong>
-                          </button>
-                          <div className="sidebar-server-actions">
-                            {hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && <>
-                              <button type="button" className="ghost-icon" aria-label="Создать канал" data-tooltip="Создать канал" onClick={() => openCreateChannel(server)}><Plus size={14} /></button>
-                              <button type="button" className="ghost-icon" aria-label="Создать категорию" data-tooltip="Создать категорию" onClick={() => openCreateCategory(server)}><FolderPlus size={14} /></button>
-                            </>}
-                            {(hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) || hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) && (
-                              <button type="button" className="ghost-icon" aria-label="Настройки пространства" data-tooltip="Настройки пространства" onClick={() => openSettingsTab('servers')}><Settings size={14} /></button>
-                            )}
-                          </div>
-                        </div>
-                        <ServerChannelTree
-                          server={server}
-                          expanded={expandedServers.includes(server.id)}
-                          activeTabId={activeTabId}
-                          unreadChannelCounts={unreadChannelCounts}
-                          unreadChannelMentionCounts={unreadChannelMentionCounts}
-                          voiceParticipantsByChannel={voiceParticipantsByChannel}
-                          voiceSpeakingByChannel={voiceSpeakingByChannel}
-                          onCreateChannel={(targetServer, categoryId) => { openCreateChannel(targetServer); if (categoryId) setCreateChannelCategoryId(categoryId); }}
-                          onOpenChannelSettings={openChannelSettings}
-                          onSelectTextChannel={(targetServer, channelId, background) => openChannelTab(targetServer, channelId, background)}
-                          onOpenVoiceChannel={openVoiceTab}
-                          onChannelContextMenu={contextTargetClick}
-                        />
-                      </div>
-                    ))}
-                    {servers.length === 0 && <small className="sidebar-empty">Ваши командные пространства появятся здесь.</small>}
-                  </SidebarSection>
-                  </div>
+                <WorkspaceNavigation
+                  servers={servers}
+                  friends={friends}
+                  currentServerId={activeTab.serverId}
+                  activeTabId={activeTabId}
+                  activeTabKind={activeTab.kind}
+                  unreadRequests={unreadRequests}
+                  unreadChannelCounts={unreadChannelCounts}
+                  unreadChannelMentionCounts={unreadChannelMentionCounts}
+                  voiceParticipantsByChannel={voiceParticipantsByChannel}
+                  voiceSpeakingByChannel={voiceSpeakingByChannel}
+                  onOpenHome={() => setActiveTabId('home')}
+                  onOpenFriends={() => openFriendsTab()}
+                  onCreateServer={() => setCreateSpaceOpen(true)}
+                  onSelectServer={(server) => {
+                    const firstTextChannel = server.channels.find((channel) => channel.type === 'text' && channel.canView !== false);
+                    if (firstTextChannel) openChannelTab(server, firstTextChannel.id);
+                  }}
+                  onOpenFriend={(username) => { void handleOpenFriend(username); }}
+                  onServerContextMenu={(event, server) => setContextMenu({ x: event.clientX, y: event.clientY, server })}
+                  onFriendContextMenu={(event, friend) => setContextMenu({ x: event.clientX, y: event.clientY, friend })}
+                  onCreateChannel={(targetServer, categoryId) => {
+                    openCreateChannel(targetServer);
+                    if (categoryId) setCreateChannelCategoryId(categoryId);
+                  }}
+                  onCreateCategory={openCreateCategory}
+                  onOpenServerSettings={() => openSettingsTab('servers')}
+                  onOpenChannelSettings={openChannelSettings}
+                  onSelectTextChannel={(targetServer, channelId, background) => openChannelTab(targetServer, channelId, background)}
+                  onOpenVoiceChannel={openVoiceTab}
+                  onChannelContextMenu={contextTargetClick}
+                >
                   <div className="sidebar-user-area">
                     {activeVoiceInfo && <div className="active-voice-panel">
                       <div className="active-voice-heading">
@@ -1362,7 +1309,10 @@ export default function App() {
                     </div>                  </div>
                 </>
               )}
-              <div className="sidebar-resizer" onMouseDown={beginResize} onDoubleClick={() => { setSidebarWidth(264); if (user) localStorage.setItem(sidebarStorageKey(user.id), '264'); }} data-tooltip="Перетащите, чтобы изменить ширину" />
+                </WorkspaceNavigation>
+              )}
+              <div className="sidebar-resizer" onMouseDown={beginResize} onDoubleClick={() => { setSidebarWidth(320); if (user) localStorage.setItem(sidebarStorageKey(user.id), '320'); }} data-tooltip="Перетащите, чтобы изменить ширину" />
+            </aside>
             </aside>
 
             <main className="hr-tab-content">
