@@ -35,6 +35,10 @@ export function ChannelOverrideEditor({ server, channel, members, onRefresh }: P
       setStatus({ type: 'error', message: 'Выберите роль или участника.' });
       return;
     }
+    if (draft.allow === 0 && draft.deny === 0) {
+      setStatus({ type: 'error', message: 'Выберите хотя бы одно правило Allow или Deny.' });
+      return;
+    }
     setStatus({ type: 'loading', message: 'Обновляем права…' });
     try {
       const response = await apiFetch(`/api/servers/${server.id}/channels/${channel.id}/permissions`, {
