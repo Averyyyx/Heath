@@ -85,3 +85,24 @@ test('startup failures show the dedicated error window and still register activa
   assert.ok(fixture.calls.some((call) => call[0] === 'error-window' && call[1] === 'server failed'));
   assert.equal(typeof fixture.handlers.activate, 'function');
 });
+
+
+test('profile migration failures show the startup error window before services start', async () => {
+  const fixture = setup({
+    migrateLegacyUserData: () => { throw new Error('profile migration failed'); }
+  });
+  await fixture.service.start();
+  assert.ok(fixture.calls.some((call) => call[0] === 'error-window' && call[1] === 'profile migration failed'));
+  assert.equal(fixture.calls.some((call) => call[0] === 'server-start'), false);
+  assert.equal(typeof fixture.handlers.activate, 'undefined');
+});
+
+test('profile migration failures in a secondary instance do not open another error window', async () => {
+  const fixture = setup({
+    gotSingleInstanceLock: false,
+    migrateLegacyUserData: () => { throw new Error('profile migration failed'); }
+  });
+  await fixture.service.start();
+  assert.equal(fixture.calls.some((call) => call[0] === 'error-window'), false);
+  assert.equal(fixture.calls.some((call) => call[0] === 'server-start'), false);
+});
