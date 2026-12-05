@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Users } from 'lucide-react';
 import { Input } from '../../components/ui';
 import './MemberRoleManager.css';
@@ -19,39 +19,62 @@ export function MemberRoleManager({ server }: Props) {
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState('');
   const [error, setError] = useState('');
+  const activeServerId = useRef(server.id);
+  const requestSequence = useRef(0);
+  activeServerId.current = server.id;
 
   useEffect(() => {
+    const requestId = ++requestSequence.current;
     let cancelled = false;
     setLoading(true);
+    setBusyKey('');
     setError('');
     apiFetch(`/api/servers/${server.id}/members`)
       .then(async (response) => {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.message || 'Не удалось загрузить участников.');
-        if (!cancelled) setMembers(payload.members || []);
+        if (!cancelled && activeServerId.current === server.id && requestSequence.current === requestId) {
+          setMembers(payload.members || []);
+        }
       })
-      .catch((cause) => { if (!cancelled) setError((cause as Error).message); })
-      .finally(() => { if (!cancelled) setLoading(false); });
+      .catch((cause) => {
+        if (!cancelled && activeServerId.current === server.id && requestSequence.current === requestId) {
+          setError((cause as Error).message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled && activeServerId.current === server.id && requestSequence.current === requestId) {
+          setLoading(false);
+        }
+      });
     return () => { cancelled = true; };
   }, [server.id, server.roles]);
 
   async function toggleRole(member: Member, role: MemberRole, assigned: boolean) {
+    const serverId = server.id;
+    const requestId = ++requestSequence.current;
     const key = `${member.user.id}:${role.id}`;
     setBusyKey(key);
     setError('');
     try {
-      const response = await apiFetch(`/api/servers/${server.id}/members/${member.user.id}/roles`, {
+      const response = await apiFetch(`/api/servers/${serverId}/members/${member.user.id}/roles`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roleId: role.id, action: assigned ? 'remove' : 'assign' })
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось изменить роли участника.');
-      setMembers(payload.members || []);
+      if (activeServerId.current === serverId && requestSequence.current === requestId) {
+        setMembers(payload.members || []);
+      }
     } catch (cause) {
-      setError((cause as Error).message);
+      if (activeServerId.current === serverId && requestSequence.current === requestId) {
+        setError((cause as Error).message);
+      }
     } finally {
-      setBusyKey('');
+      if (activeServerId.current === serverId && requestSequence.current === requestId) {
+        setBusyKey('');
+      }
     }
   }
 
