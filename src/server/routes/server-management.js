@@ -4,9 +4,8 @@ function register(context) {
   const {
     PERMISSIONS, Server, app, broadcastServerUpdate,
     db, ensureAuthenticated, ensurePermission, ensureServerMembership, ensureServerOwnership,
-    friendActionLimiter, getServerSettings, getUserRoom, insertChannel,
-    insertRole, insertServer, insertServerMember, io,
-    listServerMembersSerialized, listServersForUser,
+    getServerSettings, getUserRoom, insertChannel, insertRole, insertServer,
+    insertServerMember, io, listServerMembersSerialized, listServersForUser,
     selectServerById, selectServerMember, serializeServerEntity,
     server, updateServerProfile, updateServerSettingsRecord
   } = context;
