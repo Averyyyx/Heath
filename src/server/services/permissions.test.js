@@ -4,8 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createPermissionService } = require('./permissions');
 
-function createService({ member = true, roles = [], defaultRole = null } = {}) {
+function createService({ member = true, roles = [], defaultRole = null, ownerId = null } = {}) {
   return createPermissionService({
+    selectServerById: { get: () => ownerId === null ? { owner_id: 99 } : { owner_id: ownerId } },
     selectServerMember: { get: () => member ? { user_id: 4 } : undefined },
     selectMemberRoles: { all: () => roles },
     selectDefaultRole: { get: () => defaultRole },
@@ -36,4 +37,10 @@ test('administrator permission bypasses individual permission checks', () => {
   assert.equal(service.hasPermission(1, 1 << 10), true);
   assert.equal(service.hasPermission(16, 16), true);
   assert.equal(service.hasPermission(16, 32), false);
+});
+
+test('server owner always receives administrator permissions', () => {
+  const service = createService({ member: false, ownerId: 4 });
+  assert.equal(service.computeBasePermissions(2, 4), 1);
+  assert.equal(service.hasPermission(service.computeBasePermissions(2, 4), 1 << 10), true);
 });
