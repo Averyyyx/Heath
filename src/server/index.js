@@ -537,6 +537,11 @@ const {
   selectUserSettings, selectVoiceSessionsByChannel, serializeAttachment, server,
   session, updateConversationTimestamp, updateServerSettings, updateUserSettings
 });
+const { createServerCreationService } = require('./services/server-creation');
+const { createServer: createServerRecord } = createServerCreationService({
+  db, PERMISSIONS, insertServer, insertServerMember, insertRole, insertChannel,
+  insertServerSettings, updateServerSettings
+});
 const { createAdminModerationService } = require('./services/admin-moderation');
 const { banUser, unbanUser } = createAdminModerationService({
   db, selectUserById, selectActiveUserBan, upsertUserBan, deleteUserBan,
