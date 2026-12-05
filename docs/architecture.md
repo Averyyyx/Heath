@@ -40,7 +40,7 @@ On the first launch after the rename, the app copies the previous profile into t
 
 ## Updates
 
-The desktop updater checks GitHub Releases, downloads the Windows setup executable and its SHA-256 checksum, verifies the installer, then starts the Windows installer quietly. The installer identifier remains stable so an update can replace an existing installation.
+The desktop updater checks GitHub Releases, accepts HTTPS asset URLs, downloads the Windows setup executable within the exact published size limit, and verifies its SHA-256 digest before allowing installation. Cancellation cleans up partial files. A failed quiet installer launch falls back to the visible installer; if both launches fail, Hearth remains open and reports that manual installation is required. The installer identifier remains stable so an update can replace an existing installation.
 
 ## Boundaries and limitations
 
