@@ -146,8 +146,10 @@ test('channel permission overrides reject overlapping or malformed flags', () =>
   const handler = routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1);
   const overlap = invoke(handler, { targetType: 'role', targetId: 12, allow: 1 << 4, deny: 1 << 4 });
   const malformed = invoke(handler, { targetType: 'role', targetId: 12, allow: '16', deny: 0 });
+  const serverWide = invoke(handler, { targetType: 'role', targetId: 12, allow: 1 << 3, deny: 0 });
   assert.equal(overlap.status, 400);
   assert.equal(malformed.status, 400);
+  assert.equal(serverWide.status, 400);
   assert.equal(insertCalls.some((call) => call.override), false);
 });
 
