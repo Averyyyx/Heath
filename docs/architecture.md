@@ -49,7 +49,7 @@ Each desktop installation runs its own local server and stores its own SQLite da
 
 The full table and the size limits are in [engineering-rules.md](engineering-rules.md). In short:
 
-- A user-visible function gets its own folder in the interface: component, hook, and styles next to each other. The categorized server channel tree lives in `src/renderer/src/features/server-channels/ServerChannelTree.tsx`; workspace persistence keys and mention counting live in `src/renderer/src/lib/workspace-state.ts`.
+- A user-visible function gets its own folder in the interface: component, hook, and styles next to each other. The categorized server channel tree lives in `src/renderer/src/features/server-channels/ServerChannelTree.tsx`; workspace persistence keys and mention counting live in `src/renderer/src/lib/workspace-state.ts`, which also prunes tabs and pins when channel visibility is revoked.
 - Shared building blocks (buttons, inputs, dialogs) live in `components/ui`; request helpers, sockets, and WebRTC live in `lib`; types live in `types`.
 - A new server endpoint goes into a module in `src/server/routes`; logic shared by several routes goes into `src/server/services`.
 - Electron work goes into a module of `src/main`, never into the entry file.
