@@ -642,7 +642,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                 <ServerPreferences server={serverDetail} onRefresh={refreshServers} />
               )}
               {renderRoles()}
-              <ChannelManager server={serverDetail} onRefresh={refreshServers} />
+              {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && <ChannelManager server={serverDetail} onRefresh={refreshServers} />}
             </>
           )}
         </div>
