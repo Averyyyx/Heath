@@ -193,13 +193,19 @@ function serializeServerEntity(server, currentUserId) {
   const channels = serializedChannels.filter((channel) => channel.type === 'category'
     ? canManageChannels || serializedChannels.some((child) => child.category_id === channel.id && visibleChannelIds.has(child.id))
     : canManageChannels || channel.canView !== false);
-  const roles = selectRolesForServer.all(server.id).map((role) => ({
+  const roles = selectRolesForServer.all(server.id);
+  const roleCeiling = memberRoles.length
+    ? Math.max(...memberRoles.map((role) => Number(role.position)).filter(Number.isFinite))
+    : Number(roles.find((role) => role.is_default)?.position ?? -Infinity);
+  const canManageEveryRole = server.owner_id === currentUserId || hasPermission(currentPermissions, PERMISSIONS.ADMIN);
+  const serializedRoles = roles.map((role) => ({
     id: role.id,
     name: role.name,
     color: role.color,
     position: role.position,
     permissions: role.permissions,
-    is_default: Boolean(role.is_default)
+    is_default: Boolean(role.is_default),
+    can_manage: canManageEveryRole || Number(role.position) < roleCeiling
   }));
   const membership = selectServerMember.get(server.id, currentUserId);
   return {
