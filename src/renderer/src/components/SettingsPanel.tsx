@@ -637,7 +637,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                 </button>
                 {serverStatus.message && <p className={`status ${serverStatus.type}`}>{serverStatus.message}</p>}
               </section>}
-              {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && (
+              {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.ADMIN) && (
                 <ServerPreferences server={serverDetail} onRefresh={refreshServers} />
               )}
               {renderRoles()}
