@@ -31,6 +31,7 @@ function setup(options = {}) {
     deleteConversationParticipant: { run: (...args) => calls.push(['remove', ...args]) },
     selectNextConversationOwner: { get: () => options.nextOwnerId ? { user_id: options.nextOwnerId } : null },
     updateConversationParticipantRole: { run: (...args) => calls.push(['role', ...args]) },
+    updateConversationTimestamp: { run: (id) => calls.push(['timestamp', id]) },
     serializeConversation: (value) => ({ ...value }),
     broadcastConversationUpdate: (id) => calls.push(['broadcast', id])
   });
