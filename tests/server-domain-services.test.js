@@ -7,6 +7,14 @@ const { createServerDomainServices } = require('../src/server/services/server-do
 function createService(state) {
   const fallback = () => {};
   const dependencies = new Proxy({
+    PERMISSIONS: { ADMIN: 1 << 0, MANAGE_CHANNELS: 1 << 3, VIEW_CHANNEL: 1 << 4, CONNECT_VOICE: 1 << 7, SPEAK_VOICE: 1 << 8, STREAM: 1 << 9 },
+    computeBasePermissions: () => state.permissions || 0,
+    hasPermission: (permissions, required) => (permissions & (1 << 0)) !== 0 || (permissions & required) === required,
+    listChannelsForServer: { all: (serverId) => [...(state.channels?.values() || [])].filter((channel) => channel.server_id === serverId) },
+    selectMemberRoles: { all: (serverId, userId) => state.memberRoles?.get(serverId + ':' + userId) || [] },
+    selectDefaultRole: { get: () => state.defaultRole || null },
+    selectOverridesForChannel: { all: (channelId) => state.overrides?.get(channelId) || [] },
+    selectRolesForServer: { all: () => state.serverRoles || [] },
     selectServerById: { get: (id) => state.servers.get(id) || null },
     selectServerMember: { get: (serverId, userId) => state.members.get(serverId + ':' + userId) || null },
     selectConversationById: { get: (id) => state.conversations.get(id) || null },
@@ -76,6 +84,49 @@ test('conversation access checks membership and exposes stable room names', () =
   assert.equal(service.getUserRoom(3), 'user:3');
   assert.equal(service.getServerRoom(7), 'server:7');
   assert.equal(service.getChannelRoom(8), 'channel:8');
+});
+
+test('server serialization hides channels without VIEW_CHANNEL and keeps visible categories', () => {
+  const server = { id: 7, owner_id: 3 };
+  const channels = new Map([
+    [10, { id: 10, server_id: 7, type: 'category', name: 'team', position: 0 }],
+    [11, { id: 11, server_id: 7, type: 'text', name: 'public-room', category_id: 10, position: 1 }],
+    [12, { id: 12, server_id: 7, type: 'text', name: 'private-room', category_id: 10, position: 2 }],
+    [13, { id: 13, server_id: 7, type: 'text', name: 'hidden-root', category_id: null, position: 3 }]
+  ]);
+  const state = {
+    servers: new Map([[7, server]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }]]),
+    conversations: new Map(), participants: new Map(), channels,
+    permissions: 1 << 4,
+    memberRoles: new Map([['7:3', [{ id: 2, position: 1 }]]]),
+    overrides: new Map([
+      [12, [{ target_type: 'role', target_id: 2, allow: 0, deny: 1 << 4 }]],
+      [13, [{ target_type: 'role', target_id: 2, allow: 0, deny: 1 << 4 }]]
+    ])
+  };
+  const service = createService(state);
+  const serialized = service.serializeServerEntity(server, 3);
+  assert.deepEqual(serialized.channels.map((channel) => channel.id), [10, 11]);
+  assert.equal(serialized.channels.find((channel) => channel.id === 11).canView, true);
+});
+
+test('channel managers retain hidden channels for administration', () => {
+  const server = { id: 7, owner_id: 3 };
+  const channels = new Map([
+    [10, { id: 10, server_id: 7, type: 'category', name: 'team', position: 0 }],
+    [11, { id: 11, server_id: 7, type: 'text', name: 'private-room', category_id: 10, position: 1 }]
+  ]);
+  const state = {
+    servers: new Map([[7, server]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }]]),
+    conversations: new Map(), participants: new Map(), channels,
+    permissions: 1 << 3,
+    overrides: new Map([[11, [{ target_type: 'member', target_id: 3, allow: 0, deny: 1 << 4 }]]])
+  };
+  const serialized = createService(state).serializeServerEntity(server, 3);
+  assert.deepEqual(serialized.channels.map((channel) => channel.id), [10, 11]);
+  assert.equal(serialized.channels.find((channel) => channel.id === 11).canView, false);
 });
 
 test('friend helper only returns true for an accepted friendship', () => {
