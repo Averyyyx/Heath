@@ -14,12 +14,14 @@ type FriendsPanelProps = {
   onRefresh?: () => void;
   onOpenConversation?: (friend: Pick<User, 'username'>) => void;
   onCreateGroup?: (conversation: Conversation) => void;
+  initialGroupFriendId?: number | null;
+  onInitialGroupHandled?: () => void;
 };
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
 type FriendsView = 'online' | 'all' | 'pending' | 'add' | 'group';
 const emptyPayload: FriendPayload = { incoming: [], outgoing: [], friends: [] };
 
-export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGroup }: FriendsPanelProps) {
+export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGroup, initialGroupFriendId, onInitialGroupHandled }: FriendsPanelProps) {
   const [handleQuery, setHandleQuery] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [friends, setFriends] = useState<FriendPayload>(emptyPayload);
@@ -101,6 +103,15 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
     setStatus({ type: 'idle' });
     setView('group');
   }
+
+  useEffect(() => {
+    if (initialGroupFriendId === undefined || initialGroupFriendId === null) return;
+    setSelectedGroupIds([initialGroupFriendId]);
+    setGroupTitle('');
+    setStatus({ type: 'idle' });
+    setView('group');
+    onInitialGroupHandled?.();
+  }, [initialGroupFriendId, onInitialGroupHandled]);
 
   async function handleCreateGroup(event: FormEvent) {
     event.preventDefault();
