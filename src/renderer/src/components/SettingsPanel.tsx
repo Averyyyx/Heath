@@ -28,6 +28,7 @@ import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permission
 import { RoleEditor } from '../features/server-settings/RoleEditor';
 import { MemberRoleManager } from '../features/server-settings/MemberRoleManager';
 import { DeveloperPanel } from './settings/DeveloperPanel';
+import './ServerSettingsContext.css';
 import { ChannelManager } from '../features/server-settings/ChannelManager';
 import { ServerPreferences } from '../features/server-settings/ServerPreferences';
 import type { Server, ServerRole } from '../types';
@@ -524,10 +525,18 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   }
 
   function renderServers() {
+    if (!initialServerId) {
+      return (
+        <div className="settings-section">
+          <h2>Настройки пространства</h2>
+          <p className="muted">Откройте меню нужного пространства и выберите «Настройки», чтобы управлять его каналами, ролями и участниками.</p>
+        </div>
+      );
+    }
     return (
       <div className="settings-section">
-        <h2>Управление пространствами</h2>
-        <p className="muted">Настройте роли, каналы и фирменные звуковые сцены.</p>
+        <h2>Настройки пространства</h2>
+        <p className="muted">Профиль, каналы, роли и участники выбранного пространства.</p>
         {renderServerManager()}
       </div>
     );
