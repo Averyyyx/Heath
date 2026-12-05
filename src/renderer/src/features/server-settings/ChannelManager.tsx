@@ -170,8 +170,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
           {[...serverDetail.channels].sort((a, b) => a.position - b.position || a.id - b.id).map((channel, _index, orderedChannels) => {
             const draft = channelDrafts[channel.id] || channel;
             const isVoice = channel.type === 'voice';
-            const liveChannel = serverDetail.channels.find((c) => c.id === channel.id);
-            const overrides = liveChannel?.overrides || [];
+            const isText = channel.type === 'text';
             const siblings = orderedChannels.filter((candidate) => channel.type === 'category'
               ? candidate.type === 'category'
               : candidate.type !== 'category' && (candidate.category_id ?? null) === (channel.category_id ?? null));
@@ -194,13 +193,16 @@ export function ChannelManager({ server, onRefresh }: Props) {
                   <span>Название</span>
                   <Input value={draft.name} maxLength={32} onChange={(event) => updateChannelDraft(channel.id, { name: event.target.value })} />
                 </label>
-                <label>
-                  <span>Topic</span>
-                  <Input
-                    value={draft.topic || ''}
-                    onChange={(event) => updateChannelDraft(channel.id, { topic: event.target.value })}
-                  />
-                </label>
+                {channel.type !== 'category' && (
+                  <label>
+                    <span>Тема</span>
+                    <Input
+                      value={draft.topic || ''}
+                      maxLength={240}
+                      onChange={(event) => updateChannelDraft(channel.id, { topic: event.target.value })}
+                    />
+                  </label>
+                )}
                 {channel.type !== 'category' && (
                   <label>
                     <span>Категория</span>
@@ -217,7 +219,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
                     </Select>
                   </label>
                 )}
-                {!isVoice && (
+                {isText && (
                   <>
                     <label>
                       <span>Slow mode (сек)</span>
@@ -265,24 +267,26 @@ export function ChannelManager({ server, onRefresh }: Props) {
                     </label>
                   </>
                 )}
-                <label>
-                  <span>Soundscape</span>
-                  <Select
-                    value={draft.soundscape || ''}
-                    onChange={(event) => updateChannelDraft(channel.id, { soundscape: event.target.value })}
-                  >
-                    {soundscapeThemes.map((theme) => (
-                      <option key={theme} value={theme}>
-                        {theme || 'Выключено'}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
+                {isVoice && (
+                  <label>
+                    <span>Soundscape</span>
+                    <Select
+                      value={draft.soundscape || ''}
+                      onChange={(event) => updateChannelDraft(channel.id, { soundscape: event.target.value })}
+                    >
+                      {soundscapeThemes.map((theme) => (
+                        <option key={theme} value={theme}>
+                          {theme || 'Выключено'}
+                        </option>
+                      ))}
+                    </Select>
+                  </label>
+                )}
                 <button className="ghost" onClick={() => saveChannel(channel.id)}>
                   <Save size={14} />
                   Применить
                 </button>
-                <ChannelOverrideEditor server={serverDetail} channel={channel} onRefresh={refreshServers} />
+                {channel.type !== 'category' && <ChannelOverrideEditor server={serverDetail} channel={channel} onRefresh={refreshServers} />}
               </article>
             );
           })}
