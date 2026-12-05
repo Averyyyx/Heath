@@ -134,7 +134,7 @@ export type Conversation = {
 export type Channel = {
   id: number;
   server_id: number;
-  type: 'text' | 'voice' | string;
+  type: 'text' | 'voice' | 'category' | string;
   name: string;
   topic: string;
   position: number;
