@@ -14,11 +14,15 @@ function createServerProcessService({
   serverUrl,
   getOrCreateSecrets,
   isDevAccountEnabled,
-  maxRestarts = 5
+  maxRestarts = 5,
+  schedule = setTimeout,
+  cancelSchedule = clearTimeout
 }) {
   let serverProcess = null;
   let serverReady = false;
   let serverRestarts = 0;
+  let restartTimer = null;
+  let stopped = false;
 
   const { waitForServer } = createServerReadiness({
     http,
@@ -27,13 +31,11 @@ function createServerProcessService({
   });
 
   function getServerRuntime() {
-    return {
-      execPath: process.execPath,
-      useElectronAsNode: true
-    };
+    return { execPath: process.execPath, useElectronAsNode: true };
   }
 
   function startServer() {
+    if (stopped || app.isQuitting || serverProcess) return;
     const userDataDir = path.join(app.getPath('userData'), 'data');
     const directories = [
       [userDataDir, 'Created userData directory:'],
@@ -50,7 +52,6 @@ function createServerProcessService({
     const serverPath = paths.serverPath;
     const serverCwd = paths.serverWorkingDirectory;
     const runtime = getServerRuntime();
-
     console.log('Starting server with:');
     console.log('  serverPath:', serverPath);
     console.log('  serverCwd:', serverCwd);
@@ -67,7 +68,6 @@ function createServerProcessService({
     const secrets = getOrCreateSecrets();
     const inheritedEnv = { ...process.env };
     if (app.isPackaged) {
-      // A packaged app never honours developer or sandbox switches from the user's environment.
       for (const key of Object.keys(inheritedEnv)) {
         if (key.startsWith('HEARTH_DEV_') || key === 'HEARTH_PREMIUM_SANDBOX') delete inheritedEnv[key];
       }
@@ -94,57 +94,58 @@ function createServerProcessService({
     });
     serverProcess = child;
 
-    child.on('error', (error) => {
-      console.error('Server process error:', error);
-    });
-
+    child.on('error', (error) => console.error('Server process error:', error));
     child.on('exit', (code, signal) => {
       console.log(`Server process exited with code ${code} and signal ${signal}`);
       if (serverProcess === child) serverProcess = null;
 
       const crashed = code !== 0 && signal !== 'SIGTERM';
-      if (crashed && serverReady && !app.isQuitting) {
-        console.error('Server crashed! Exit code:', code);
-        if (serverRestarts < maxRestarts) {
-          serverRestarts += 1;
-          const delay = 1000 * serverRestarts;
-          console.log(`Restarting server in ${delay} ms (attempt ${serverRestarts}/${maxRestarts})`);
-          setTimeout(() => {
-            if (!app.isQuitting) {
-              try {
-                startServer();
-              } catch (error) {
-                console.error('Failed to restart server:', error);
-              }
-            }
-          }, delay);
-        } else {
-          console.error('Server restart limit reached; giving up.');
-        }
+      if (!crashed || !serverReady || stopped || app.isQuitting) return;
+
+      console.error('Server crashed! Exit code:', code);
+      if (serverRestarts >= maxRestarts) {
+        console.error('Server restart limit reached; giving up.');
+        return;
       }
+
+      serverRestarts += 1;
+      const delay = 1000 * serverRestarts;
+      console.log(`Restarting server in ${delay} ms (attempt ${serverRestarts}/${maxRestarts})`);
+      restartTimer = schedule(() => {
+        restartTimer = null;
+        if (stopped || app.isQuitting || serverProcess) return;
+        try {
+          startServer();
+        } catch (error) {
+          console.error('Failed to restart server:', error);
+        }
+      }, delay);
+      restartTimer?.unref?.();
     });
 
-    child.stdout?.on('data', (data) => {
-      console.log('[Server stdout]', data.toString());
-    });
-
-    child.stderr?.on('data', (data) => {
-      console.error('[Server stderr]', data.toString());
-    });
-
+    child.stdout?.on('data', (data) => console.log('[Server stdout]', data.toString()));
+    child.stderr?.on('data', (data) => console.error('[Server stderr]', data.toString()));
     console.log('Server process started with PID:', child.pid);
+  }
+
+  function stop() {
+    stopped = true;
+    if (restartTimer !== null) {
+      cancelSchedule(restartTimer);
+      restartTimer = null;
+    }
+    if (serverProcess) {
+      const child = serverProcess;
+      serverProcess = null;
+      child.kill('SIGTERM');
+    }
   }
 
   return {
     startServer,
     waitForServer,
     markReady() { serverReady = true; },
-    stop() {
-      if (serverProcess) {
-        serverProcess.kill();
-        serverProcess = null;
-      }
-    },
+    stop,
     getProcess() { return serverProcess; }
   };
 }
