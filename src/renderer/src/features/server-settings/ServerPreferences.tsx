@@ -26,10 +26,12 @@ export function ServerPreferences({ server, onRefresh }: Props) {
   const [draft, setDraft] = useState<Preferences>(emptyPreferences);
   const [savedDraft, setSavedDraft] = useState<Preferences>(emptyPreferences);
   const [status, setStatus] = useState<Status>({ type: 'loading', message: 'Загружаем настройки…' });
+  const [loaded, setLoaded] = useState(false);
   const hasChanges = JSON.stringify(draft) !== JSON.stringify(savedDraft);
 
   useEffect(() => {
     let cancelled = false;
+    setLoaded(false);
     setStatus({ type: 'loading', message: 'Загружаем настройки…' });
     apiFetch(`/api/servers/${server.id}/settings`)
       .then(async (response) => {
@@ -44,6 +46,7 @@ export function ServerPreferences({ server, onRefresh }: Props) {
         if (!cancelled) {
           setDraft(next);
           setSavedDraft(next);
+          setLoaded(true);
           setStatus({ type: 'idle' });
         }
       })
@@ -54,6 +57,7 @@ export function ServerPreferences({ server, onRefresh }: Props) {
   }, [server.id]);
 
   async function save() {
+    if (!loaded) return;
     setStatus({ type: 'loading', message: 'Сохраняем настройки…' });
     try {
       const response = await apiFetch(`/api/servers/${server.id}/settings`, {
@@ -90,7 +94,7 @@ export function ServerPreferences({ server, onRefresh }: Props) {
       <div className="hr-server-preferences-grid">
         <label>
           <span>Уведомления по умолчанию</span>
-          <Select value={draft.default_notifications} disabled={status.type === 'loading'} onChange={(event) => setDraft((current) => ({ ...current, default_notifications: event.target.value as Preferences['default_notifications'] }))}>
+          <Select value={draft.default_notifications} disabled={!loaded || status.type === 'loading'} onChange={(event) => setDraft((current) => ({ ...current, default_notifications: event.target.value as Preferences['default_notifications'] }))}>
             <option value="all">Все сообщения</option>
             <option value="mentions">Только упоминания</option>
           </Select>
@@ -117,7 +121,7 @@ export function ServerPreferences({ server, onRefresh }: Props) {
         </label>
       </div>
       <div className="hr-server-preferences-actions">
-        <button className="ghost" type="button" disabled={!hasChanges || status.type === 'loading'} onClick={() => { setDraft(savedDraft); setStatus({ type: 'idle' }); }}>
+        <button className="ghost" type="button" disabled={!loaded || !hasChanges || status.type === 'loading'} onClick={() => { setDraft(savedDraft); setStatus({ type: 'idle' }); }}>
           <RotateCcw size={14} />Сбросить
         </button>
         <button className="primary" type="button" disabled={!hasChanges || status.type === 'loading'} onClick={() => void save()}>
