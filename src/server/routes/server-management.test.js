@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { register } = require('./server-management');
 
-function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category' }, channelType = 'text' } = {}) {
+function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category' }, channelType = 'text', channelRows = [{ id: 7 }, { id: 8 }] } = {}) {
   const routes = new Map();
   const permissionCalls = [];
   const insertCalls = [];
@@ -24,9 +24,11 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     PERMISSIONS: { MANAGE_SERVER: 1 << 1, MANAGE_CHANNELS: 1 << 3 },
     app,
     db: {
+      transaction(callback) { return callback; },
       prepare(sql) {
         return {
           get: () => sql.includes('SELECT id, server_id, type') ? parent : undefined,
+          all: () => sql.includes('SELECT id FROM channels WHERE server_id') ? channelRows : [],
           run: (...args) => { insertCalls.push({ sql, args }); return { lastInsertRowid: 21 }; }
         };
       }
@@ -55,6 +57,36 @@ function invoke(handler, body) {
   });
   return result;
 }
+
+
+test('channel ordering updates every channel in one transaction', () => {
+  const { routes, permissionCalls, insertCalls } = setup();
+  const handler = routes.get('PUT /api/servers/:serverId/channels/reorder').at(-1);
+  const result = invoke(handler, { channelIds: [8, 7] });
+
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.payload.channelIds, [8, 7]);
+  assert.deepEqual(permissionCalls, [[3, 8, 1 << 3]]);
+  const updates = insertCalls.filter((call) => call.sql && call.sql.includes('UPDATE channels SET position'));
+  assert.deepEqual(updates.map((call) => call.args), [[0, 8, 3], [1, 7, 3]]);
+});
+
+test('channel ordering rejects missing, duplicate, foreign, and malformed ids', () => {
+  const { routes, insertCalls } = setup();
+  const handler = routes.get('PUT /api/servers/:serverId/channels/reorder').at(-1);
+  for (const channelIds of [[7], [7, 7], [7, 99], ['7', 8]]) {
+    const result = invoke(handler, { channelIds });
+    assert.equal(result.status, 400);
+  }
+  assert.equal(insertCalls.some((call) => call.sql && call.sql.includes('UPDATE channels SET position')), false);
+});
+
+test('channel ordering requires channel management permission', () => {
+  const { routes, insertCalls } = setup({ deny: true });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/channels/reorder').at(-1), { channelIds: [7, 8] });
+  assert.equal(result.status, 403);
+  assert.equal(insertCalls.some((call) => call.sql && call.sql.includes('UPDATE channels SET position')), false);
+});
 
 test('server profile edits authorize through MANAGE_SERVER', () => {
   const { routes, permissionCalls, insertCalls } = setup();
