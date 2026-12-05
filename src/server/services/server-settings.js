@@ -17,13 +17,13 @@ function getServerSettings(serverId) {
 }
 
 function updateServerSettingsRecord(serverId, payload) {
-  const current = getServerSettings(serverId);
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     const error = new Error('Workspace settings must be provided as an object.');
     error.statusCode = 400;
     throw error;
   }
   const input = payload;
+  const current = getServerSettings(serverId);
   const has = (key) => Object.prototype.hasOwnProperty.call(input, key);
   const invalid = (message) => {
     const error = new Error(message);
