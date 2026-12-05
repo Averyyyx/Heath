@@ -11,6 +11,15 @@ const NATIVE_BINARY_CANDIDATES = [
   path.join('node_modules', 'better-sqlite3', 'build', 'Debug', 'better_sqlite3.node')
 ];
 
+function isUsableNativeBinary(file) {
+  try {
+    const stat = fs.statSync(file);
+    return stat.isFile() && stat.size > 0;
+  } catch {
+    return false;
+  }
+}
+
 function afterPack(context) {
   const projectDir = context.projectDir || process.cwd();
   const appOutDir = context.appOutDir;
@@ -23,17 +32,20 @@ function afterPack(context) {
     const source = path.join(projectDir, relativeBinary);
     const target = path.join(unpackedRoot, relativeBinary);
 
-    if (fs.existsSync(source)) {
+    if (isUsableNativeBinary(source)) {
       fs.mkdirSync(path.dirname(target), { recursive: true });
       if (path.resolve(source) !== path.resolve(target)) {
         fs.copyFileSync(source, target);
+      }
+      if (!isUsableNativeBinary(target)) {
+        throw new Error(`The better-sqlite3 native binary was not copied correctly: ${target}`);
       }
       found.push({ source, target });
       continue;
     }
 
     // electron-builder may already have copied this candidate through asarUnpack.
-    if (fs.existsSync(target)) {
+    if (isUsableNativeBinary(target)) {
       found.push({ source: null, target });
     }
   }
