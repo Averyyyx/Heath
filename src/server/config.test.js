@@ -61,3 +61,10 @@ test('server config allows built-in secrets outside production', () => {
   createServerConfig(env, __dirname);
   assert.ok(env.SESSION_SECRET && env.JWT_SECRET);
 });
+
+
+test('server config normalizes the protected developer account email', () => {
+  const config = createServerConfig({ NODE_ENV: 'development', HEARTH_DEVELOPER_EMAIL: '  Dev@Example.com  ' }, __dirname);
+  assert.equal(config.HEARTH_DEVELOPER_EMAIL, 'dev@example.com');
+  assert.equal(Object.prototype.hasOwnProperty.call(config, 'PREMIUM_BALANCE_TOKEN'), false);
+});
