@@ -50,7 +50,7 @@ import { Button, Input, Textarea, Slider, Switch, Select } from './ui';
 import { getSocket } from '../lib/socket';
 import { CreateServerModal } from './messenger/CreateServerModal';
 import { CallOverlay } from './messenger/CallOverlay';
-import { GroupConversationSettings } from './messenger/GroupConversationSettings';
+import { GroupConversationActions } from './messenger/GroupConversationActions';
 import {
   ServerSidebar,
   getMessageDayKey,
@@ -200,7 +200,6 @@ export function MessengerWorkspace({
   const [messageSearchOpen, setMessageSearchOpen] = useState(false);
   const [messageSearchQuery, setMessageSearchQuery] = useState('');
   const [pinnedPanelOpen, setPinnedPanelOpen] = useState(false);
-  const [groupSettingsOpen, setGroupSettingsOpen] = useState(false);
   const [pinnedMessages, setPinnedMessages] = useState<Array<Message | ChannelMessage>>([]);
   const [membersError, setMembersError] = useState('');
   const pendingIncomingSignalRef = useRef<SignalData | null>(null);
@@ -606,8 +605,6 @@ export function MessengerWorkspace({
     () => conversations.find((conversation) => conversation.id === activeConversationId) || null,
     [conversations, activeConversationId]
   );
-
-  useEffect(() => { setGroupSettingsOpen(false); }, [activeConversationId]);
 
   const activeMessages = activeConversationId ? messageStore[activeConversationId] || [] : [];
 
@@ -1422,7 +1419,7 @@ export function MessengerWorkspace({
                   {activeConversation.title}
                 </div>
                 <div className="chat-actions">
-                  {activeConversation.type === 'group' && <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={() => setGroupSettingsOpen(true)}><Users size={16} />Участники</Button>}
+                  {activeConversation.type === 'group' && <GroupConversationActions key={activeConversation.id} conversation={activeConversation} currentUserId={user.id} onUpdated={fetchConversations} onLeft={() => { setActiveConversationId(null); void fetchConversations(); }} />}
                   <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={() => { setMessageSearchOpen(true); setMessageSearchQuery(''); }} data-tooltip="Поиск по сообщениям (Ctrl+F)" aria-label="Поиск по сообщениям"><Search size={16} />Поиск</Button>
                   <Button type="button" variant="ghost" size="sm" className={pinnedPanelOpen ? 'active chat-action' : 'chat-action'} onClick={() => void togglePinnedPanel('dm')} data-tooltip="Закреплённые сообщения"><Pin size={16} />Закреплённые</Button>
                   <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={() => startCall(activeConversation.id, { initiator: true }, 'audio')}>
@@ -1433,13 +1430,6 @@ export function MessengerWorkspace({
                   </Button>
                 </div>
               </header>
-              {groupSettingsOpen && activeConversation.type === 'group' && <GroupConversationSettings
-                conversation={activeConversation}
-                currentUserId={user.id}
-                onClose={() => setGroupSettingsOpen(false)}
-                onUpdated={fetchConversations}
-                onLeft={() => { setGroupSettingsOpen(false); setActiveConversationId(null); void fetchConversations(); }}
-              />}
               {pinnedPanelOpen && <div className="pinned-messages-panel">
                 <strong>Закреплённые сообщения</strong>
                 {pinnedMessages.length ? pinnedMessages.map((pin) => <button className="pinned-message-item" key={pin.id} type="button" onClick={() => { setPinnedPanelOpen(false); document.getElementById(`hr-message-${pin.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
