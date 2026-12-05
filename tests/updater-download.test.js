@@ -15,7 +15,7 @@ function createHarness({ fetch, skipRequested = () => false } = {}) {
   const statuses = [];
   const downloader = createUpdateDownloader({
     app: { getPath: () => root },
-    brand: { userAgent: 'Hearth-Test' },
+    brand: { userAgent: 'Hearth-Test', repo: { owner: 'Averyyyx', name: 'Heath' } },
     fs,
     path,
     crypto,
