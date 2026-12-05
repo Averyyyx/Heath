@@ -18,13 +18,19 @@ function createRoleHelpers(context) {
     if (!server) reject(404, 'Space not found.');
     const permissions = ensurePermission(serverId, userId, PERMISSIONS.MANAGE_ROLES);
     if (server.owner_id === userId || hasPermission(permissions, PERMISSIONS.ADMIN)) {
-      return { server, admin: true, ceiling: Infinity };
+      return { server, permissions, admin: true, ceiling: Infinity };
     }
     const roles = selectMemberRoles.all(serverId, userId);
     const defaultRole = roles.length ? null : selectDefaultRole.get(serverId);
     const positions = roles.map((role) => Number(role.position)).filter(Number.isFinite);
     if (defaultRole && Number.isFinite(Number(defaultRole.position))) positions.push(Number(defaultRole.position));
-    return { server, admin: false, ceiling: positions.length ? Math.max(...positions) : -Infinity };
+    return { server, permissions, admin: false, ceiling: positions.length ? Math.max(...positions) : -Infinity };
+  }
+
+  function requireGrantablePermissions(permissions, authority) {
+    if (!authority.admin && (permissions & ~authority.permissions) !== 0) {
+      reject(403, 'You cannot grant permissions you do not have.');
+    }
   }
 
   function requireRoleBelow(role, authority) {
@@ -52,12 +58,12 @@ function createRoleHelpers(context) {
     return { name: name.trim(), color, permissions, position };
   }
 
-  return { reject, getAuthority, requireRoleBelow, getMemberCeiling, validateRoleInput };
+  return { reject, getAuthority, requireRoleBelow, requireGrantablePermissions, getMemberCeiling, validateRoleInput };
 }
 
 function registerCreateRoleRoute(context, helpers) {
   const { PERMISSIONS, app, ensureAuthenticated, insertRole, selectRolesForServer, broadcastServerUpdate } = context;
-  const { getAuthority, reject, validateRoleInput } = helpers;
+  const { getAuthority, reject, requireGrantablePermissions, validateRoleInput } = helpers;
   app.post('/api/servers/:serverId/roles', ensureAuthenticated, (req, res) => {
     const serverId = Number(req.params.serverId);
     if (!Number.isSafeInteger(serverId) || serverId <= 0) return res.status(400).json({ message: 'Invalid space id.' });
@@ -71,6 +77,7 @@ function registerCreateRoleRoute(context, helpers) {
       if (!authority.admin && (payload.permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN) {
         reject(403, 'Only a space owner or administrator can grant administrator permission.');
       }
+      requireGrantablePermissions(payload.permissions, authority);
       if (!authority.admin && payload.position >= authority.ceiling) reject(403, 'A new role must be below your highest role.');
       const result = insertRole.run(serverId, payload.name, payload.color, payload.position, payload.permissions, 0);
       broadcastServerUpdate(serverId);
@@ -83,7 +90,7 @@ function registerCreateRoleRoute(context, helpers) {
 
 function registerUpdateRoleRoute(context, helpers) {
   const { PERMISSIONS, app, ensureAuthenticated, selectRoleById, updateRole, broadcastServerUpdate } = context;
-  const { getAuthority, reject, requireRoleBelow, validateRoleInput } = helpers;
+  const { getAuthority, reject, requireRoleBelow, requireGrantablePermissions, validateRoleInput } = helpers;
   app.put('/api/servers/:serverId/roles/:roleId', ensureAuthenticated, (req, res) => {
     const serverId = Number(req.params.serverId), roleId = Number(req.params.roleId);
     if (!Number.isSafeInteger(serverId) || serverId <= 0 || !Number.isSafeInteger(roleId) || roleId <= 0) return res.status(400).json({ message: 'Invalid identifiers.' });
@@ -94,6 +101,7 @@ function registerUpdateRoleRoute(context, helpers) {
       requireRoleBelow(role, authority);
       const payload = validateRoleInput(req.body || {}, role);
       if (!authority.admin && (payload.permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN) reject(403, 'Only a space owner or administrator can grant administrator permission.');
+      requireGrantablePermissions(payload.permissions, authority);
       if (!authority.admin && payload.position >= authority.ceiling) reject(403, 'A role cannot be moved to or above your highest role.');
       updateRole.run(payload.name, payload.color, payload.position, payload.permissions, role.is_default ? 1 : 0, roleId);
       broadcastServerUpdate(serverId);
