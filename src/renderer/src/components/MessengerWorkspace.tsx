@@ -189,6 +189,7 @@ export function MessengerWorkspace({
   const [serverModalStatus, setServerModalStatus] = useState<Status>({ type: 'idle' });
 
   const socketRef = useRef<Socket | null>(null);
+  const activeServerIdRef = useRef<number | null>(null);
   const incomingCallBackdropRef = useRef<HTMLDivElement>(null);
   const [callState, setCallState] = useState<CallState | null>(null);
   const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
@@ -415,7 +416,7 @@ export function MessengerWorkspace({
     };
     const onServerKick = ({ serverId }: { serverId: number }) => {
       setServers((prev) => prev.filter((server) => server.id !== serverId));
-      if (activeServerId === serverId) {
+      if (activeServerIdRef.current === serverId) {
         setActiveServerId(null);
         setActiveChannelId(null);
         setShowMembersPanel(false);
@@ -693,6 +694,7 @@ export function MessengerWorkspace({
     () => servers.find((server) => server.id === activeServerId) || null,
     [servers, activeServerId]
   );
+  activeServerIdRef.current = activeServerId;
   const activeChannel = useMemo(
     () => activeServer?.channels.find((channel) => channel.id === activeChannelId) || null,
     [activeServer, activeChannelId]
