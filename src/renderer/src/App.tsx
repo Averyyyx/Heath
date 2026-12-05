@@ -707,7 +707,7 @@ export default function App() {
   function openTab(next: WorkspaceTab, background = false) {
     setTabs((current) => {
       const existing = current.find((tab) => tab.id === next.id);
-      if (existing) return current.map((tab) => tab.id === next.id ? { ...tab, unread: 0, messageId: next.messageId ?? tab.messageId } : tab);
+      if (existing) return current.map((tab) => tab.id === next.id ? { ...tab, ...next, unread: 0, messageId: next.messageId ?? tab.messageId } : tab);
       return [...current, next];
     });
     if (!background) setActiveTabId(next.id);
@@ -762,8 +762,8 @@ export default function App() {
     else setCreateChannelServerId(server.id);
   }
 
-  function openSettingsTab(section: WorkspaceTab['initialSection'] = 'account', background = false) {
-    openTab({ id: 'settings', kind: 'settings', title: 'Настройки', initialSection: section }, background);
+  function openSettingsTab(section: WorkspaceTab['initialSection'] = 'account', background = false, serverId?: number) {
+    openTab({ id: 'settings', kind: 'settings', title: 'Настройки', initialSection: section, targetId: serverId }, background);
   }
 
   function closeTab(tabId: string) {
@@ -1252,7 +1252,7 @@ export default function App() {
                     if (categoryId) setCreateChannelCategoryId(categoryId);
                   }}
                   onCreateCategory={openCreateCategory}
-                  onOpenServerSettings={() => openSettingsTab('servers')}
+                  onOpenServerSettings={(server) => openSettingsTab('servers', false, server.id)}
                   onOpenChannelSettings={openChannelSettings}
                   onSelectTextChannel={(targetServer, channelId, background) => openChannelTab(targetServer, channelId, background)}
                   onOpenVoiceChannel={openVoiceTab}
@@ -1364,7 +1364,7 @@ export default function App() {
                     })()}
                     micMuted={micMuted} onToggleMic={() => setMic(!micMuted)} deafened={deafened} audioInputId={audioInputId} audioOutputId={audioOutputId} videoInputId={videoInputId} />}
                   {tab.kind === 'settings' && <SettingsPanel key={tab.id} user={user} onUserUpdate={(nextUser) => setUser(nextUser)}
-                    initialSection={tab.initialSection || 'account'} appVersion={appVersion} onCheckUpdates={handleCheckUpdates} onShowWhatsNew={() => setShowWhatsNew(true)}
+                    initialSection={tab.initialSection || 'account'} initialServerId={tab.targetId} appVersion={appVersion} onCheckUpdates={handleCheckUpdates} onShowWhatsNew={() => setShowWhatsNew(true)}
                     audioInputId={audioInputId} audioOutputId={audioOutputId} videoInputId={videoInputId}
                     onVideoInputChange={(id) => { setVideoInputId(id); localStorage.setItem(`hearth.video-input.${user.id}`, id); }}
                     onAudioInputChange={(id) => { setAudioInputId(id); localStorage.setItem(`hearth.audio-input.${user.id}`, id); }}
@@ -1412,7 +1412,7 @@ export default function App() {
             <MenuAction icon={<FolderPlus size={14} />} label="Создать категорию" onClick={() => { openCreateCategory(contextMenu.server!); setContextMenu(null); }} />
           </>}
           {(hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) || hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) && (
-            <MenuAction icon={<Settings size={14} />} label="Настройки пространства" onClick={() => { setContextMenu(null); openSettingsTab('servers'); }} />
+            <MenuAction icon={<Settings size={14} />} label="Настройки пространства" onClick={() => { setContextMenu(null); openSettingsTab('servers', false, contextMenu.server!.id); }} />
           )}
           {contextMenu.server.role !== 'owner' && <MenuAction icon={<LogOut size={14} />} label="Покинуть пространство" onClick={() => void leaveServer(contextMenu.server!)} />}
         </>}
