@@ -3,7 +3,7 @@ import type { Channel, Server } from '../../types';
 import { useChannelOverrides } from './useChannelOverrides';
 
 type ChannelMemberOption = { user: { id: number; username: string; display_name: string } };
-type Props = { server: Server; channel: Channel; members: ChannelMemberOption[]; onRefresh: () => Promise<void> };
+type Props = { server: Server; channel: Channel; members: ChannelMemberOption[]; membersLoading: boolean; onRefresh: () => Promise<void> };
 const flags = [
   { label: 'Просмотр', value: 1 << 4 },
   { label: 'Сообщения', value: 1 << 5 },
@@ -11,7 +11,7 @@ const flags = [
   { label: 'Говорить', value: 1 << 8 }
 ];
 
-export function ChannelOverrideEditor({ server, channel, members, onRefresh }: Props) {
+export function ChannelOverrideEditor({ server, channel, members, membersLoading, onRefresh }: Props) {
   const editor = useChannelOverrides(server, channel, onRefresh);
   const overrides = channel.overrides || [];
   const disabled = editor.status.type === 'loading';
@@ -40,8 +40,8 @@ export function ChannelOverrideEditor({ server, channel, members, onRefresh }: P
         <Select value={editor.draft.targetType} disabled={disabled} onChange={(event) => editor.updateTargetType(event.target.value as 'role' | 'member')}>
           <option value="role">Роль</option><option value="member">Участник</option>
         </Select>
-        <Select value={editor.draft.targetId || ''} disabled={disabled} onChange={(event) => editor.updateTargetId(event.target.value ? Number(event.target.value) : '')}>
-          <option value="">Выберите цель…</option>
+        <Select value={editor.draft.targetId || ''} disabled={disabled || (editor.draft.targetType === 'member' && membersLoading)} onChange={(event) => editor.updateTargetId(event.target.value ? Number(event.target.value) : '')}>
+          <option value="">{editor.draft.targetType === 'member' && membersLoading ? 'Загружаем участников…' : 'Выберите цель…'}</option>
           {editor.draft.targetType === 'role'
             ? server.roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)
             : members.map((member) => <option key={member.user.id} value={member.user.id}>{member.user.display_name || member.user.username}</option>)}
