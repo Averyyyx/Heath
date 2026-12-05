@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { register } = require('./server-management');
 const path = require('node:path');
 
-function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category' }, channelType = 'text', channelRows = [{ id: 7 }, { id: 8 }] } = {}) {
+function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category' }, roleTarget = { id: 12, server_id: 3 }, memberTarget = { user_id: 9 }, channelType = 'text', channelRows = [{ id: 7 }, { id: 8 }] } = {}) {
   const routes = new Map();
   const permissionCalls = [];
   const insertCalls = [];
@@ -24,6 +24,7 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
       error.statusCode = 403;
       throw error;
     }
+    return (1 << 3) | (1 << 4) | (1 << 5) | (1 << 7) | (1 << 8);
   };
 
   register({
@@ -41,6 +42,11 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     },
     ensureAuthenticated: (_req, _res, next) => next(),
     ensurePermission,
+    hasPermission: (permissions, required) => (permissions & required) === required,
+    selectRoleById: { get: () => roleTarget },
+    selectServerMember: { get: () => memberTarget },
+    upsertOverride: { run: (...args) => { insertCalls.push({ override: args }); } },
+    deleteOverride: { run: (...args) => { insertCalls.push({ deletedOverride: args }); } },
     ensureServerMembership: () => {},
     friendActionLimiter: (_req, _res, next) => next(),
     path,
@@ -107,6 +113,51 @@ test('channel ordering requires channel management permission', () => {
   const result = invoke(routes.get('PUT /api/servers/:serverId/channels/reorder').at(-1), { channelIds: [7, 8] });
   assert.equal(result.status, 403);
   assert.equal(insertCalls.some((call) => call.sql && call.sql.includes('UPDATE channels SET position')), false);
+});
+
+test('channel permission overrides validate targets and persist allow/deny flags', () => {
+  const { routes, insertCalls, permissionCalls } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
+    targetType: 'role', targetId: 12, allow: 1 << 4, deny: 1 << 5
+  });
+
+  assert.equal(result.status, 200);
+  assert.deepEqual(insertCalls.find((call) => call.override).override, [7, 'role', 12, 1 << 4, 1 << 5]);
+  assert.deepEqual(permissionCalls, [[3, 8, 1 << 3]]);
+});
+
+test('channel permission overrides reject cross-space targets and unauthorized grants', () => {
+  const crossSpace = setup({ roleTarget: { id: 12, server_id: 99 } });
+  const missingTarget = invoke(crossSpace.routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
+    targetType: 'role', targetId: 12, allow: 0, deny: 0
+  });
+  const { routes, insertCalls } = setup();
+  const excessiveGrant = invoke(routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
+    targetType: 'role', targetId: 12, allow: 1 << 10, deny: 0
+  });
+
+  assert.equal(missingTarget.status, 404);
+  assert.equal(excessiveGrant.status, 403);
+  assert.equal(insertCalls.some((call) => call.override), false);
+});
+
+test('channel permission overrides reject overlapping or malformed flags', () => {
+  const { routes, insertCalls } = setup();
+  const handler = routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1);
+  const overlap = invoke(handler, { targetType: 'role', targetId: 12, allow: 1 << 4, deny: 1 << 4 });
+  const malformed = invoke(handler, { targetType: 'role', targetId: 12, allow: '16', deny: 0 });
+  assert.equal(overlap.status, 400);
+  assert.equal(malformed.status, 400);
+  assert.equal(insertCalls.some((call) => call.override), false);
+});
+
+test('channel permission overrides can be removed with permission checks', () => {
+  const { routes, insertCalls } = setup();
+  const result = invoke(routes.get('DELETE /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
+    targetType: 'role', targetId: 12
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(insertCalls.find((call) => call.deletedOverride).deletedOverride, [7, 'role', 12]);
 });
 
 test('server profile edits authorize through MANAGE_SERVER', () => {
