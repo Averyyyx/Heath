@@ -119,6 +119,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   const [servers, setServers] = useState<Server[]>([]);
   const [activeServerId, setActiveServerId] = useState<number | null>(null);
   const [serverDetail, setServerDetail] = useState<Server | null>(null);
+  const serverLoadRequestRef = useRef(0);
   const [profileDraft, setProfileDraft] = useState({ name: '', description: '', icon: '' });
   const [roleDrafts, setRoleDrafts] = useState<Record<number, ServerRole>>({});
   const roleDraftsRef = useRef(roleDrafts);
@@ -262,10 +263,12 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   }, [serverDetail]);
 
   async function refreshServers() {
+    const requestId = ++serverLoadRequestRef.current;
     try {
       const response = await apiFetch('/api/servers');
       if (!response.ok) throw new Error('Не удалось загрузить пространства');
       const payload = await response.json();
+      if (requestId !== serverLoadRequestRef.current) return;
       const items = (payload.servers || []) as Server[];
       setServers(items);
       if (!items.length) {
@@ -273,19 +276,23 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         setActiveServerId(null);
         return;
       }
-      const id = activeServerId ?? items[0].id;
+      const id = items.some((server) => server.id === activeServerId) ? activeServerId! : items[0].id;
       setActiveServerId(id);
       await loadServer(id);
     } catch (error) {
-      console.error(error);
+      if (requestId === serverLoadRequestRef.current) console.error(error);
     }
   }
 
   async function loadServer(serverId: number) {
+    const requestId = ++serverLoadRequestRef.current;
+    setServerDetail(null);
+    setProfileDraft({ name: '', description: '', icon: '' });
     try {
       const response = await apiFetch(`/api/servers/${serverId}`);
       if (!response.ok) throw new Error('Не удалось загрузить пространство');
       const payload = await response.json();
+      if (requestId !== serverLoadRequestRef.current) return;
       setServerDetail(payload.server);
       setProfileDraft({
         name: payload.server.name || '',
@@ -293,6 +300,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         icon: payload.server.icon || ''
       });
     } catch (error) {
+      if (requestId !== serverLoadRequestRef.current) return;
       console.error(error);
       setServerDetail(null);
     }
