@@ -143,7 +143,7 @@ function registerProfileRoutes({ app, selectUserByUsername, ensureAuthenticated,
       const next = updateUserSettingsRecord(req.user.id, req.body || {});
       res.json({ settings: next });
     } catch (error) {
-      res.status(400).json({ message: error.message || 'Failed to update settings.' });
+      res.status(error.statusCode || 400).json({ message: error.message || 'Failed to update settings.' });
     }
   });
 }
