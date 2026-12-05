@@ -3,9 +3,6 @@ import { apiFetch } from '../../lib/api';
 import { Input, Select } from '../../components/ui';
 import type { Channel, Server } from '../../types';
 
-type Props = {
-  server: Server;
-  channel: Channel;
 type MemberOption = { user: { id: number; username: string; display_name: string } };
 type TargetType = 'role' | 'member';
 type Props = {
