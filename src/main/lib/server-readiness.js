@@ -31,6 +31,10 @@ function createServerReadiness({ http, serverUrl, getServerProcess, setTimeoutFn
         const req = http.get(serverUrl + '/api/security/csrf-token', (res) => {
           res.resume();
           if (settled) return;
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            retry('HTTP ' + res.statusCode);
+            return;
+          }
           settled = true;
           setTimeoutFn(() => {
             if (!isServerAlive()) {
