@@ -65,13 +65,17 @@ function createMainWindow({
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
+      const safeServerUrl = String(serverUrl)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
       mainWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`
         <html>
           <head><title>Hearth Error</title></head>
           <body style="background: #1e1e1e; color: white; font-family: sans-serif; padding: 20px;">
             <h1>Hearth Failed to Start</h1>
             <p>Could not load the application. Error: ${safeMessage}</p>
-            <p>Server URL: ${serverUrl}</p>
+            <p>Server URL: ${safeServerUrl}</p>
             <p>Please check the log file in the Hearth user data folder for more details.</p>
           </body>
         </html>
