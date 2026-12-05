@@ -20,6 +20,8 @@ function createMainWindow({
     minWidth: 1024,
     minHeight: 700,
     frame: process.platform !== 'win32',
+    resizable: true,
+    thickFrame: process.platform === 'win32',
     titleBarStyle: 'hidden',
     webPreferences: {
       nodeIntegration: false,
