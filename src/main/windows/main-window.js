@@ -19,6 +19,7 @@ function createMainWindow({
     height: 800,
     minWidth: 1024,
     minHeight: 700,
+    frame: process.platform !== 'win32',
     titleBarStyle: 'hidden',
     webPreferences: {
       nodeIntegration: false,
