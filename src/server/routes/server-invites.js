@@ -147,6 +147,23 @@ function register(context) {
     }
   });
 
+  app.get('/api/servers/:serverId/bans', ensureAuthenticated, (req, res) => {
+    const serverId = Number(req.params.serverId);
+    if (!validId(serverId)) return res.status(400).json({ message: 'Некорректный идентификатор пространства.' });
+    try {
+      ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_SERVER);
+      const bans = db.prepare(`
+        SELECT b.user_id, b.banned_by, b.reason, b.created_at,
+               u.username, u.display_name, u.avatar_url
+        FROM server_bans b JOIN users u ON u.id = b.user_id
+        WHERE b.server_id = ? ORDER BY datetime(b.created_at) DESC
+      `).all(serverId);
+      return res.json({ bans });
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({ message: error.message || 'Не удалось загрузить список блокировок.' });
+    }
+  });
+
   app.delete('/api/servers/:serverId/bans/:memberId', ensureAuthenticated, (req, res) => {
     const serverId = Number(req.params.serverId), memberId = Number(req.params.memberId);
     if (!validId(serverId) || !validId(memberId)) return res.status(400).json({ message: 'Некорректный идентификатор.' });
