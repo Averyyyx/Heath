@@ -61,7 +61,6 @@ import {
   AttachmentPreview
 } from './messenger/MessageComponents';
 
-
 async function copyText(value: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(value);
@@ -127,7 +126,6 @@ type CallState = {
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
 type IncomingCall = { conversationId: number; from: number; user: User; mediaType: 'audio' | 'video'; groupTitle?: string };
 type ServerMember = { id: number; user: User; role: string; nickname?: string; roles: Array<{ id: number; name: string; color: string; position: number }> };
-
 
 function appendUniqueMessage(store: MessageStore, conversationId: number, message: Message): MessageStore {
   const current = store[conversationId] || [];
@@ -621,7 +619,6 @@ export function MessengerWorkspace({
     setUploadFile(null);
   }, [activeConversationId]);
 
-
   useEffect(() => {
     const latestMessage = activeMessages[activeMessages.length - 1];
     if (!activeConversationId || !isActive || !latestMessage) return;
@@ -643,7 +640,6 @@ export function MessengerWorkspace({
       }
     });
   }, [activeConversationId, activeMessages, isActive]);
-
 
   useEffect(() => {
     const element = composerRef.current;
@@ -725,7 +721,6 @@ export function MessengerWorkspace({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [openMessageId, activeMessages.length, activeChannelMessages.length, mode, activeConversationId, activeServerId, activeChannelId]);
-
 
   useEffect(() => {
     if (!activeServer) return;
