@@ -3,6 +3,31 @@
 function createServerAdminQueries(db) {
   return {
     setDeveloperByEmail: db.prepare('UPDATE users SET is_developer = CASE WHEN LOWER(email) = LOWER(?) THEN 1 ELSE 0 END'),
+    selectActiveUserBan: db.prepare(`
+      SELECT user_id, reason, banned_by, created_at, expires_at
+      FROM user_bans
+      WHERE user_id = ? AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)
+      LIMIT 1
+    `),
+    upsertUserBan: db.prepare(`
+      INSERT INTO user_bans (user_id, reason, banned_by, expires_at)
+      VALUES (?, ?, ?, NULL)
+      ON CONFLICT(user_id) DO UPDATE SET reason = excluded.reason,
+        banned_by = excluded.banned_by, created_at = CURRENT_TIMESTAMP, expires_at = NULL
+    `),
+    deleteUserBan: db.prepare('DELETE FROM user_bans WHERE user_id = ?'),
+    insertAdminAuditLog: db.prepare(`
+      INSERT INTO admin_audit_log (actor_id, action, target_user_id, reason)
+      VALUES (?, ?, ?, ?)
+    `),
+    listAdminAuditLog: db.prepare(`
+      SELECT l.id, l.action, l.target_user_id, l.reason, l.created_at,
+             actor.username AS actor_username, target.username AS target_username
+      FROM admin_audit_log l
+      JOIN users actor ON actor.id = l.actor_id
+      LEFT JOIN users target ON target.id = l.target_user_id
+      ORDER BY l.id DESC LIMIT ? OFFSET ?
+    `),
     selectAdminOverview: db.prepare(`
       SELECT
         (SELECT COUNT(*) FROM users) AS total_users,
@@ -12,10 +37,13 @@ function createServerAdminQueries(db) {
         (SELECT COUNT(*) FROM premium_subscriptions WHERE status = 'active' AND (renews_at IS NULL OR renews_at > CURRENT_TIMESTAMP)) AS active_subscriptions
     `),
     listAdminUsers: db.prepare(`
-      SELECT id, username, display_name, email, is_developer, created_at
-      FROM users
-      WHERE (? = '' OR LOWER(username) LIKE LOWER(?) OR LOWER(display_name) LIKE LOWER(?) OR LOWER(email) LIKE LOWER(?))
-      ORDER BY id DESC
+      SELECT u.id, u.username, u.display_name, u.email, u.is_developer, u.created_at,
+        CASE WHEN b.user_id IS NOT NULL AND (b.expires_at IS NULL OR b.expires_at > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS is_banned,
+        CASE WHEN b.expires_at IS NULL OR b.expires_at > CURRENT_TIMESTAMP THEN b.reason ELSE '' END AS ban_reason
+      FROM users u
+      LEFT JOIN user_bans b ON b.user_id = u.id
+      WHERE (? = '' OR LOWER(u.username) LIKE LOWER(?) OR LOWER(u.display_name) LIKE LOWER(?) OR LOWER(u.email) LIKE LOWER(?))
+      ORDER BY u.id DESC
       LIMIT ? OFFSET ?
     `),
     countAdminUsers: db.prepare(`
