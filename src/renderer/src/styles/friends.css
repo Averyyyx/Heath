@@ -67,6 +67,10 @@
 .hr-friends-group-option input { width: 16px; height: 16px; accent-color: var(--accent); }
 .hr-friends-group-option > span { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .hr-friends-group-option strong { overflow: hidden; color: var(--text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.hr-friends-group-option small { color: var(--text-muted); font-size: 11px; }
+.hr-friends-group-option small { color: var(--text-muted); font-size: 12px; }
 .hr-friends-group-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-muted); font-size: 12px; }
 .hr-friends-group-footer button { min-height: 38px; }
+
+/* Shared checkbox primitive used by the friends and member-role forms. */
+.hr-checkbox { width: 16px; height: 16px; flex: none; accent-color: var(--accent); cursor: pointer; }
+.hr-checkbox:disabled { cursor: not-allowed; }

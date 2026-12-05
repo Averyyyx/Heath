@@ -33,20 +33,40 @@ const expectedRoutes = [
     "/api/servers/:serverId/members"
   ],
   [
+    "GET",
+    "/api/servers/:serverId"
+  ],
+  [
+    "POST",
+    "/api/servers/:serverId/leave"
+  ],
+  [
+    "GET",
+    "/api/servers/:serverId/settings"
+  ],
+  [
+    "PUT",
+    "/api/servers/:serverId/settings"
+  ],
+  [
+    "POST",
+    "/api/servers/:serverId/roles"
+  ],
+  [
+    "PUT",
+    "/api/servers/:serverId/roles/:roleId"
+  ],
+  [
+    "DELETE",
+    "/api/servers/:serverId/roles/:roleId"
+  ],
+  [
     "POST",
     "/api/servers/:serverId/members/:memberId/roles"
   ],
   [
     "GET",
-    "/api/servers/:serverId"
-  ],
-  [
-    "GET",
     "/api/servers/:serverId/channels"
-  ],
-  [
-    "POST",
-    "/api/servers/:serverId/leave"
   ],
   [
     "POST",
@@ -58,15 +78,19 @@ const expectedRoutes = [
   ],
   [
     "PUT",
-    "/api/servers/:serverId/channels/:channelId"
-  ],
-  [
-    "GET",
-    "/api/servers/:serverId/settings"
+    "/api/servers/:serverId/channels/reorder"
   ],
   [
     "PUT",
-    "/api/servers/:serverId/settings"
+    "/api/servers/:serverId/channels/:channelId"
+  ],
+  [
+    "POST",
+    "/api/servers/:serverId/channels/:channelId/permissions"
+  ],
+  [
+    "DELETE",
+    "/api/servers/:serverId/channels/:channelId/permissions"
   ],
   [
     "GET",
@@ -214,7 +238,7 @@ const expectedRoutes = [
   ]
 ];
 
-test('extracted route modules register the original 49 HTTP endpoints in order', () => {
+test('extracted route modules register every HTTP endpoint in the expected order', () => {
   const registrations = [];
   const app = {};
   for (const method of ['get', 'post', 'put', 'patch', 'delete', 'options']) {

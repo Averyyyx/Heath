@@ -87,7 +87,7 @@ test('subscriptions without a renewal date remain valid until cancelled', () => 
     insertUserSettings: { run: () => {} },
     selectUserSettings: { get: () => settings },
     selectUserById: { get: () => ({ id: 7, is_developer: 0 }) },
-    updateUserSettings: { run: () => {} }
+    updateUserSettings: { run: (_theme, accent) => { settings.accent = accent; } }
   });
   assert.match(subscriptionQuery, /renews_at IS NULL OR renews_at > CURRENT_TIMESTAMP/);
   assert.equal(service.updateUserSettingsRecord(7, { accent: 'plum' }).accent, 'plum');

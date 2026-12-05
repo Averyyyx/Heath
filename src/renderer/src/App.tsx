@@ -1176,9 +1176,9 @@ export default function App() {
           <span className="titlebar-current">{currentTitle}</span>
           {navigator.userAgent.includes('Windows') && desktopApi && (
             <div className="window-controls" aria-label="Управление окном">
-              <button type="button" className="window-control" aria-label="Свернуть" title="Свернуть" onClick={() => desktopApi.minimizeWindow()}><Minus size={14} /></button>
-              <button type="button" className="window-control" aria-label="Развернуть или восстановить" title="Развернуть или восстановить" onClick={() => desktopApi.maximizeWindow()}><Square size={12} /></button>
-              <button type="button" className="window-control close" aria-label="Закрыть" title="Закрыть" onClick={() => desktopApi.closeWindow()}><X size={15} /></button>
+              <button type="button" className="window-control" aria-label="Свернуть" data-tooltip="Свернуть" onClick={() => desktopApi.minimizeWindow()}><Minus size={14} /></button>
+              <button type="button" className="window-control" aria-label="Развернуть или восстановить" data-tooltip="Развернуть или восстановить" onClick={() => desktopApi.maximizeWindow()}><Square size={12} /></button>
+              <button type="button" className="window-control close" aria-label="Закрыть" data-tooltip="Закрыть" onClick={() => desktopApi.closeWindow()}><X size={15} /></button>
             </div>
           )}
         </div>
@@ -1399,11 +1399,12 @@ export default function App() {
                     showChannelSidebar={false} openServerId={tab.serverId || null} openChannelId={tab.channelId || null} openMessageId={tab.messageId || null}
                     onEditChannel={(() => {
                       const server = servers.find((item) => item.id === tab.serverId);
-                      if (!server || !tab.channelId
+                      const channelId = tab.channelId;
+                      if (!server || !channelId
                         || !hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS)) return undefined;
                       return () => openChannelSettings({
-                        id: `channel:${tab.channelId}`, kind: 'channel',
-                        title: tab.title, targetId: tab.channelId, serverId: server.id, channelId: tab.channelId
+                        id: `channel:${channelId}`, kind: 'channel',
+                        title: tab.title, targetId: channelId, serverId: server.id, channelId
                       });
                     })()}
                     micMuted={micMuted} onToggleMic={() => setMic(!micMuted)} deafened={deafened} audioInputId={audioInputId} audioOutputId={audioOutputId} videoInputId={videoInputId} />}

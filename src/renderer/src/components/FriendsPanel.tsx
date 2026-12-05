@@ -5,7 +5,7 @@ import { Check, Copy, UserPlus, X, MessageCircle, Search, Users } from 'lucide-r
 import { apiFetch } from '../lib/api';
 import { getSocket } from '../lib/socket';
 import { Avatar } from './Avatar';
-import { Input } from './ui';
+import { Checkbox, Input } from './ui';
 import { ContextMenu, MenuAction } from './AppChrome';
 import type { Conversation, FriendPayload, FriendRecord, User } from '../types';
 
@@ -198,7 +198,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
                 <div className="hr-friends-group-picker">
                   {friends.friends.map((record) => (
                     <label key={record.user.id} className="hr-friends-group-option">
-                      <Input type="checkbox" checked={selectedGroupIds.includes(record.user.id)}
+                      <Checkbox checked={selectedGroupIds.includes(record.user.id)}
                         onChange={(event) => setSelectedGroupIds((current) => event.target.checked
                           ? [...current, record.user.id]
                           : current.filter((id) => id !== record.user.id))} />

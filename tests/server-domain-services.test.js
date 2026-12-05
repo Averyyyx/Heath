@@ -7,6 +7,7 @@ const { createServerDomainServices } = require('../src/server/services/server-do
 function createService(state) {
   const fallback = () => {};
   const dependencies = new Proxy({
+    db: { prepare: () => ({ get: () => null, all: () => [], run: () => ({}) }) },
     PERMISSIONS: { ADMIN: 1 << 0, MANAGE_CHANNELS: 1 << 3, VIEW_CHANNEL: 1 << 4, CONNECT_VOICE: 1 << 7, SPEAK_VOICE: 1 << 8, STREAM: 1 << 9 },
     computeBasePermissions: (_serverId, userId) => state.permissionsByUser?.get(userId) ?? state.permissions ?? 0,
     hasPermission: (permissions, required) => (permissions & (1 << 0)) !== 0 || (permissions & required) === required,

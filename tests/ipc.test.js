@@ -29,7 +29,7 @@ test('registers window, notification, update and logging IPC handlers', async ()
     unmaximize: () => windowCalls.push('unmaximize'),
     close: () => windowCalls.push('close'),
     isDestroyed: () => false,
-    setTitleBarOverlay: (value) => windowCalls.push(value)
+    setBackgroundColor: (value) => windowCalls.push(value)
   };
   const notifications = [];
   let deepLink = null;
@@ -67,7 +67,7 @@ test('registers window, notification, update and logging IPC handlers', async ()
   ipcMain.listeners.get('close-window')();
   assert.deepEqual(windowCalls.slice(0, 3), ['minimize', 'maximize', 'close']);
   ipcMain.listeners.get('set-window-theme')({}, 'system');
-  assert.deepEqual(windowCalls[3], { color: '#262624', symbolColor: '#ECE9E3', height: 34 });
+  assert.equal(windowCalls[3], '#262624');
   ipcMain.listeners.get('skip-update')();
   assert.equal(skipped, true);
 

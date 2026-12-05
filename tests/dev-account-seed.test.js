@@ -56,12 +56,12 @@ test('HEARTH_DEV_ACCOUNT seeds a complete developer profile in a fresh SQLite da
     try {
       const user = db.prepare('SELECT email, display_name, username, discriminator, profile_complete, avatar_preset FROM users WHERE email = ?').get('dev@hearth.local');
       assert.ok(user, 'developer account should be inserted');
-      assert.equal(user.display_name, 'Hearth Dev');
+      assert.equal(user.display_name, 'Hearth');
       assert.equal(user.discriminator, '0001');
       assert.equal(user.profile_complete, 1);
       assert.equal(user.avatar_preset, 0);
-      const settings = db.prepare('SELECT badges FROM user_settings WHERE user_id = (SELECT id FROM users WHERE email = ?)').get('dev@hearth.local');
-      assert.deepEqual(JSON.parse(settings.badges).sort(), ['dev', 'premium']);
+      const developer = db.prepare('SELECT is_developer FROM users WHERE email = ?').get('dev@hearth.local');
+      assert.equal(developer.is_developer, 1);
       const subscription = db.prepare("SELECT id FROM premium_subscriptions WHERE user_id = (SELECT id FROM users WHERE email = ?) AND status = 'active' AND metadata LIKE '%\"dev\":true%'").get('dev@hearth.local');
       assert.ok(subscription, 'developer premium subscription should be seeded');
     } finally {

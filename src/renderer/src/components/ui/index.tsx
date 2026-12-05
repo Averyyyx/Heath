@@ -15,6 +15,10 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   return <input {...props} ref={ref} className={`hr-input ${props.className || ''}`} />;
 });
 
+export function Checkbox(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  return <input {...props} type="checkbox" className={`hr-checkbox ${props.className || ''}`} />;
+}
+
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea(props, ref) {
   return <textarea {...props} ref={ref} className={`hr-textarea ${props.className || ''}`} />;
 });

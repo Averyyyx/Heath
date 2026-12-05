@@ -68,7 +68,7 @@ test('never seeds a developer account on a public HTTPS deployment', () => {
   }
 });
 
-test('creates a local developer account, applies badges and grants a developer subscription', () => {
+test('creates a local developer account with the protected Hearth identity and a developer subscription', () => {
   const f = fixture({
     process: { env: {
       HEARTH_DEV_ACCOUNT: 'true',
@@ -80,14 +80,13 @@ test('creates a local developer account, applies badges and grants a developer s
     assert.equal(f.service.seedDevAccount(), true);
     const insert = f.calls.find((call) => call[0] === 'insertUser');
     assert.equal(insert[1], 'dev@hearth.local');
-    assert.equal(insert[2], 'dev');
+    assert.equal(insert[2], 'hearth');
     assert.equal(insert[3], 'hash:temporary-test-password:12');
     const profile = f.calls.find((call) => call[0] === 'markProfile');
-    assert.equal(profile[1], 'Hearth Dev');
-    const settings = f.calls.find((call) => call[0] === 'updateUserSettings');
-    assert.deepEqual(JSON.parse(settings[5]), ['early', 'dev', 'premium']);
-    const subscription = f.calls.find((call) => call[0] === 'premiumSubscription');
-    assert.deepEqual(JSON.parse(subscription[3]), { dev: true });
+    assert.equal(profile[1], 'Hearth');
+    const writes = f.calls.filter((call) => call[0] === 'premiumSubscription');
+    assert.deepEqual(writes[0].slice(1), [7], 'the developer flag is set first');
+    assert.deepEqual(JSON.parse(writes.at(-1)[3]), { dev: true });
   } finally {
     fs.rmSync(f.root, { recursive: true, force: true });
   }

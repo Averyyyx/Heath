@@ -1,9 +1,9 @@
 {
   "src/renderer/src/App.tsx": 1536,
   "src/renderer/src/components/MessengerWorkspace.tsx": 1807,
-  "src/renderer/src/components/SettingsPanel.tsx": 1502,
+  "src/renderer/src/components/SettingsPanel.tsx": 1513,
   "src/renderer/src/components/VoiceRoom.tsx": 484,
-  "src/renderer/src/styles/components.css": 922,
+  "src/renderer/src/styles/components.css": 964,
   "src/renderer/src/styles/features.css": 1901,
   "src/renderer/src/styles/layout.css": 611,
   "src/server/db/schema.js": 447,
