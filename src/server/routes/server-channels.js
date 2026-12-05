@@ -5,7 +5,7 @@ function register(context) {
     PERMISSIONS, app, broadcastServerUpdate, deleteChannelData, deleteOverride, ensureAuthenticated, ensurePermission, insertChannelWithSettings,
     ensureServerMembership, friendActionLimiter, getChannelRoom, hasPermission, io, listChannelsForServer,
     path, removeFileSafe, reorderChannels, selectChannelById, selectRoleById, selectServerById, selectServerMember, updateChannelSettings,
-    serializeChannel, serializeServerEntity, upsertOverride, uploadsDir
+    serializeChannel, serializeServerEntity, selectMemberRoles, selectDefaultRole, upsertOverride, uploadsDir
   } = context;
 
 app.get('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
@@ -253,7 +253,8 @@ app.post('/api/servers/:serverId/channels/:channelId/permissions', ensureAuthent
   }
   try {
     const actorPermissions = ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
-    if (!hasPermission(actorPermissions, PERMISSIONS.ADMIN) && (allow & ~actorPermissions) !== 0) {
+    const isAdmin = hasPermission(actorPermissions, PERMISSIONS.ADMIN);
+    if (!isAdmin && (allow & ~actorPermissions) !== 0) {
       return res.status(403).json({ message: 'You cannot grant channel permissions you do not have.' });
     }
     const target = targetType === 'role'
@@ -261,6 +262,35 @@ app.post('/api/servers/:serverId/channels/:channelId/permissions', ensureAuthent
       : selectServerMember.get(serverId, targetId);
     if (!target || (targetType === 'role' && target.server_id !== serverId)) {
       return res.status(404).json({ message: 'Permission target was not found in this space.' });
+    }
+    if (!isAdmin) {
+      const actorRoles = selectMemberRoles.all(serverId, req.user.id);
+      const actorPositions = actorRoles.map((role) => Number(role.position)).filter(Number.isFinite);
+      if (!actorPositions.length) {
+        const defaultRole = selectDefaultRole.get(serverId);
+        if (defaultRole && Number.isFinite(Number(defaultRole.position))) actorPositions.push(Number(defaultRole.position));
+      }
+      const actorCeiling = actorPositions.length ? Math.max(...actorPositions) : -Infinity;
+      if (targetType === 'role') {
+        if (Number(target.position) >= actorCeiling) {
+          return res.status(403).json({ message: 'You cannot edit channel permissions for a role at or above your highest role.' });
+        }
+      } else {
+        const targetServer = selectServerById.get(serverId);
+        if (targetId === targetServer?.owner_id) {
+          return res.status(403).json({ message: 'You cannot edit channel permissions for the space owner.' });
+        }
+        const targetRoles = selectMemberRoles.all(serverId, targetId);
+        const targetPositions = targetRoles.map((role) => Number(role.position)).filter(Number.isFinite);
+        if (!targetPositions.length) {
+          const defaultRole = selectDefaultRole.get(serverId);
+          if (defaultRole && Number.isFinite(Number(defaultRole.position))) targetPositions.push(Number(defaultRole.position));
+        }
+        const targetCeiling = targetPositions.length ? Math.max(...targetPositions) : -Infinity;
+        if (targetCeiling >= actorCeiling) {
+          return res.status(403).json({ message: 'You cannot edit channel permissions for a member at or above your highest role.' });
+        }
+      }
     }
     upsertOverride.run(channelId, targetType, targetId, allow, deny);
     broadcastServerUpdate(serverId);
