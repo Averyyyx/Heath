@@ -3,9 +3,7 @@
 function register(context) {
   const {
     app, db, ensureAuthenticated, ensureDeveloper, selectAdminOverview,
-    listAdminUsers, countAdminUsers, selectUserById, selectActiveUserBan,
-    upsertUserBan, deleteUserBan, insertAdminAuditLog, listAdminAuditLog,
-    io, getUserRoom, deleteVoiceSessionsForUser
+    listAdminUsers, countAdminUsers, listAdminAuditLog, banUser, unbanUser
   } = context;
 
   app.get('/api/admin/overview', ensureAuthenticated, ensureDeveloper, (_req, res) => {
@@ -51,22 +49,12 @@ function register(context) {
     if (!Number.isSafeInteger(targetId) || targetId < 1 || !reason || reason.length > 500) {
       return res.status(400).json({ message: 'Укажите корректный ID и причину блокировки (до 500 символов).' });
     }
-    if (targetId === req.user.id) {
-      return res.status(400).json({ message: 'Нельзя заблокировать собственную учётную запись.' });
-    }
-    const target = selectUserById.get(targetId);
-    if (!target) return res.status(404).json({ message: 'Пользователь не найден.' });
-    if (target.is_developer) return res.status(403).json({ message: 'Нельзя заблокировать защищённую учётную запись разработчика.' });
     try {
-      db.transaction(() => {
-        upsertUserBan.run(targetId, reason, req.user.id);
-        insertAdminAuditLog.run(req.user.id, 'user.ban', targetId, reason);
-        deleteVoiceSessionsForUser.run(targetId);
-      })();
-      io?.in(getUserRoom(targetId)).disconnectSockets(true);
-      return res.json({ banned: true, user_id: targetId, reason });
+      return res.json(banUser({ actorId: req.user.id, targetId, reason }));
     } catch (error) {
-      return res.status(500).json({ message: 'Не удалось заблокировать пользователя.' });
+      return res.status(error.statusCode || 500).json({
+        message: error.statusCode ? error.message : 'Не удалось заблокировать пользователя.'
+      });
     }
   });
 
@@ -75,17 +63,12 @@ function register(context) {
     if (!Number.isSafeInteger(targetId) || targetId < 1) {
       return res.status(400).json({ message: 'Некорректный ID пользователя.' });
     }
-    const target = selectUserById.get(targetId);
-    if (!target) return res.status(404).json({ message: 'Пользователь не найден.' });
-    if (!selectActiveUserBan.get(targetId)) return res.status(409).json({ message: 'У пользователя нет активной блокировки.' });
     try {
-      db.transaction(() => {
-        deleteUserBan.run(targetId);
-        insertAdminAuditLog.run(req.user.id, 'user.unban', targetId, '');
-      })();
-      return res.json({ banned: false, user_id: targetId });
+      return res.json(unbanUser({ actorId: req.user.id, targetId }));
     } catch (error) {
-      return res.status(500).json({ message: 'Не удалось снять блокировку.' });
+      return res.status(error.statusCode || 500).json({
+        message: error.statusCode ? error.message : 'Не удалось снять блокировку.'
+      });
     }
   });
 
