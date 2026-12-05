@@ -21,7 +21,7 @@ import { Avatar } from './Avatar';
 import { Field, Input, Select, Textarea, Switch, Slider, Button } from './ui';
 import type { User, UserStatus } from '../types';
 import { applyPalette, applyTheme, isPaletteChoice, isThemeChoice } from '../lib/theme';
-import { ThemePalettePicker } from '../features/appearance/ThemePalettePicker';
+import { AppearanceSettings } from '../features/appearance/AppearanceSettings';
 import { t } from '../lib/strings';
 import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
 import { RoleEditor } from '../features/server-settings/RoleEditor';
@@ -81,12 +81,6 @@ type PremiumStatus = {
 
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
 
-const themeOptions = ['light', 'dark', 'system'] as const;
-const themeLabels: Record<(typeof themeOptions)[number], string> = {
-  light: t('themeLight'),
-  dark: t('themeDark'),
-  system: t('themeSystem')
-};
 const soundscapeThemes = ['', 'Aurora Pulse', 'Neon Drift', 'Forest Bloom', 'Retro Wave'];
 export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', onClose, onLogout, appVersion = '0.0.9-alpha', onCheckUpdates, onShowWhatsNew, audioInputId = '', audioOutputId = '', videoInputId = '', onVideoInputChange, onAudioInputChange, onAudioOutputChange }: SettingsPanelProps) {
   const [section, setSection] = useState<SettingsSection>(initialSection);
@@ -444,65 +438,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
     }
   }
 
-  function renderAppearance() {
-    if (!settings) {
-      return <p className="muted">Загружаем…</p>;
-    }
-    return (
-      <div className="settings-section">
-        <h2>Оформление</h2>
-        <p className="muted">Тема интерфейса: светлая, тёмная или как в системе.</p>
-        <div className="settings-group">
-          <h3>Тема</h3>
-          <div className="option-grid">
-            {themeOptions.map((theme) => (
-              <button
-                key={theme}
-                className={`option-card ${settings.theme === theme ? 'selected' : ''}`}
-                onClick={() => saveAppearance({ theme })}
-                disabled={saving}
-              >
-                <span className="swatch" data-theme={theme} />
-                <strong>{themeLabels[theme]}</strong>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="settings-group">
-          <h3>Цветовая палитра</h3>
-          <p className="muted">У каждой палитры есть светлый и тёмный вариант. Hearth Plus открывает дополнительные спокойные цветовые схемы.</p>
-          <ThemePalettePicker value={settings.accent} hasPlus={Boolean(subscription?.active)}
-            onSelect={(accent) => void saveAppearance({ accent })}
-            onOpenPlus={() => setSection('premium')} />
-        </div>
-        <div className="settings-group">
-          <label>
-            <span>Фоновое изображение</span>
-            <Input
-              type="url"
-              placeholder="https://example.com/wallpaper.png"
-              value={settings.background_url}
-              onChange={(event) =>
-                setSettings((prev) => (prev ? { ...prev, background_url: event.target.value } : prev))
-              }
-              onBlur={() => saveAppearance({ background_url: settings.background_url })}
-              disabled={saving}
-            />
-          </label>
-        </div>
-        <label className="toggle">
-          <Input
-            type="checkbox"
-            checked={settings.reduce_motion}
-            onChange={(event) => saveAppearance({ reduce_motion: event.target.checked })}
-            disabled={saving}
-          />
-          <span>Уменьшить анимации</span>
-        </label>
-        {status.message && <p className={`status ${status.type}`}>{status.message}</p>}
-      </div>
-    );
-  }
 
   function renderPremium() {
     if (!premium) {
@@ -1164,7 +1099,10 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       case 'account': return renderAccount();
       case 'profile': return renderProfileSettings();
       case 'appearance':
-        return renderAppearance();
+        return <AppearanceSettings settings={settings} hasPlus={Boolean(subscription?.active)} saving={saving}
+          status={status} onSave={saveAppearance}
+          onBackgroundChange={(value) => setSettings((prev) => (prev ? { ...prev, background_url: value } : prev))}
+          onOpenPlus={() => setSection('premium')} />;
       case 'notifications':
         return renderNotifications();
       case 'voice':
