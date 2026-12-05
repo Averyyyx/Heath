@@ -115,6 +115,7 @@ test('refuses HTTPS assets hosted outside this repository', async () => {
 
 test('a user cancellation during the HTTP request is handled as a skipped update', async () => {
   let requestStarted = false;
+  let skipRequested = false;
   const harness = createHarness({
     fetch: (_url, options) => new Promise((_resolve, reject) => {
       requestStarted = true;
@@ -122,11 +123,12 @@ test('a user cancellation during the HTTP request is handled as a skipped update
         reject(new DOMException('Aborted', 'AbortError'));
       }, { once: true });
     }),
-    skipRequested: () => true
+    skipRequested: () => skipRequested
   });
   try {
     const pending = harness.downloader.downloadAndVerifyUpdate(assetFor(Buffer.alloc(4096)), 'a'.repeat(64), '0.1.0');
     assert.equal(requestStarted, true);
+    skipRequested = true;
     harness.downloader.abortDownload();
     assert.equal(await pending, null);
     assert.equal(harness.statuses.at(-1)[0], 'skipped');
