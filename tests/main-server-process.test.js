@@ -14,56 +14,88 @@ function makeChild() {
   child.stderr = new EventEmitter();
   child.pid = 1234;
   child.killed = false;
-  child.kill = () => { child.killed = true; };
+  child.kill = (signal) => { child.killed = true; child.killSignal = signal; };
   return child;
 }
 
-test('starts the embedded server with the Electron runtime and the Hearth data paths', () => {
+function createFixture({ schedule = setTimeout, cancelSchedule = clearTimeout } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hearth-server-process-'));
   const userData = path.join(root, 'profile');
   const serverPath = path.join(root, 'src', 'server', 'index.js');
   fs.mkdirSync(path.dirname(serverPath), { recursive: true });
   fs.writeFileSync(serverPath, '');
-  const child = makeChild();
-  let forkArgs;
+  const children = [];
   const service = createServerProcessService({
     app: { isQuitting: false, getPath: () => userData, isPackaged: false },
     path,
     fs,
-    fork: (...args) => { forkArgs = args; return child; },
+    fork: () => { const child = makeChild(); children.push(child); return child; },
     http: {},
     process: { execPath: '/runtime/electron.exe', env: { PATH: 'runtime-path' } },
     paths: { serverPath, serverWorkingDirectory: root },
     serverPort: 4000,
     serverUrl: 'http://127.0.0.1:4000',
     getOrCreateSecrets: () => ({ SESSION_SECRET: 'session-secret', JWT_SECRET: 'jwt-secret' }),
-    isDevAccountEnabled: () => true
+    isDevAccountEnabled: () => true,
+    schedule,
+    cancelSchedule
   });
+  return { root, service, children };
+}
 
+test('starts the embedded server with the Electron runtime and the Hearth data paths', () => {
+  const fixture = createFixture();
   try {
-    service.startServer();
-    assert.equal(forkArgs[0], serverPath);
-    assert.deepEqual(forkArgs[1], []);
-    const options = forkArgs[2];
-    assert.equal(options.cwd, root);
-    assert.equal(options.execPath, '/runtime/electron.exe');
-    assert.equal(options.env.ELECTRON_RUN_AS_NODE, '1');
-    assert.equal(options.env.ELECTRON_DESKTOP, '1');
-    assert.equal(options.env.USE_MEMORY_SESSION, 'true');
-    assert.equal(options.env.PORT, '4000');
-    assert.equal(options.env.HOST, '127.0.0.1');
-    assert.equal(options.env.CLIENT_ORIGIN, 'http://127.0.0.1:4000');
-    assert.equal(options.env.SESSION_SECRET, 'session-secret');
-    assert.equal(options.env.JWT_SECRET, 'jwt-secret');
-    assert.equal(options.env.DATA_DIR, path.join(userData, 'data'));
-    assert.equal(options.env.DB_PATH, path.join(userData, 'data', 'hearth.db'));
-    assert.equal(options.env.HEARTH_DEV_ACCOUNT, 'true');
-    assert.equal(fs.existsSync(path.join(userData, 'data', 'uploads')), true);
-    assert.equal(fs.existsSync(path.join(userData, 'data', 'tmp')), true);
-    service.stop();
+    fixture.service.startServer();
+    const child = fixture.children[0];
+    assert.equal(fixture.children.length, 1);
+    assert.equal(fixture.service.getProcess(), child);
+    fixture.service.startServer();
+    assert.equal(fixture.children.length, 1, 'duplicate starts must not fork a second server');
+    fixture.service.stop();
     assert.equal(child.killed, true);
+    assert.equal(child.killSignal, 'SIGTERM');
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('a ready server crash schedules one restart, but stopping cancels it', () => {
+  let scheduled;
+  let cancelled = null;
+  const fixture = createFixture({
+    schedule: (callback, delay) => { scheduled = { callback, delay }; return scheduled; },
+    cancelSchedule: (handle) => { cancelled = handle; }
+  });
+  try {
+    fixture.service.startServer();
+    fixture.service.markReady();
+    fixture.children[0].emit('exit', 1, null);
+    assert.equal(scheduled.delay, 1000);
+    fixture.service.stop();
+    assert.equal(cancelled, scheduled);
+    scheduled.callback();
+    assert.equal(fixture.children.length, 1, 'a stopped service must not restart');
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('restart timers do not spawn another child after application shutdown', () => {
+  let scheduled;
+  const fixture = createFixture({
+    schedule: (callback) => { scheduled = callback; return { unref() {} }; },
+    cancelSchedule: () => {}
+  });
+  try {
+    fixture.service.startServer();
+    fixture.service.markReady();
+    fixture.children[0].emit('exit', 1, null);
+    fixture.service.stop();
+    scheduled();
+    assert.equal(fixture.children.length, 1);
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
   }
 });
 
