@@ -56,7 +56,7 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
     return res.status(400).json({ message: 'Unknown soundscape.' });
   }
   const normalizedType = type;
-  const trimmedName = name.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+  const trimmedName = name.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
   if (trimmedName.length < 3 || trimmedName.length > 32) {
     return res.status(400).json({ message: 'Channel name must be 3-32 characters.' });
   }
