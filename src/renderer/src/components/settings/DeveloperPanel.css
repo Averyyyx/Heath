@@ -1,0 +1,30 @@
+.hr-developer-moderation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 260px;
+}
+.hr-developer-moderation input {
+  min-width: 0;
+  max-width: 190px;
+}
+.hr-developer-audit {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+.hr-developer-audit article {
+  display: grid;
+  grid-template-columns: minmax(90px, .7fr) minmax(120px, 1fr) minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+.hr-developer-audit small,
+.hr-developer-audit time {
+  color: var(--text-muted);
+}
