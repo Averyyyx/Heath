@@ -1,0 +1,86 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const { createStartupService } = require('../src/main/startup');
+
+function setup(overrides = {}) {
+  const calls = [];
+  const handlers = {};
+  const splash = { webContents: { send: (...args) => calls.push(['splash-status', ...args]) }, close: () => calls.push(['splash-close']) };
+  const mainWindow = new EventEmitter();
+  let interval;
+  const app = {
+    isPackaged: true, isQuitting: false,
+    setPath: (...args) => calls.push(['set-path', ...args]),
+    getPath: (name) => name === 'appData' ? '/appdata' : '/userdata',
+    setAsDefaultProtocolClient: (scheme) => calls.push(['protocol', scheme]),
+    getAppPath: () => '/app',
+    on: (name, callback) => { handlers[name] = callback; }
+  };
+  const service = createStartupService({
+    app, fs: {}, path: {}, process: { argv: ['app', 'hearth://message/1'], version: 'v1', platform: 'win32' },
+    logger: { log: (...args) => calls.push(['log', ...args]), warn: (...args) => calls.push(['warn', ...args]), error: (...args) => calls.push(['error', ...args]) },
+    migrateLegacyUserData: ({ appDataPath }) => { calls.push(['migrate', appDataPath]); return '/userdata'; },
+    setupLogging: () => calls.push(['logging']),
+    ensureDesktopShortcut: () => calls.push(['shortcut']),
+    setupIPCHandlers: () => calls.push(['ipc']),
+    createSplashWindow: () => calls.push(['splash']),
+    checkForUpdates: async ({ startup }) => { calls.push(['update', startup]); return { status: 'available' }; },
+    serverService: {
+      startServer: () => calls.push(['server-start']),
+      waitForServer: async () => calls.push(['server-ready-wait'),
+      markReady: () => calls.push(['server-mark-ready'])
+    },
+    createTray: () => calls.push(['tray']),
+    createWindow: () => calls.push(['window']),
+    getSplashWindow: () => splash,
+    getMainWindow: () => mainWindow,
+    createStartupErrorWindow: (args) => calls.push(['error-window', args.error.message]),
+    BrowserWindow: { getAllWindows: () => [] },
+    serverUrl: 'http://127.0.0.1:4000', serverPort: 4000, gotSingleInstanceLock: true,
+    dispatchDeepLink: (url) => calls.push(['deep-link', url]),
+    state: { backgroundUpdateTimer: null },
+    setInterval: (callback, delay) => { interval = { callback, delay, unref: () => calls.push(['timer-unref']) }; return interval; },
+    setTimeout: () => {},
+    ...overrides
+  });
+  return { service, calls, handlers, app, mainWindow, splash, get interval() { return interval; } };
+}
+
+test('startup preserves migration, update, server readiness and window ordering', async () => {
+  const fixture = setup();
+  await fixture.service.start();
+  const names = fixture.calls.map((call) => call[0]);
+  const order = ['migrate', 'protocol', 'deep-link', 'logging', 'shortcut', 'ipc', 'splash', 'update', 'server-start', 'splash-status', 'server-ready-wait', 'server-mark-ready', 'tray', 'window'];
+  let previous = -1;
+  for (const name of order) {
+    const next = names.indexOf(name);
+    assert.ok(next > previous, `${name} must follow the previous startup stage`);
+    previous = next;
+  }
+  assert.equal(typeof fixture.handlers.activate, 'function');
+  fixture.mainWindow.emit('ready-to-show');
+  assert.ok(fixture.calls.some((call) => call[0] === 'splash-close'));
+  assert.equal(fixture.interval.delay, 6 * 60 * 60 * 1000);
+});
+
+test('startup stops before IPC and windows when the single-instance lock is unavailable', async () => {
+  const fixture = setup({ gotSingleInstanceLock: false });
+  await fixture.service.start();
+  assert.deepEqual(fixture.calls.map((call) => call[0]), ['set-path']);
+});
+
+test('startup failures show the dedicated error window and still register activation', async () => {
+  const fixture = setup({
+    serverService: {
+      startServer: () => { throw new Error('server failed'); },
+      waitForServer: async () => {},
+      markReady: () => {}
+    }
+  });
+  await fixture.service.start();
+  assert.ok(fixture.calls.some((call) => call[0] === 'error-window' && call[1] === 'server failed'));
+  assert.equal(typeof fixture.handlers.activate, 'function');
+});
