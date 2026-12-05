@@ -8,7 +8,6 @@ import {
   Star,
   Users,
   Check,
-  Hash,
   Volume2,
   Save,
   LogOut,
