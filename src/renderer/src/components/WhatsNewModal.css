@@ -15,7 +15,7 @@
   overflow: hidden;
   padding: 22px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: linear-gradient(135deg, var(--accent-soft), var(--surface));
 }
 
@@ -51,7 +51,7 @@
 .hr-whats-new-banner-label {
   padding: 4px 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--accent);
   font-size: 10px;
@@ -84,7 +84,7 @@
   flex: 0 0 94px;
   place-items: center;
   border: 1px solid var(--border);
-  border-radius: 28px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
   font-size: 46px;
@@ -144,7 +144,7 @@
     width: 62px;
     height: 62px;
     flex-basis: 62px;
-    border-radius: 18px;
+    border-radius: var(--radius-md);
     font-size: 32px;
   }
   .hr-whats-new-items {
