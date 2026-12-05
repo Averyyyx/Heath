@@ -163,12 +163,33 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
   if (!Number.isFinite(serverId)) {
     return res.status(400).json({ message: 'Invalid server id.' });
   }
-  const { name, type = 'text', topic = '' } = req.body || {};
+  const payload = req.body || {};
+  const { name, type = 'text', topic = '' } = payload;
   if (typeof name !== 'string' || !['text', 'voice', 'category'].includes(type)) {
     return res.status(400).json({ message: 'Provide a valid channel name and type.' });
   }
   if (typeof topic !== 'string' || topic.length > 240) {
     return res.status(400).json({ message: 'Channel topic must be text of at most 240 characters.' });
+  }
+  if (payload.slow_mode_seconds !== undefined &&
+      (!Number.isSafeInteger(payload.slow_mode_seconds) || payload.slow_mode_seconds < 0 || payload.slow_mode_seconds > 21600)) {
+    return res.status(400).json({ message: 'Slow mode must be an integer between 0 and 21600 seconds.' });
+  }
+  if (payload.is_nsfw !== undefined && typeof payload.is_nsfw !== 'boolean') {
+    return res.status(400).json({ message: 'NSFW must be a boolean value.' });
+  }
+  if (payload.bitrate !== undefined &&
+      (!Number.isSafeInteger(payload.bitrate) || payload.bitrate < 8000 || payload.bitrate > 384000)) {
+    return res.status(400).json({ message: 'Voice bitrate must be between 8000 and 384000.' });
+  }
+  if (payload.user_limit !== undefined &&
+      (!Number.isSafeInteger(payload.user_limit) || payload.user_limit < 0 || payload.user_limit > 99)) {
+    return res.status(400).json({ message: 'Voice user limit must be between 0 and 99.' });
+  }
+  const allowedSoundscapes = ['', 'Aurora Pulse', 'Neon Drift', 'Forest Bloom', 'Retro Wave'];
+  if (payload.soundscape !== undefined &&
+      (typeof payload.soundscape !== 'string' || !allowedSoundscapes.includes(payload.soundscape))) {
+    return res.status(400).json({ message: 'Unknown soundscape.' });
   }
   const normalizedType = type;
   const trimmedName = name.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
@@ -194,12 +215,14 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
       }
     }
     const existingCount = listChannelsForServer.all(serverId).length;
-    const created = db.prepare(
-      'INSERT INTO channels (server_id, type, name, topic, position, category_id) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run(serverId, normalizedType, trimmedName, topic.trim(), existingCount, categoryId);
-    const requestedLimit = Number(req.body?.userLimit);
-    const userLimit = Number.isInteger(requestedLimit) ? Math.min(8, Math.max(2, requestedLimit)) : 8;
-    if (normalizedType === 'voice') db.prepare('UPDATE channels SET user_limit = ? WHERE id = ?').run(userLimit, created.lastInsertRowid);
+    const slowMode = normalizedType === 'text' ? payload.slow_mode_seconds ?? 0 : 0;
+    const isNsfw = normalizedType === 'text' && payload.is_nsfw ? 1 : 0;
+    const bitrate = normalizedType === 'voice' ? payload.bitrate ?? 64000 : 64000;
+    const userLimit = normalizedType === 'voice' ? payload.user_limit ?? 8 : 8;
+    const soundscape = normalizedType === 'voice' ? payload.soundscape ?? '' : '';
+    db.prepare(
+      'INSERT INTO channels (server_id, type, name, topic, position, category_id, slow_mode_seconds, is_nsfw, bitrate, user_limit, soundscape) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(serverId, normalizedType, trimmedName, topic.trim(), existingCount, categoryId, slowMode, isNsfw, bitrate, userLimit, soundscape);
     broadcastServerUpdate(serverId);
     const server = selectServerById.get(serverId);
     return res.status(201).json({ server: serializeServerEntity(server, req.user.id) });
