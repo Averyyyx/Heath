@@ -1,4 +1,6 @@
-- Developer moderation now supports protected global account bans, unbans, session/socket rejection, and an audit log.\n# Changelog
+# Changelog
+
+\n# Changelog
 
 ## 0.1.0 — в разработке
 - В панели разработчика добавлены глобальная блокировка и разблокировка аккаунтов, отключение активных голосовых сессий и журнал действий модерации.
