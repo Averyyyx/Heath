@@ -91,8 +91,8 @@ test('conversation access checks membership and exposes stable room names', () =
   assert.equal(service.getChannelRoom(8), 'channel:8');
 });
 
-test('server serialization hides channels without VIEW_CHANNEL and keeps visible categories', () => {
-  const server = { id: 7, owner_id: 3 };
+test('server serialization hides channels and exposes role hierarchy capabilities', () => {
+  const server = { id: 7, owner_id: 99 };
   const channels = new Map([
     [10, { id: 10, server_id: 7, type: 'category', name: 'team', position: 0 }],
     [11, { id: 11, server_id: 7, type: 'text', name: 'public-room', category_id: 10, position: 1 }],
@@ -104,6 +104,12 @@ test('server serialization hides channels without VIEW_CHANNEL and keeps visible
     members: new Map([['7:3', { server_id: 7, user_id: 3 }]]),
     conversations: new Map(), participants: new Map(), channels,
     permissions: 1 << 4,
+    serverRoles: [
+      { id: 1, name: 'Everyone', color: '#888888', position: 0, permissions: 0, is_default: true },
+      { id: 2, name: 'Member', color: '#888888', position: 1, permissions: 0, is_default: false },
+      { id: 3, name: 'Helper', color: '#888888', position: -1, permissions: 0, is_default: false },
+      { id: 4, name: 'Admin', color: '#888888', position: 2, permissions: 0, is_default: false }
+    ],
     memberRoles: new Map([['7:3', [{ id: 2, position: 1 }]]]),
     overrides: new Map([
       [12, [{ target_type: 'role', target_id: 2, allow: 0, deny: 1 << 4 }]],
@@ -114,6 +120,9 @@ test('server serialization hides channels without VIEW_CHANNEL and keeps visible
   const serialized = service.serializeServerEntity(server, 3);
   assert.deepEqual(serialized.channels.map((channel) => channel.id), [10, 11]);
   assert.equal(serialized.channels.find((channel) => channel.id === 11).canView, true);
+  assert.equal(serialized.roles.find((role) => role.id === 3).can_manage, true);
+  assert.equal(serialized.roles.find((role) => role.id === 2).can_manage, false);
+  assert.equal(serialized.roles.find((role) => role.id === 4).can_manage, false);
 });
 
 test('channel managers retain hidden channels for administration', () => {
