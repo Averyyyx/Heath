@@ -244,7 +244,7 @@ app.post('/api/servers/:serverId/channels/:channelId/permissions', ensureAuthent
     PERMISSIONS.CONNECT_VOICE | PERMISSIONS.SPEAK_VOICE | PERMISSIONS.STREAM | PERMISSIONS.PRIORITY_SPEAKER;
   if (!Number.isSafeInteger(allow) || allow < 0 || (allow & ~permissionMask) !== 0 ||
       !Number.isSafeInteger(deny) || deny < 0 || (deny & ~permissionMask) !== 0 ||
-      (allow & deny) !== 0) {
+      (allow & deny) !== 0 || (allow === 0 && deny === 0)) {
     return res.status(400).json({ message: 'Permission overrides contain invalid or conflicting flags.' });
   }
   const channel = selectChannelById.get(channelId);
