@@ -607,6 +607,8 @@ export function MessengerWorkspace({
     [conversations, activeConversationId]
   );
 
+  useEffect(() => { setGroupSettingsOpen(false); }, [activeConversationId]);
+
   const activeMessages = activeConversationId ? messageStore[activeConversationId] || [] : [];
 
   useEffect(() => {
