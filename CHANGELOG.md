@@ -1,3 +1,4 @@
+- Developer moderation now supports protected global account bans, unbans, session/socket rejection, and an audit log.
 - Developer moderation now supports protected global account bans, unbans, session/socket rejection, and an audit log.\n# Changelog
 
 ## 0.1.0 — в разработке
