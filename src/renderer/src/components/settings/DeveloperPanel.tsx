@@ -7,6 +7,7 @@ import './DeveloperPanel.css';
 export function DeveloperPanel() {
   const panel = useDeveloperPanel();
   const [searchDraft, setSearchDraft] = useState(panel.search);
+  const [banReasons, setBanReasons] = useState<Record<number, string>>({});
   useEffect(() => setSearchDraft(panel.search), [panel.search]);
   const overview = panel.overview;
 
@@ -34,17 +35,35 @@ export function DeveloperPanel() {
             <div><strong>{account.display_name || account.username}</strong><small>@{account.username} · ID {account.id}</small></div>
             <div><span>{account.email}</span><small>{account.created_at ? new Date(account.created_at).toLocaleDateString() : 'Дата неизвестна'}</small></div>
             {account.badges.includes('dev') && <span className="hr-developer-badge">DEV</span>}
+            {account.is_banned
+              ? <Button variant="secondary" size="sm" disabled={panel.actionUserId === account.id} onClick={() => void panel.unbanUser(account.id)}>Снять бан</Button>
+              : <div className="hr-developer-moderation">
+                  <Input value={banReasons[account.id] || ''} maxLength={500} placeholder="Причина блокировки"
+                    onChange={(event) => setBanReasons((current) => ({ ...current, [account.id]: event.target.value }))} />
+                  <Button variant="secondary" size="sm" disabled={panel.actionUserId === account.id || !(banReasons[account.id] || '').trim()}
+                    onClick={() => void panel.banUser(account.id, banReasons[account.id] || '')}>Заблокировать</Button>
+                </div>}
           </article>
         ))}
         {!panel.users.length && panel.status.type !== 'loading' && <p className="muted">Пользователи не найдены.</p>}
       </div>
+      <section className="hr-developer-audit">
+        <div className="hr-developer-user-heading"><strong>Последние действия</strong><span>Журнал модерации</span></div>
+        {panel.audit.map((entry) => <article key={entry.id}>
+          <strong>{entry.action === 'user.ban' ? 'Блокировка' : 'Разблокировка'}</strong>
+          <span>{entry.actor_username} → {entry.target_username || `ID ${entry.target_user_id ?? '—'}`}</span>
+          {entry.reason && <small>{entry.reason}</small>}
+          <time>{new Date(entry.created_at).toLocaleString()}</time>
+        </article>)}
+        {!panel.audit.length && <p className="muted small">Пока нет действий модерации.</p>}
+      </section>
       <div className="hr-developer-pagination">
         <Button variant="secondary" size="sm" disabled={panel.offset === 0 || panel.status.type === 'loading'} onClick={() => panel.setOffset(Math.max(0, panel.offset - panel.pageSize))}>Назад</Button>
         <span>Страница {Math.floor(panel.offset / panel.pageSize) + 1} из {Math.max(1, Math.ceil(panel.total / panel.pageSize))}</span>
         <Button variant="secondary" size="sm" disabled={panel.offset + panel.pageSize >= panel.total || panel.status.type === 'loading'} onClick={() => panel.setOffset(panel.offset + panel.pageSize)}>Дальше</Button>
       </div>
       {panel.status.message && <p className={`status ${panel.status.type}`}>{panel.status.message}</p>}
-      <p className="muted small">Панель пока работает в режиме просмотра. Действия над аккаунтами появятся после отдельной модели модерации и журнала аудита.</p>
+
     </div>
   );
 }
