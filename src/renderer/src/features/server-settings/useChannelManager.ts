@@ -35,6 +35,7 @@ export function useChannelManager(server: Server, onRefresh: () => Promise<void>
     const next: Record<number, Channel> = {};
     server.channels.forEach((channel) => (next[channel.id] = { ...channel }));
     setChannelDrafts(next);
+    setDeleteConfirmId(null);
   }, [server]);
 
   function updateChannelDraft(channelId: number, patch: Partial<Channel>) {
