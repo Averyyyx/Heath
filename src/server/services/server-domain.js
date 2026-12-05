@@ -216,7 +216,7 @@ function serializeServerEntity(server, currentUserId) {
     owner_id: server.owner_id,
     role: membership?.role || 'member',
     current_permissions: currentPermissions,
-    roles,
+    roles: serializedRoles,
     channels,
     created_at: server.created_at
   };
