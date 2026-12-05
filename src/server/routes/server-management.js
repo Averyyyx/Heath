@@ -289,13 +289,42 @@ app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req,
   try {
     ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
     const payload = req.body || {};
-    const slowMode = Math.max(0, Math.min(21600, Number(payload.slow_mode_seconds) || 0));
-    const isNsfw = payload.is_nsfw ? 1 : 0;
-    const bitrate = channel.type === 'voice' ? Math.max(8000, Math.min(384000, Number(payload.bitrate) || channel.bitrate || 64000)) : channel.bitrate;
-    const userLimit =
-      channel.type === 'voice' ? Math.max(0, Math.min(99, Number(payload.user_limit) || channel.user_limit || 0)) : channel.user_limit;
-    const soundscape = (payload.soundscape || channel.soundscape || '').slice(0, 120);
-    const topic = payload.topic !== undefined ? String(payload.topic).slice(0, 256) : channel.topic;
+    if (payload.name !== undefined && typeof payload.name !== 'string') {
+      return res.status(400).json({ message: 'Channel name must be text.' });
+    }
+    if (payload.topic !== undefined && (typeof payload.topic !== 'string' || payload.topic.length > 240)) {
+      return res.status(400).json({ message: 'Channel topic must be text of at most 240 characters.' });
+    }
+    if (payload.slow_mode_seconds !== undefined &&
+        (!Number.isSafeInteger(payload.slow_mode_seconds) || payload.slow_mode_seconds < 0 || payload.slow_mode_seconds > 21600)) {
+      return res.status(400).json({ message: 'Slow mode must be an integer between 0 and 21600 seconds.' });
+    }
+    if (payload.is_nsfw !== undefined && typeof payload.is_nsfw !== 'boolean') {
+      return res.status(400).json({ message: 'NSFW must be a boolean value.' });
+    }
+    if (channel.type === 'voice' && payload.bitrate !== undefined &&
+        (!Number.isSafeInteger(payload.bitrate) || payload.bitrate < 8000 || payload.bitrate > 384000)) {
+      return res.status(400).json({ message: 'Voice bitrate must be between 8000 and 384000.' });
+    }
+    if (channel.type === 'voice' && payload.user_limit !== undefined &&
+        (!Number.isSafeInteger(payload.user_limit) || payload.user_limit < 0 || payload.user_limit > 99)) {
+      return res.status(400).json({ message: 'Voice user limit must be between 0 and 99.' });
+    }
+    const allowedSoundscapes = ['', 'Aurora Pulse', 'Neon Drift', 'Forest Bloom', 'Retro Wave'];
+    if (payload.soundscape !== undefined &&
+        (typeof payload.soundscape !== 'string' || !allowedSoundscapes.includes(payload.soundscape))) {
+      return res.status(400).json({ message: 'Unknown soundscape.' });
+    }
+    const slowMode = payload.slow_mode_seconds === undefined ? channel.slow_mode_seconds || 0 : payload.slow_mode_seconds;
+    const isNsfw = payload.is_nsfw === undefined ? (channel.is_nsfw ? 1 : 0) : (payload.is_nsfw ? 1 : 0);
+    const bitrate = channel.type === 'voice'
+      ? (payload.bitrate === undefined ? channel.bitrate || 64000 : payload.bitrate)
+      : channel.bitrate;
+    const userLimit = channel.type === 'voice'
+      ? (payload.user_limit === undefined ? channel.user_limit || 0 : payload.user_limit)
+      : channel.user_limit;
+    const soundscape = payload.soundscape === undefined ? channel.soundscape || '' : payload.soundscape;
+    const topic = payload.topic === undefined ? channel.topic : payload.topic.trim();
     const rawCategoryId = payload.category_id;
     const categoryId = rawCategoryId === undefined
       ? (channel.category_id ?? null)
