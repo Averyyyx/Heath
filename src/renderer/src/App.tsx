@@ -36,7 +36,7 @@ import { WHATS_NEW } from './content/whats-new';
 import { apiFetch } from './lib/api';
 import { hasServerPermission, SERVER_PERMISSION } from './lib/server-permissions';
 import { ServerChannelTree } from './features/server-channels/ServerChannelTree';
-import { countUserMentions, pinStorageKey, sidebarStorageKey, statusChoices, tabStorageKey, unreadStorageKey } from './lib/workspace-state';
+import { applyServerUpsert, countUserMentions, pinStorageKey, sidebarStorageKey, statusChoices, tabStorageKey, unreadStorageKey } from './lib/workspace-state';
 import { applyTheme, isThemeChoice, type ThemeChoice } from './lib/theme';
 import { loadingPhrases } from './lib/phrases';
 import { playHearthSound } from './lib/sounds';
@@ -555,20 +555,8 @@ const statusChoices: StatusChoice[] = [
         ? { ...tab, unread: (tab.unread || 0) + 1 }
         : tab));
     };
-    const onServerUpsert = ({ server }: { server: Server }) => {
-      const availableChannelIds = new Set(server.channels.map((channel) => channel.id));
-      setServers((current) => current.some((item) => item.id === server.id)
-        ? current.map((item) => item.id === server.id ? server : item)
-        : [server, ...current]);
-      setTabs((current) => current.filter((tab) => tab.serverId !== server.id || tab.channelId == null || availableChannelIds.has(tab.channelId)));
-      setPinnedItems((current) => current.filter((item) => item.serverId !== server.id || item.channelId == null || availableChannelIds.has(item.channelId)));
-      setActiveTabId((current) => {
-        const activeTab = tabs.find((tab) => tab.id === current);
-        return activeTab?.serverId === server.id && activeTab.channelId != null && !availableChannelIds.has(activeTab.channelId)
-          ? 'home'
-          : current;
-      });
-    };
+    const onServerUpsert = ({ server }: { server: Server }) =>
+      applyServerUpsert(server, tabs, setServers, setTabs, setPinnedItems, setActiveTabId);
     const onChannelDeleted = ({ serverId, channelId }: { serverId: number; channelId: number }) => {
       setServers((current) => current.map((server) => server.id === serverId
         ? { ...server, channels: server.channels.filter((channel) => channel.id !== channelId) }
