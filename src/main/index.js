@@ -185,8 +185,9 @@ const startupService = createStartupService({
   app, fs, path, process, logger: console, migrateLegacyUserData, setupLogging,
   ensureDesktopShortcut, setupIPCHandlers, createSplashWindow, checkForUpdates,
   serverService, createTray, createWindow, getSplashWindow: () => splashWindow,
-  getMainWindow: () => mainWindow, createStartupErrorWindow, BrowserWindow,
-  serverUrl: SERVER_URL, gotSingleInstanceLock, state: startupState, setInterval, setTimeout
+  getMainWindow: () => mainWindow, createStartupErrorWindow, BrowserWindow, dispatchDeepLink,
+  serverUrl: SERVER_URL, serverPort: SERVER_PORT, gotSingleInstanceLock,
+  state: startupState, setInterval, setTimeout
 });
 
 app.whenReady().then(() => startupService.start());
