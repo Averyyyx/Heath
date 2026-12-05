@@ -24,7 +24,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
       <ChannelCreationForm draft={manager.newChannel} categories={categories} status={manager.channelStatus}
         onChange={manager.updateNewChannel} onCreate={() => void manager.createChannel()} />
       <div className="channel-grid">
-        {manager.orderedChannels.map((channel, index, ordered) => {
+        {manager.orderedChannels.map((channel, _index, ordered) => {
           const siblings = ordered.filter((candidate) => channel.type === 'category'
             ? candidate.type === 'category'
             : candidate.type !== 'category' && (candidate.category_id ?? null) === (channel.category_id ?? null));
