@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { apiFetch } from '../../lib/api';
-import { Select } from '../../components/ui';
+import { Input, Select } from '../../components/ui';
 import type { Channel, Server } from '../../types';
 
 type Props = {
@@ -80,7 +80,7 @@ export function ChannelOverrideEditor({ server, channel, onRefresh }: Props) {
               <strong>{role?.name || `Role ${override.target_id}`}</strong>
               <small>Allow: {allowLabels.length ? allowLabels.join(', ') : '—'} · Deny: {denyLabels.length ? denyLabels.join(', ') : '—'}</small>
             </div>
-            <button className="ghost-icon" type="button" onClick={() => void removeOverride(override.target_id)}>✕</button>
+            <button className="ghost-icon" type="button" disabled={status.type === 'loading'} onClick={() => void removeOverride(override.target_id)}>✕</button>
           </div>
         );
       })}
@@ -93,11 +93,11 @@ export function ChannelOverrideEditor({ server, channel, onRefresh }: Props) {
           {FLAGS.map((flag) => (
             <div key={`${channel.id}-allow-${flag.value}`}>
               <label>
-                <input type="checkbox" checked={Boolean(draft.allow & flag.value)} onChange={() => setDraft((current) => ({ allow: current.allow ^ flag.value, deny: current.deny & ~flag.value, roleId: current.roleId }))} />
+                <Input type="checkbox" checked={Boolean(draft.allow & flag.value)} onChange={() => setDraft((current) => ({ allow: current.allow ^ flag.value, deny: current.deny & ~flag.value, roleId: current.roleId }))} />
                 Allow {flag.label}
               </label>
               <label>
-                <input type="checkbox" checked={Boolean(draft.deny & flag.value)} onChange={() => setDraft((current) => ({ deny: current.deny ^ flag.value, allow: current.allow & ~flag.value, roleId: current.roleId }))} />
+                <Input type="checkbox" checked={Boolean(draft.deny & flag.value)} onChange={() => setDraft((current) => ({ deny: current.deny ^ flag.value, allow: current.allow & ~flag.value, roleId: current.roleId }))} />
                 Deny {flag.label}
               </label>
             </div>
