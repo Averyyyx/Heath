@@ -22,7 +22,7 @@ function createDeveloperCredentialsService(dependencies) {
     })();
     try {
       const credentialsFile = path.join(dataDir, 'dev-account.txt');
-      fs.writeFileSync(credentialsFile, `email: ${account.email}\\npassword: ${password}\\n`, { mode: 0o600 });
+      fs.writeFileSync(credentialsFile, `email: ${account.email}\npassword: ${password}\n`, { mode: 0o600 });
       fs.chmodSync?.(credentialsFile, 0o600);
     } catch {
       // The new password is still returned once to the authenticated developer.
