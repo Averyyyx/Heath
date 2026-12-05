@@ -22,8 +22,9 @@ function createUpdateDownloader({
     } catch {
       throw new Error(`Некорректная ссылка на ${label}.`);
     }
-    if (parsed.protocol !== 'https:') {
-      throw new Error(`Ссылка на ${label} должна использовать HTTPS.`);
+    const releasePrefix = `/${brand.repo.owner}/${brand.repo.name}/releases/download/`;
+    if (parsed.protocol !== 'https:' || parsed.hostname !== 'github.com' || !parsed.pathname.startsWith(releasePrefix)) {
+      throw new Error(`Ссылка на ${label} должна вести на HTTPS-ресурс GitHub Releases этого проекта.`);
     }
     return parsed.href;
   }
