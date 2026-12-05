@@ -1,39 +1,59 @@
 'use strict';
 
 function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateStatus }) {
+  function launchInstaller(installerPath, args, options) {
+    return new Promise((resolve) => {
+      let child;
+      let settled = false;
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        resolve(result);
+      };
+
+      try {
+        child = spawn(installerPath, args, options);
+      } catch (error) {
+        finish({ started: false, error });
+        return;
+      }
+
+      child.once('spawn', () => finish({ started: true }));
+      child.once('error', (error) => finish({ started: false, error }));
+    });
+  }
+
   async function installUpdate(installerPath, version, { silent = false } = {}) {
     if (silent) {
       sendUpdateStatus('installing', `Устанавливаем Hearth ${version}…`, version);
-      const child = spawn(installerPath, ['/S', '--updated'], {
+      const options = {
         detached: true,
         stdio: 'ignore',
         windowsHide: true
+      };
+      const silentLaunch = await launchInstaller(installerPath, ['/S', '--updated'], options);
+      if (silentLaunch.started) {
+        app.isQuitting = true;
+        app.quit();
+        return { status: 'installing', version, message: 'Установка обновления запущена.' };
+      }
+
+      console.warn('Silent update install failed:', silentLaunch.error?.message || 'spawn failed');
+      sendUpdateStatus('install-fallback', 'Тихая установка не удалась. Откроется обычный установщик.', version);
+      const fallbackLaunch = await launchInstaller(installerPath, [], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: false
       });
-      return new Promise((resolve) => {
-        child.once('spawn', () => {
-          app.isQuitting = true;
-          app.quit();
-          resolve({ status: 'installing', version, message: 'Установка обновления запущена.' });
-        });
-        child.once('error', (error) => {
-          console.warn('Silent update install failed:', error.message);
-          sendUpdateStatus('install-fallback', 'Тихая установка не удалась. Откроется обычный установщик.', version);
-          const fallback = spawn(installerPath, [], {
-            detached: true,
-            stdio: 'ignore',
-            windowsHide: false
-          });
-          fallback.once('spawn', () => {
-            app.isQuitting = true;
-            app.quit();
-            resolve({ status: 'installing', version, message: 'Открылся обычный установщик.' });
-          });
-          fallback.once('error', () => resolve({
-            status: 'error',
-            message: 'Не удалось запустить установщик. Попробуйте установить его вручную.'
-          }));
-        });
-      });
+      if (fallbackLaunch.started) {
+        app.isQuitting = true;
+        app.quit();
+        return { status: 'installing', version, message: 'Открылся обычный установщик.' };
+      }
+
+      const message = 'Не удалось запустить установщик. Попробуйте установить его вручную.';
+      sendUpdateStatus('error', message, version);
+      return { status: 'error', version, message };
     }
 
     const mainWindow = getMainWindow();
