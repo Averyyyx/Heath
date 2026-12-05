@@ -15,29 +15,50 @@ function createUpdateDownloader({
 }) {
   let activeUpdateController = null;
 
+  function requireHttpsUrl(value, label) {
+    let parsed;
+    try {
+      parsed = new URL(value);
+    } catch {
+      throw new Error(`Некорректная ссылка на ${label}.`);
+    }
+    if (parsed.protocol !== 'https:') {
+      throw new Error(`Ссылка на ${label} должна использовать HTTPS.`);
+    }
+    return parsed.href;
+  }
+
   async function readExpectedSha256(release, asset) {
     if (typeof asset.digest === 'string' && /^sha256:[a-f0-9]{64}$/i.test(asset.digest)) {
       return asset.digest.slice(7).toLowerCase();
     }
     const checksum = (release.assets || []).find((item) => item.name === `${asset.name}.sha256`);
     if (!checksum?.browser_download_url) return null;
-    const response = await fetch(checksum.browser_download_url, {
+    const response = await fetch(requireHttpsUrl(checksum.browser_download_url, 'контрольной суммы'), {
       headers: { 'User-Agent': brand.userAgent },
       signal: AbortSignal.timeout(8000)
     });
     if (!response.ok) return null;
-    const match = (await response.text()).trim().match(/\b([a-f0-9]{64})\b/i);
+    const body = await response.text();
+    if (body.length > 4096) return null;
+    const match = body.trim().match(/^([a-f0-9]{64})(?:\s+\*?[^\r\n]+)?$/i);
     return match ? match[1].toLowerCase() : null;
   }
 
   async function downloadAndVerifyUpdate(asset, expectedHash, version) {
+    if (!Number.isSafeInteger(asset.size) || asset.size <= 1024) {
+      throw new Error('В релизе указан некорректный размер установщика.');
+    }
+    const downloadUrl = requireHttpsUrl(asset.browser_download_url, 'установщика');
     const updatesDirectory = path.join(app.getPath('userData'), 'updates');
     fs.mkdirSync(updatesDirectory, { recursive: true });
-    const safeVersion = version.replace(/[^a-zA-Z0-9.-]/g, '_');
+    const safeVersion = String(version).replace(/[^a-zA-Z0-9.-]/g, '_');
+    if (!safeVersion) throw new Error('Некорректная версия обновления.');
     const installerPath = path.join(updatesDirectory, `Hearth-${safeVersion}-Setup.exe`);
+
     try {
       const stat = await fs.promises.stat(installerPath);
-      if (stat.isFile() && stat.size === asset.size && stat.size > 1024) {
+      if (stat.isFile() && stat.size === asset.size) {
         const hash = crypto.createHash('sha256');
         for await (const chunk of fs.createReadStream(installerPath)) hash.update(chunk);
         if (hash.digest('hex') === expectedHash) {
@@ -46,47 +67,56 @@ function createUpdateDownloader({
         }
       }
     } catch {}
-    try { await fs.promises.unlink(installerPath); } catch {}
+    await fs.promises.unlink(installerPath).catch(() => {});
+
     if (isSkipUpdateRequested()) {
       sendUpdateStatus('skipped', 'Запуск продолжается без обновления.', version);
       return null;
     }
 
     activeUpdateController = new AbortController();
-    const response = await fetch(asset.browser_download_url, {
-      headers: { 'User-Agent': brand.userAgent },
-      signal: AbortSignal.any([activeUpdateController.signal, AbortSignal.timeout(20 * 60 * 1000)])
-    });
-    if (!response.ok || !response.body) {
-      throw new Error(`Не удалось скачать обновление (HTTP ${response.status}).`);
-    }
-
-    const total = Number(response.headers.get('content-length')) || Number(asset.size) || 0;
-    let received = 0;
-    let lastPercent = -1;
-    const hash = crypto.createHash('sha256');
-    const meter = new Transform({
-      transform(chunk, _encoding, callback) {
-        received += chunk.length;
-        hash.update(chunk);
-        const percent = total ? Math.floor(received / total * 100) : 0;
-        if (percent !== lastPercent) {
-          lastPercent = percent;
-          sendUpdateStatus('downloading', `Скачиваем обновление… ${percent}%`, version, percent);
-        }
-        callback(null, chunk);
-      }
-    });
-
     try {
+      const response = await fetch(downloadUrl, {
+        headers: { 'User-Agent': brand.userAgent },
+        signal: AbortSignal.any([activeUpdateController.signal, AbortSignal.timeout(20 * 60 * 1000)])
+      });
+      if (!response.ok || !response.body) {
+        throw new Error(`Не удалось скачать обновление (HTTP ${response.status}).`);
+      }
+
+      const responseLength = Number(response.headers?.get?.('content-length'));
+      if (Number.isSafeInteger(responseLength) && responseLength > 0 && responseLength !== asset.size) {
+        throw new Error('Размер ответа сервера не совпадает с размером установщика в релизе.');
+      }
+
+      let received = 0;
+      let lastPercent = -1;
+      const hash = crypto.createHash('sha256');
+      const meter = new Transform({
+        transform(chunk, _encoding, callback) {
+          received += chunk.length;
+          if (received > asset.size) {
+            callback(new Error('Сервер передал больше данных, чем заявлено для установщика.'));
+            return;
+          }
+          hash.update(chunk);
+          const percent = Math.floor(received / asset.size * 100);
+          if (percent !== lastPercent) {
+            lastPercent = percent;
+            sendUpdateStatus('downloading', `Скачиваем обновление… ${percent}%`, version, percent);
+          }
+          callback(null, chunk);
+        }
+      });
+
       await pipeline(
         Readable.fromWeb(response.body),
         meter,
-        fs.createWriteStream(installerPath, { flags: 'w' })
+        fs.createWriteStream(installerPath, { flags: 'wx' })
       );
       const actualHash = hash.digest('hex');
       const stat = await fs.promises.stat(installerPath);
-      if (stat.size < 1024 || (asset.size && stat.size !== asset.size)) {
+      if (stat.size !== asset.size) {
         throw new Error('Размер скачанного установщика не совпадает с опубликованным.');
       }
       if (actualHash !== expectedHash) {
