@@ -37,7 +37,7 @@ import { apiFetch } from './lib/api';
 import { hasServerPermission, SERVER_PERMISSION } from './lib/server-permissions';
 import { ServerChannelTree } from './features/server-channels/ServerChannelTree';
 import { applyServerUpsert, countUserMentions, pinStorageKey, sidebarStorageKey, statusChoices, tabStorageKey, unreadStorageKey } from './lib/workspace-state';
-import { applyTheme, isThemeChoice, type ThemeChoice } from './lib/theme';
+import { applyPalette, applyTheme, isThemeChoice, type ThemeChoice } from './lib/theme';
 import { loadingPhrases } from './lib/phrases';
 import { playHearthSound } from './lib/sounds';
 import { getSocket } from './lib/socket';
@@ -316,6 +316,7 @@ const statusChoices: StatusChoice[] = [
           const settingsPayload = await settingsResponse.json();
           const savedTheme = settingsPayload.settings?.theme;
           if (isThemeChoice(savedTheme)) setTheme(savedTheme);
+          applyPalette(settingsPayload.settings?.accent);
           await loadWorkspaceData(currentUser);
         } else {
           setUser(null);
@@ -686,6 +687,7 @@ const statusChoices: StatusChoice[] = [
       if (settingsResponse.ok) {
         const payload = await settingsResponse.json();
         if (isThemeChoice(payload.settings?.theme)) setTheme(payload.settings.theme);
+        applyPalette(payload.settings?.accent);
       }
       await loadWorkspaceData(nextUser);
       showWelcome('back', nextUser.display_name || nextUser.username);
