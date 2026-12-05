@@ -706,6 +706,7 @@
 .channel-card header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -997,6 +998,10 @@
 }
 
 .channel-card header > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   min-width: 0;
   flex: 1;
 }
@@ -1024,17 +1029,3 @@
   cursor: not-allowed;
 }
 
-.channel-card header {
-  flex-wrap: wrap;
-}
-
-.channel-card header > div {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.channel-card header > div > strong {
-  margin-right: auto;
-}
