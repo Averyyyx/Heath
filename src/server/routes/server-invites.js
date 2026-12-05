@@ -76,7 +76,7 @@ function register(context) {
       SELECT i.*, s.owner_id FROM server_invites i
       JOIN servers s ON s.id = i.server_id
       WHERE i.token_hash = ? AND i.revoked_at IS NULL
-        AND i.expires_at > CURRENT_TIMESTAMP
+        AND julianday(i.expires_at) > julianday('now')
         AND (i.max_uses = 0 OR i.uses < i.max_uses)
     `).get(hashToken(token));
     if (!invite) return res.status(404).json({ message: 'Приглашение недействительно, истекло или исчерпало лимит.' });
@@ -90,7 +90,7 @@ function register(context) {
       const joined = db.transaction(() => {
         const current = db.prepare(`
           SELECT id FROM server_invites WHERE id = ? AND revoked_at IS NULL
-            AND expires_at > CURRENT_TIMESTAMP AND (max_uses = 0 OR uses < max_uses)
+            AND julianday(expires_at) > julianday('now') AND (max_uses = 0 OR uses < max_uses)
         `).get(invite.id);
         if (!current) return false;
         db.prepare('INSERT INTO server_members (server_id, user_id, role, nickname) VALUES (?, ?, ?, ?)')
