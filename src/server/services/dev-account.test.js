@@ -58,3 +58,32 @@ test('developer seeder refuses public HTTPS deployments', () => {
 
   assert.equal(seeder.seedDevAccount(), false);
 });
+
+
+test('developer seeder respects a persisted disabled free Plus preference', () => {
+  const calls = [];
+  let user = { id: 5, username: 'hearth', avatar_preset: 0 };
+  const seeder = createDevAccountSeeder({
+    process: { env: { HEARTH_DEV_ACCOUNT: 'true', HEARTH_DEV_PASSWORD: 'local-password', HOST: '127.0.0.1' } },
+    path: { join: (...parts) => parts.join('/') },
+    fs: { writeFileSync: () => assert.fail('Configured password must not write a credentials file.') },
+    dataDir: '/local-data',
+    REQUIRE_HTTPS: false,
+    isDesktop: true,
+    selectUserByEmail: { get: () => user },
+    insertUser: { run: () => assert.fail('Existing developer account must not be recreated.') },
+    bcrypt: { hashSync: (value) => `hash:${value}`, compareSync: () => true },
+    generateHandleFromEmail: () => 'hearth',
+    selectUserById: { get: () => user },
+    markProfile: { run: () => {} },
+    updatePasswordHash: { run: () => {} },
+    selectPremiumPlanBySlug: { get: () => ({ id: 2 }) },
+    db: { prepare: (sql) => ({
+      get: () => sql.includes('developer_premium_enabled') ? { developer_premium_enabled: 0 } : null,
+      run: (...args) => calls.push({ sql, args })
+    }) },
+    logger: { log: () => {}, warn: () => {} }
+  });
+  assert.equal(seeder.seedDevAccount(), true);
+  assert.equal(calls.some((call) => call.sql.includes('INSERT INTO premium_subscriptions')), false);
+});
