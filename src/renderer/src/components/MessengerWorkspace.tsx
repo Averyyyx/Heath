@@ -48,6 +48,7 @@ import { apiFetch } from '../lib/api';
 import { Avatar } from './Avatar';
 import { Button, Input, Textarea, Slider, Switch, Select } from './ui';
 import { getSocket } from '../lib/socket';
+import { useActiveChannelAccess } from '../features/server-channels/useActiveChannelAccess';
 import { CreateServerModal } from './messenger/CreateServerModal';
 import { CallOverlay } from './messenger/CallOverlay';
 import { GroupConversationActions } from './messenger/GroupConversationActions';
@@ -683,15 +684,7 @@ export function MessengerWorkspace({
   );
   const activeChannelMessages = activeChannelId ? channelMessages[activeChannelId] || [] : [];
 
-  useEffect(() => {
-    if (!activeChannelId || !activeServerId || activeChannel) return;
-    setActiveChannelId(null);
-    setChannelMessages((current) => {
-      const next = { ...current };
-      delete next[activeChannelId];
-      return next;
-    });
-  }, [activeChannel, activeChannelId, activeServerId]);
+  useActiveChannelAccess(activeServerId, activeChannelId, activeChannel, setActiveChannelId, setChannelMessages);
 
   useEffect(() => {
     const latestMessage = activeChannelMessages[activeChannelMessages.length - 1];
