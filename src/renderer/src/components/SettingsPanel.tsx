@@ -12,6 +12,7 @@ import {
   Save,
   LogOut,
   Keyboard,
+  ShieldCheck,
   X
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
@@ -24,11 +25,12 @@ import { t } from '../lib/strings';
 import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
 import { RoleEditor } from '../features/server-settings/RoleEditor';
 import { MemberRoleManager } from '../features/server-settings/MemberRoleManager';
+import { DeveloperPanel } from './settings/DeveloperPanel';
 import { ChannelManager } from '../features/server-settings/ChannelManager';
 import { ServerPreferences } from '../features/server-settings/ServerPreferences';
 import type { Server, ServerRole } from '../types';
 
-type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'updates';
+type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'developer' | 'updates';
 
 type SettingsPanelProps = {
   user: User;
@@ -1157,6 +1159,8 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         return renderPremium();
       case 'servers':
         return renderServers();
+      case 'developer':
+        return user.badges?.includes('dev') ? <DeveloperPanel /> : <div className="settings-section"><h2>Раздел недоступен</h2></div>;
       case 'updates':
         return renderUpdates();
       default:
@@ -1204,6 +1208,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
             <Users size={16} />
             Пространства
           </button>
+          {user.badges?.includes('dev') && <button className={section === 'developer' ? 'active' : ''} onClick={() => setSection('developer')}>
+            <ShieldCheck size={16} />Панель разработчика
+          </button>}
           <button className={section === 'updates' ? 'active' : ''} onClick={() => setSection('updates')}>
             <RefreshCw size={16} />
             Обновления
