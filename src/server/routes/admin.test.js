@@ -15,16 +15,13 @@ function setup() {
   };
   register({
     app, ensureAuthenticated: auth, ensureDeveloper: developer,
-    db: { transaction: (callback) => () => callback() },
-    selectUserById: { get: (id) => id === 7 || id === 9 ? { id, is_developer: 1 } : id === 8 ? { id, is_developer: 0 } : null },
-    selectActiveUserBan: { get: (id) => id === 8 ? { user_id: id, reason: 'spam' } : null },
-    upsertUserBan: { run: () => {} },
-    deleteUserBan: { run: () => {} },
-    insertAdminAuditLog: { run: () => {} },
+    banUser: ({ actorId, targetId, reason }) => {
+      if (targetId === actorId) { const error = new Error('self'); error.statusCode = 400; throw error; }
+      if (targetId === 9) { const error = new Error('developer'); error.statusCode = 403; throw error; }
+      return { banned: true, user_id: targetId, reason };
+    },
+    unbanUser: ({ targetId }) => ({ banned: false, user_id: targetId }),
     listAdminAuditLog: { all: () => [] },
-    io: { in: () => ({ disconnectSockets: () => {} }) },
-    getUserRoom: (id) => `user:${id}`,
-    deleteVoiceSessionsForUser: { run: () => {} },
     selectAdminOverview: { get: () => ({ total_users: 12, total_servers: 4, total_conversations: 8, active_voice_sessions: 2, active_subscriptions: 1 }) },
     listAdminUsers: { all: (...args) => {
       assert.deepEqual(args, ['yun', '%yun%', '%yun%', '%yun%', 25, 0]);
