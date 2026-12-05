@@ -1010,3 +1010,31 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+.channel-order-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.channel-order-controls button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.channel-card header {
+  flex-wrap: wrap;
+}
+
+.channel-card header > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.channel-card header > div > strong {
+  margin-right: auto;
+}
