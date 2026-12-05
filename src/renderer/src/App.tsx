@@ -1323,6 +1323,8 @@ export default function App() {
                     openFriends={openFriendsTab} openPalette={openPalette} openDm={openDmTab}
                     openChannel={(server, channelId) => openChannelTab(server, channelId)} />}
                   {tab.kind === 'friends' && <FriendsPanel user={user}
+                    initialGroupFriendId={groupSeedFriendId}
+                    onInitialGroupHandled={() => setGroupSeedFriendId(null)}
                     onOpenConversation={(friend) => void handleOpenFriend(friend.username)}
                     onCreateGroup={(conversation) => {
                       setConversations((current) => [conversation, ...current.filter((item) => item.id !== conversation.id)]);
@@ -1389,6 +1391,17 @@ export default function App() {
             && hasServerPermission(servers.find((server) => server.id === contextMenu.target?.serverId)?.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS)
             && <MenuAction icon={<Settings size={14} />} label="Настройки канала" onClick={() => openChannelSettings(contextMenu.target!)} />}
           <MenuAction label="Открыть" onClick={() => { openSidebarTarget(contextMenu.target!); setContextMenu(null); }} />
+        </>}
+        {contextMenu.friend && <>
+          <MenuAction icon={<Users size={14} />} label="Создать группу с другом" onClick={() => {
+            setGroupSeedFriendId(contextMenu.friend!.user.id);
+            openFriendsTab();
+            setContextMenu(null);
+          }} />
+          <MenuAction icon={<MessageCircle size={14} />} label="Написать сообщение" onClick={() => {
+            void handleOpenFriend(contextMenu.friend!.user.username);
+            setContextMenu(null);
+          }} />
         </>}
         {contextMenu.server && <>
           {hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && <>
