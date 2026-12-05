@@ -7,6 +7,7 @@ const { register } = require('./premium');
 test('Hearth Plus checkout cannot be self-confirmed without a payment provider', async (t) => {
   const routes = new Map();
   const ensureAuthenticated = (_req, _res, next) => next();
+  const ensureDeveloper = (_req, _res, next) => next();
   const app = {
     get(path, ...handlers) { routes.set(`GET ${path}`, handlers); },
     post(path, ...handlers) { routes.set(`POST ${path}`, handlers); }
@@ -15,7 +16,7 @@ test('Hearth Plus checkout cannot be self-confirmed without a payment provider',
   register({
     app,
     ensureAuthenticated,
-    PREMIUM_BALANCE_TOKEN: '',
+    ensureDeveloper,
     PREMIUM_BRAND: 'Hearth',
     normalizeBadges: (value) => JSON.parse(value || '[]'),
     selectActiveSubscription: { get: () => null },
