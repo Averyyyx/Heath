@@ -21,7 +21,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
   const refreshServers = onRefresh;
   const [channelDrafts, setChannelDrafts] = useState<Record<number, Channel>>({});
   const [channelStatus, setChannelStatus] = useState<Status>({ type: 'idle' });
-  const [newChannel, setNewChannel] = useState({ name: '', type: 'text' as 'text' | 'voice' | 'category', topic: '', category_id: '' as number | '' });
+  const [newChannel, setNewChannel] = useState({ name: '', type: 'text' as 'text' | 'voice' | 'category', topic: '', category_id: '' as number | '', slow_mode_seconds: 0, is_nsfw: false, bitrate: 64000, user_limit: 8, soundscape: '' });
 
   useEffect(() => {
     const nextChannels: Record<number, Channel> = {};
@@ -47,13 +47,13 @@ export function ChannelManager({ server, onRefresh }: Props) {
     try {
       const response = await apiFetch(`/api/servers/${serverDetail.id}/channels`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, type: newChannel.type, topic: newChannel.topic, category_id: newChannel.type === 'category' ? null : newChannel.category_id || null })
+        body: JSON.stringify({ name, type: newChannel.type, topic: newChannel.topic, category_id: newChannel.type === 'category' ? null : newChannel.category_id || null, slow_mode_seconds: newChannel.slow_mode_seconds, is_nsfw: newChannel.is_nsfw, bitrate: newChannel.bitrate, user_limit: newChannel.user_limit, soundscape: newChannel.soundscape })
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
         throw new Error(payload.message || 'Не удалось создать канал');
       }
-      setNewChannel({ name: '', type: 'text', topic: '', category_id: '' });
+      setNewChannel({ name: '', type: 'text', topic: '', category_id: '', slow_mode_seconds: 0, is_nsfw: false, bitrate: 64000, user_limit: 8, soundscape: '' });
       await refreshServers();
       setChannelStatus({ type: 'success', message: 'Канал создан' });
     } catch (error) {
@@ -163,6 +163,15 @@ export function ChannelManager({ server, onRefresh }: Props) {
               <option value="">Без категории</option>{serverDetail.channels.filter((item) => item.type === 'category').map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
             </Select></label>}
             {newChannel.type !== 'category' && <label><span>Тема</span><Input value={newChannel.topic} maxLength={240} placeholder="Краткое описание канала" onChange={(event) => setNewChannel((current) => ({ ...current, topic: event.target.value }))} /></label>}
+            {newChannel.type === 'text' && <>
+              <label><span>Slow mode (сек)</span><Input type="number" min={0} max={21600} value={newChannel.slow_mode_seconds} onChange={(event) => setNewChannel((current) => ({ ...current, slow_mode_seconds: Number(event.target.value) }))} /></label>
+              <label className="toggle"><Input type="checkbox" checked={newChannel.is_nsfw} onChange={(event) => setNewChannel((current) => ({ ...current, is_nsfw: event.target.checked }))} />NSFW</label>
+            </>}
+            {newChannel.type === 'voice' && <>
+              <label><span>Bitrate</span><Input type="number" min={8000} max={384000} step={1000} value={newChannel.bitrate} onChange={(event) => setNewChannel((current) => ({ ...current, bitrate: Number(event.target.value) }))} /></label>
+              <label><span>Лимит пользователей</span><Input type="number" min={0} max={99} value={newChannel.user_limit} onChange={(event) => setNewChannel((current) => ({ ...current, user_limit: Number(event.target.value) }))} /></label>
+              <label><span>Soundscape</span><Select value={newChannel.soundscape} onChange={(event) => setNewChannel((current) => ({ ...current, soundscape: event.target.value }))}>{soundscapeThemes.map((theme) => <option key={theme} value={theme}>{theme || 'Выключено'}</option>)}</Select></label>
+            </>}
           </div>
           <button className="primary" type="button" onClick={() => void createChannel()} disabled={channelStatus.type === 'loading'}><Hash size={14} />Создать</button>
         </div>
