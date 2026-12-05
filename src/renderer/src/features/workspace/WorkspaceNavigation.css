@@ -458,3 +458,7 @@
   color: var(--text-faint);
   font-size: 11px;
 }
+
+.hr-workbench.settings-active .hr-workspace-sidebar {
+  display: none;
+}
