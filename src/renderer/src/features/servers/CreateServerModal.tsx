@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { Button, Field, Input, Select, Textarea } from '../../components/ui';
+import './CreateServerModal.css';
 
 export type CreateServerInput = {
   name: string;
