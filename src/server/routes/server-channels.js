@@ -14,8 +14,8 @@ app.get('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
     return res.status(400).json({ message: 'Invalid server id.' });
   }
   try {
-    ensureServerMembership(serverId, req.user.id);
-    const channels = listChannelsForServer.all(serverId).map(serializeChannel);
+    const { server } = ensureServerMembership(serverId, req.user.id);
+    const channels = serializeServerEntity(server, req.user.id).channels;
     return res.json({ channels });
   } catch (error) {
     return res.status(error.statusCode || 500).json({ message: error.message });
