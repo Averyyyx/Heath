@@ -251,7 +251,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       }
       const merged = { ...draft };
       (Object.keys(role) as (keyof ServerRole)[]).forEach((key) => {
-        if (Object.is(draft[key], previous[key])) merged[key] = role[key];
+        if (Object.is(draft[key], previous[key])) Object.assign(merged, { [key]: role[key] });
       });
       nextRoles[role.id] = merged;
     });
