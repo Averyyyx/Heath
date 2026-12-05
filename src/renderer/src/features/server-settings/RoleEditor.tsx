@@ -29,23 +29,24 @@ export function RoleEditor({ server, roleDrafts, status, onCreate, onDraftChange
       <div className="role-grid">
         {server.roles.map((role) => {
           const draft = roleDrafts[role.id] || role;
+          const canManageRole = role.can_manage !== false;
           return <article key={role.id} className="role-card" style={{ borderColor: draft.color }}>
             <div className="role-header">
-              <Input value={draft.name} onChange={(event) => onDraftChange(role.id, { name: event.target.value })} />
-              <Input type="color" value={draft.color} onChange={(event) => onDraftChange(role.id, { color: event.target.value })} />
-              <label className="role-position-field">Позиция<Input type="number" value={draft.position} onChange={(event) => onDraftChange(role.id, { position: Number(event.target.value) })} /></label>
+              <Input value={draft.name} disabled={!canManageRole} onChange={(event) => onDraftChange(role.id, { name: event.target.value })} />
+              <Input type="color" value={draft.color} disabled={!canManageRole} onChange={(event) => onDraftChange(role.id, { color: event.target.value })} />
+              <label className="role-position-field">Позиция<Input type="number" value={draft.position} disabled={!canManageRole} onChange={(event) => onDraftChange(role.id, { position: Number(event.target.value) })} /></label>
             </div>
             <div className="permissions-grid">
               {PERMISSION_FLAGS.map((flag) => <label key={`${role.id}-${flag.value}`}>
                 <Input type="checkbox" checked={Boolean(draft.permissions & flag.value)}
-                  disabled={flag.value === SERVER_PERMISSION.ADMIN && !canGrantAdmin}
+                  disabled={!canManageRole || (!Boolean(draft.permissions & flag.value) && !hasServerPermission(server.current_permissions || 0, flag.value))}
                   onChange={() => onTogglePermission(role.id, flag.value)} />
                 {flag.label}
               </label>)}
             </div>
             <div className="role-actions">
-              <button className="ghost" type="button" onClick={() => onSave(role.id)}><Save size={14} />Сохранить</button>
-              {!role.is_default && <button className="ghost danger" type="button" onClick={() => onDelete(role.id)}><Trash2 size={14} />Удалить</button>}
+              <button className="ghost" type="button" disabled={!canManageRole} onClick={() => onSave(role.id)}><Save size={14} />Сохранить</button>
+              {!role.is_default && <button className="ghost danger" type="button" disabled={!canManageRole} onClick={() => onDelete(role.id)}><Trash2 size={14} />Удалить</button>}
             </div>
           </article>;
         })}
