@@ -171,22 +171,22 @@ export function ChannelManager({ server, onRefresh }: Props) {
         <div className="hr-channel-create-panel">
           <h4>Создать канал или категорию</h4>
           <div className="hr-channel-create-fields">
-            <label><span>Название</span><Input value={newChannel.name} maxLength={32} placeholder="например, development" onChange={(event) => setNewChannel((current) => ({ ...current, name: event.target.value }))} /></label>
-            <label><span>Тип</span><Select value={newChannel.type} onChange={(event) => setNewChannel((current) => ({ ...current, type: event.target.value as 'text' | 'voice' | 'category', category_id: event.target.value === 'category' ? '' : current.category_id }))}>
+            <label><span>Название</span><Input disabled={channelStatus.type === 'loading'} value={newChannel.name} maxLength={32} placeholder="например, development" onChange={(event) => setNewChannel((current) => ({ ...current, name: event.target.value }))} /></label>
+            <label><span>Тип</span><Select disabled={channelStatus.type === 'loading'} value={newChannel.type} onChange={(event) => setNewChannel((current) => ({ ...current, type: event.target.value as 'text' | 'voice' | 'category', category_id: event.target.value === 'category' ? '' : current.category_id }))}>
               <option value="text">Текстовый</option><option value="voice">Голосовой</option><option value="category">Категория</option>
             </Select></label>
-            {newChannel.type !== 'category' && <label><span>Категория</span><Select value={newChannel.category_id} onChange={(event) => setNewChannel((current) => ({ ...current, category_id: event.target.value ? Number(event.target.value) : '' }))}>
+            {newChannel.type !== 'category' && <label><span>Категория</span><Select disabled={channelStatus.type === 'loading'} value={newChannel.category_id} onChange={(event) => setNewChannel((current) => ({ ...current, category_id: event.target.value ? Number(event.target.value) : '' }))}>
               <option value="">Без категории</option>{serverDetail.channels.filter((item) => item.type === 'category').map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
             </Select></label>}
-            {newChannel.type !== 'category' && <label><span>Тема</span><Input value={newChannel.topic} maxLength={240} placeholder="Краткое описание канала" onChange={(event) => setNewChannel((current) => ({ ...current, topic: event.target.value }))} /></label>}
+            {newChannel.type !== 'category' && <label><span>Тема</span><Input disabled={channelStatus.type === 'loading'} value={newChannel.topic} maxLength={240} placeholder="Краткое описание канала" onChange={(event) => setNewChannel((current) => ({ ...current, topic: event.target.value }))} /></label>}
             {newChannel.type === 'text' && <>
-              <label><span>Slow mode (сек)</span><Input type="number" min={0} max={21600} value={newChannel.slow_mode_seconds} onChange={(event) => setNewChannel((current) => ({ ...current, slow_mode_seconds: Number(event.target.value) }))} /></label>
-              <label className="toggle"><Input type="checkbox" checked={newChannel.is_nsfw} onChange={(event) => setNewChannel((current) => ({ ...current, is_nsfw: event.target.checked }))} />NSFW</label>
+              <label><span>Slow mode (сек)</span><Input disabled={channelStatus.type === 'loading'} type="number" min={0} max={21600} value={newChannel.slow_mode_seconds} onChange={(event) => setNewChannel((current) => ({ ...current, slow_mode_seconds: Number(event.target.value) }))} /></label>
+              <label className="toggle"><Input disabled={channelStatus.type === 'loading'} type="checkbox" checked={newChannel.is_nsfw} onChange={(event) => setNewChannel((current) => ({ ...current, is_nsfw: event.target.checked }))} />NSFW</label>
             </>}
             {newChannel.type === 'voice' && <>
-              <label><span>Bitrate</span><Input type="number" min={8000} max={384000} step={1000} value={newChannel.bitrate} onChange={(event) => setNewChannel((current) => ({ ...current, bitrate: Number(event.target.value) }))} /></label>
-              <label><span>Лимит пользователей</span><Input type="number" min={0} max={99} value={newChannel.user_limit} onChange={(event) => setNewChannel((current) => ({ ...current, user_limit: Number(event.target.value) }))} /></label>
-              <label><span>Soundscape</span><Select value={newChannel.soundscape} onChange={(event) => setNewChannel((current) => ({ ...current, soundscape: event.target.value }))}>{soundscapeThemes.map((theme) => <option key={theme} value={theme}>{theme || 'Выключено'}</option>)}</Select></label>
+              <label><span>Bitrate</span><Input disabled={channelStatus.type === 'loading'} type="number" min={8000} max={384000} step={1000} value={newChannel.bitrate} onChange={(event) => setNewChannel((current) => ({ ...current, bitrate: Number(event.target.value) }))} /></label>
+              <label><span>Лимит пользователей</span><Input disabled={channelStatus.type === 'loading'} type="number" min={0} max={99} value={newChannel.user_limit} onChange={(event) => setNewChannel((current) => ({ ...current, user_limit: Number(event.target.value) }))} /></label>
+              <label><span>Soundscape</span><Select disabled={channelStatus.type === 'loading'} value={newChannel.soundscape} onChange={(event) => setNewChannel((current) => ({ ...current, soundscape: event.target.value }))}>{soundscapeThemes.map((theme) => <option key={theme} value={theme}>{theme || 'Выключено'}</option>)}</Select></label>
             </>}
           </div>
           <button className="primary" type="button" onClick={() => void createChannel()} disabled={channelStatus.type === 'loading'}><Hash size={14} />Создать</button>
@@ -216,12 +216,13 @@ export function ChannelManager({ server, onRefresh }: Props) {
                 </header>
                 <label>
                   <span>Название</span>
-                  <Input value={draft.name} maxLength={32} onChange={(event) => updateChannelDraft(channel.id, { name: event.target.value })} />
+                  <Input disabled={channelStatus.type === 'loading'} value={draft.name} maxLength={32} onChange={(event) => updateChannelDraft(channel.id, { name: event.target.value })} />
                 </label>
                 {channel.type !== 'category' && (
                   <label>
                     <span>Тема</span>
                     <Input
+                      disabled={channelStatus.type === 'loading'}
                       value={draft.topic || ''}
                       maxLength={240}
                       onChange={(event) => updateChannelDraft(channel.id, { topic: event.target.value })}
@@ -232,6 +233,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
                   <label>
                     <span>Категория</span>
                     <Select
+                      disabled={channelStatus.type === 'loading'}
                       value={draft.category_id ?? ''}
                       onChange={(event) => updateChannelDraft(channel.id, {
                         category_id: event.target.value ? Number(event.target.value) : null
@@ -249,6 +251,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
                     <label>
                       <span>Slow mode (сек)</span>
                       <Input
+                        disabled={channelStatus.type === 'loading'}
                         type="number"
                         min={0}
                         max={21600}
@@ -260,6 +263,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
                     </label>
                     <label className="toggle">
                       <Input
+                        disabled={channelStatus.type === 'loading'}
                         type="checkbox"
                         checked={draft.is_nsfw}
                         onChange={(event) => updateChannelDraft(channel.id, { is_nsfw: event.target.checked })}
@@ -273,6 +277,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
                     <label>
                       <span>Bitrate</span>
                       <Input
+                        disabled={channelStatus.type === 'loading'}
                         type="number"
                         min={8000}
                         max={384000}
@@ -283,6 +288,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
                     <label>
                       <span>Лимит пользователей</span>
                       <Input
+                        disabled={channelStatus.type === 'loading'}
                         type="number"
                         min={0}
                         max={99}
@@ -296,6 +302,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
                   <label>
                     <span>Soundscape</span>
                     <Select
+                      disabled={channelStatus.type === 'loading'}
                       value={draft.soundscape || ''}
                       onChange={(event) => updateChannelDraft(channel.id, { soundscape: event.target.value })}
                     >
