@@ -413,6 +413,16 @@ export function MessengerWorkspace({
         ? prev.map((item) => item.id === server.id ? server : item)
         : [...prev, server]);
     };
+    const onServerKick = ({ serverId }: { serverId: number }) => {
+      setServers((prev) => prev.filter((server) => server.id !== serverId));
+      if (activeServerId === serverId) {
+        setActiveServerId(null);
+        setActiveChannelId(null);
+        setShowMembersPanel(false);
+        setServerMembers([]);
+        setMode('friends');
+      }
+    };
     const onServerMessageUpdate = ({ channelId, message }: { channelId: number; message: ChannelMessage }) => {
       setChannelMessages((prev) => ({
         ...prev,
@@ -474,6 +484,7 @@ export function MessengerWorkspace({
     socket.on('call:end', onCallEnd);
     socket.on('call:participant-left', onCallParticipantLeft);
     socket.on('server:upsert', onServerUpsert);
+    socket.on('server:kick', onServerKick);
     socket.on('channel:message:new', onChannelMessage);
     socket.on('channel:reactions:update', onChannelReactionsUpdate);
     socket.on('channel:pin:update', onChannelPinUpdate);
@@ -501,6 +512,7 @@ export function MessengerWorkspace({
       socket.off('call:end', onCallEnd);
       socket.off('call:participant-left', onCallParticipantLeft);
       socket.off('server:upsert', onServerUpsert);
+      socket.off('server:kick', onServerKick);
       socket.off('channel:message:new', onChannelMessage);
       socket.off('channel:reactions:update', onChannelReactionsUpdate);
       socket.off('channel:pin:update', onChannelPinUpdate);
