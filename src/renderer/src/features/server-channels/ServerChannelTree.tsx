@@ -34,6 +34,7 @@ export function ServerChannelTree({
 }: Props) {
   const [collapsedCategories, setCollapsedCategories] = useState<number[]>([]);
   if (!expanded) return null;
+  const canManageChannels = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS);
 
   function renderChannel(channel: Channel) {
     const target: SidebarPin = {
@@ -72,9 +73,10 @@ export function ServerChannelTree({
   }
 
   return <>
-    {server.channels.filter((channel) => channel.type !== 'category' && !channel.category_id).map(renderChannel)}
+    {server.channels.filter((channel) => channel.type !== 'category' && !channel.category_id && (canManageChannels || channel.canView !== false)).map(renderChannel)}
     {server.channels.filter((channel) => channel.type === 'category').map((category) => {
-      const categoryChannels = server.channels.filter((channel) => channel.category_id === category.id);
+      const categoryChannels = server.channels.filter((channel) => channel.category_id === category.id && (canManageChannels || channel.canView !== false));
+      if (!canManageChannels && categoryChannels.length === 0) return null;
       const collapsed = collapsedCategories.includes(category.id);
       const categoryTarget: SidebarPin = {
         id: `channel:${category.id}`, kind: 'channel', title: `${category.name} · ${server.name}`,
@@ -87,7 +89,7 @@ export function ServerChannelTree({
             {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
             <strong>{category.name}</strong>
           </button>
-          {hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && <>
+          {canManageChannels && <>
             <button type="button" className="ghost-icon" aria-label={`Настройки категории ${category.name}`} data-tooltip="Настройки категории" onClick={() => onOpenChannelSettings(categoryTarget)}><Settings size={13} /></button>
             <button type="button" className="ghost-icon" aria-label={`Создать канал в категории ${category.name}`} data-tooltip="Создать канал в категории" onClick={() => onCreateChannel(server, category.id)}><Plus size={13} /></button>
           </>}
