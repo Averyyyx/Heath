@@ -160,7 +160,7 @@ test('permission refresh removes sockets from channels they can no longer view',
     channels: new Map([[11, { id: 11, server_id: 7, type: 'text', name: 'private', position: 0 }]]),
     serverMembers: [{ user_id: 3 }, { user_id: 4 }],
     permissionsByUser: new Map([[3, 1 << 4], [4, 1 << 4]]),
-    overrides: new Map([[11, [{ target_type: 'member', target_id: 4, allow: 0, deny: 1 << 4 }]])
+    overrides: new Map([[11, [{ target_type: 'member', target_id: 4, allow: 0, deny: 1 << 4 }]]])
   };
   const service = createService(state);
   service.broadcastServerUpdate(7);
