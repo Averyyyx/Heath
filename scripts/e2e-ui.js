@@ -346,9 +346,9 @@ async function waitForStableModal(page, modal) {
     ]);
     await pageA.locator('.active-call-strip').waitFor({ state: 'hidden', timeout: 10000 });
 
-    const serverHead = pageA.locator('.sidebar-server-head').filter({ hasText: serverName }).first();
+    const serverHead = pageA.locator('.hr-server-rail-button.server').filter({ has: pageA.locator('[aria-label="' + serverName + '"]') }).first();
     await serverHead.waitFor({ state: 'visible', timeout: 15000 });
-    await pageA.locator('.sidebar-section').filter({ hasText: 'Пространства' }).locator('button[aria-label="Создать пространство"]').click();
+    await pageA.locator('.hr-server-rail-button.add').click();
     const createSpaceModal = pageA.locator('.modal-panel').filter({ hasText: 'Создать пространство' });
     await waitForStableModal(pageA, createSpaceModal);
     await pageA.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
@@ -407,9 +407,9 @@ async function waitForStableModal(page, modal) {
     }
 
     await pageA.evaluate(() => { document.body.style.zoom = '1'; });
-    const sidebar = pageA.locator('.hr-sidebar');
+    const sidebar = pageA.locator('.hr-workspace-sidebar');
     const originalSidebarWidth = await sidebar.evaluate((element) => element.getBoundingClientRect().width);
-    for (const width of [220, 264, 360]) {
+    for (const width of [320, 360, 440]) {
       await sidebar.evaluate((element, nextWidth) => { element.style.width = nextWidth + 'px'; }, width);
       await pageA.waitForTimeout(180);
       const dockLayout = await sidebar.evaluate((element) => {
