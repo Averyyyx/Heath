@@ -32,7 +32,7 @@ export function DeveloperPanel() {
         <div className="hr-developer-user-heading"><strong>Учётные записи</strong><span>{panel.total.toLocaleString()} найдено</span></div>
         {panel.users.map((account) => (
           <article key={account.id} className="hr-developer-user">
-            <div><strong>{account.display_name || account.username}</strong><small>@{account.username} · ID {account.id}</small></div>
+            <div><strong>{account.display_name || account.username}</strong><small>@{account.username} · ID {account.id}</small>{account.is_banned && <small className="hr-developer-ban-reason">Заблокирован: {account.ban_reason}</small>}</div>
             <div><span>{account.email}</span><small>{account.created_at ? new Date(account.created_at).toLocaleDateString() : 'Дата неизвестна'}</small></div>
             {account.badges.includes('dev') && <span className="hr-developer-badge">DEV</span>}
             {account.is_banned
