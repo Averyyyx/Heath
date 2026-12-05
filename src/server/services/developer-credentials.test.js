@@ -12,9 +12,7 @@ test('password rotation returns a one-time credential and stores only its hash',
     bcrypt: { hashSync: (password, rounds) => `hash:${password}:${rounds}` },
     selectUserById: { get: () => ({ id: 7, is_developer: 1, email: 'dev@hearth.local', username: 'hearth' }) },
     updatePasswordHash: { run: (...args) => writes.push(['password', ...args]) },
-    insertAdminAuditLog: { run: (...args) => writes.push(['audit', ...args]) },
-    fs: { writeFileSync: (...args) => writes.push(['file', ...args]), chmodSync: (...args) => writes.push(['chmod', ...args]) },
-    path: { join: (...parts) => parts.join('/') }, dataDir: '/hearth-data'
+    insertAdminAuditLog: { run: (...args) => writes.push(['audit', ...args]) }
   });
   const result = service.rotatePassword(7);
   assert.equal(result.email, 'dev@hearth.local');
@@ -22,9 +20,7 @@ test('password rotation returns a one-time credential and stores only its hash',
   assert.equal(result.password, 'secure-24-base64url');
   assert.deepEqual(writes, [
     ['password', 'hash:secure-24-base64url:12', 7],
-    ['audit', 7, 'developer.password.rotate', 7, ''],
-    ['file', '/hearth-data/dev-account.txt', 'email: dev@hearth.local\\npassword: secure-24-base64url\\n', { mode: 0o600 }],
-    ['chmod', '/hearth-data/dev-account.txt', 0o600]
+    ['audit', 7, 'developer.password.rotate', 7, '']
   ]);
 });
 
