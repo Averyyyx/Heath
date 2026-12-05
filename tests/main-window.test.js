@@ -43,6 +43,8 @@ test('creates the Hearth window with isolated preload and retained minimum dimen
   assert.equal(options.minWidth, 1024);
   assert.equal(options.minHeight, 700);
   assert.equal(options.frame, false);
+  assert.equal(options.resizable, true);
+  assert.equal(options.thickFrame, true);
   assert.equal(options.titleBarStyle, 'hidden');
   assert.equal(options.webPreferences.nodeIntegration, false);
   assert.equal(options.webPreferences.contextIsolation, true);
