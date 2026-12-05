@@ -2,9 +2,9 @@
 
 function register(context) {
   const {
-    PERMISSIONS, app, broadcastServerUpdate, db, deleteOverride, ensureAuthenticated, ensurePermission, insertChannelWithSettings,
+    PERMISSIONS, app, broadcastServerUpdate, deleteChannelData, deleteOverride, ensureAuthenticated, ensurePermission, insertChannelWithSettings,
     ensureServerMembership, friendActionLimiter, getChannelRoom, hasPermission, io, listChannelsForServer,
-    path, removeFileSafe, reorderChannels, selectChannelById, selectRoleById, selectServerById, selectServerMember,
+    path, removeFileSafe, reorderChannels, selectChannelById, selectRoleById, selectServerById, selectServerMember, updateChannelSettings,
     serializeChannel, serializeServerEntity, upsertOverride, uploadsDir
   } = context;
 
@@ -73,7 +73,7 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
   try {
     ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
     if (categoryId !== null) {
-      const parent = db.prepare('SELECT id, server_id, type FROM channels WHERE id = ?').get(categoryId);
+      const parent = selectChannelById.get(categoryId);
       if (!parent || parent.server_id !== serverId || parent.type !== 'category') {
         return res.status(400).json({ message: 'Category must belong to this space.' });
       }
@@ -106,19 +106,8 @@ app.delete('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, fr
   if (!channel || channel.server_id !== serverId) return res.status(404).json({ message: 'Канал не найден.' });
   try { ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS); }
   catch (error) { return res.status(error.statusCode || 500).json({ message: error.message }); }
-  const attachments = db.prepare('SELECT path FROM server_attachments WHERE channel_id = ?').all(channelId);
   try {
-    db.transaction(() => {
-      db.prepare('UPDATE channels SET category_id = NULL WHERE category_id = ?').run(channelId);
-      db.prepare("DELETE FROM message_reactions WHERE scope = 'channel' AND message_id IN (SELECT id FROM server_messages WHERE channel_id = ?)").run(channelId);
-      db.prepare("DELETE FROM message_pins WHERE scope = 'channel' AND channel_id = ?").run(channelId);
-      db.prepare('DELETE FROM server_attachments WHERE channel_id = ?').run(channelId);
-      db.prepare('DELETE FROM server_messages WHERE channel_id = ?').run(channelId);
-      db.prepare('DELETE FROM channel_read_states WHERE channel_id = ?').run(channelId);
-      db.prepare('DELETE FROM voice_sessions WHERE channel_id = ?').run(channelId);
-      db.prepare('DELETE FROM channel_permission_overrides WHERE channel_id = ?').run(channelId);
-      db.prepare('DELETE FROM channels WHERE id = ? AND server_id = ?').run(channelId, serverId);
-    })();
+    const attachments = deleteChannelData(channelId, serverId);
     await Promise.all(attachments.map((attachment) => removeFileSafe(path.join(uploadsDir, attachment.path))));
     io.to(getChannelRoom(channelId)).emit('channel:deleted', { serverId, channelId });
     broadcastServerUpdate(serverId);
@@ -226,12 +215,7 @@ app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req,
       name = String(payload.name).trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
       if (name.length < 3 || name.length > 32) return res.status(400).json({ message: 'Имя канала должно содержать от 3 до 32 символов (латиница, цифры и дефис).' });
     }
-    const update = db.prepare(`
-      UPDATE channels
-      SET name = ?, topic = ?, slow_mode_seconds = ?, is_nsfw = ?, bitrate = ?, user_limit = ?, soundscape = ?, category_id = ?
-      WHERE id = ?
-    `);
-    update.run(name, topic, slowMode, isNsfw, bitrate, userLimit, soundscape, categoryId, channelId);
+    updateChannelSettings.run(name, topic, slowMode, isNsfw, bitrate, userLimit, soundscape, categoryId, channelId);
     broadcastServerUpdate(serverId);
     const updated = selectChannelById.get(channelId);
     return res.json({ channel: serializeChannel(updated) });
