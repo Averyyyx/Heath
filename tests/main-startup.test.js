@@ -53,13 +53,14 @@ test('startup preserves migration, update, server readiness and window ordering'
   const fixture = setup();
   await fixture.service.start();
   const names = fixture.calls.map((call) => call[0]);
-  const order = ['migrate', 'protocol', 'deep-link', 'logging', 'shortcut', 'ipc', 'splash', 'update', 'server-start', 'splash-status', 'server-ready-wait', 'server-mark-ready', 'tray', 'window'];
+  const order = ['migrate', 'protocol', 'deep-link', 'logging', 'shortcut', 'ipc', 'splash', 'update', 'splash-status', 'server-start', 'server-ready-wait', 'server-mark-ready', 'tray', 'window'];
   let previous = -1;
   for (const name of order) {
     const next = names.indexOf(name);
     assert.ok(next > previous, `${name} must follow the previous startup stage`);
     previous = next;
   }
+  assert.ok(names.lastIndexOf('splash-status') > names.indexOf('server-start'));
   assert.equal(typeof fixture.handlers.activate, 'function');
   fixture.mainWindow.emit('ready-to-show');
   assert.ok(fixture.calls.some((call) => call[0] === 'splash-close'));
@@ -69,7 +70,7 @@ test('startup preserves migration, update, server readiness and window ordering'
 test('startup stops before IPC and windows when the single-instance lock is unavailable', async () => {
   const fixture = setup({ gotSingleInstanceLock: false });
   await fixture.service.start();
-  assert.deepEqual(fixture.calls.map((call) => call[0]), ['set-path']);
+  assert.deepEqual(fixture.calls.map((call) => call[0]), ['migrate', 'set-path']);
 });
 
 test('startup failures show the dedicated error window and still register activation', async () => {
