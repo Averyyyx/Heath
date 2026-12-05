@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Hash, Plus, Settings, Volume2, Copy, ChevronDown, ChevronRight } from 'lucide-react';
+import { Hash, Plus, Settings, Volume2, Copy, ChevronDown, ChevronRight, Lock } from 'lucide-react';
 import type { ChannelMessage, Message, MessageReaction, MessageReply, Server } from '../../types';
 import { Avatar } from '../Avatar';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
@@ -18,20 +18,27 @@ export function ServerSidebar({
   onOpenSettings?: () => void;
   onCreateChannel?: () => void;
 }) {
-  const [collapsedCategories, setCollapsedCategories] = useState<number[]>([]);
+  const [collapsedCategoriesByServer, setCollapsedCategoriesByServer] = useState<Record<number, number[]>>({});
+  const collapsedCategories = collapsedCategoriesByServer[server.id] || [];
   const canManageServer = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER);
   const canManageRoles = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES);
   const canManageChannels = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS);
-  const textChannels = server.channels.filter((channel) => channel.type === 'text' && !channel.category_id);
-  const voiceChannels = server.channels.filter((channel) => channel.type === 'voice' && !channel.category_id);
+  const textChannels = server.channels.filter((channel) => channel.type === 'text' && !channel.category_id && (canManageChannels || channel.canView !== false));
+  const voiceChannels = server.channels.filter((channel) => channel.type === 'voice' && !channel.category_id && (canManageChannels || channel.canView !== false));
 
-  const renderChannel = (channel: Server['channels'][number]) => channel.type === 'text'
-    ? <button key={channel.id} className={`channel ${activeChannelId === channel.id ? 'active' : ''}`} onClick={() => onSelectChannel(channel.id)}>
-        <Hash size={14} />{channel.name}
-      </button>
-    : <div key={channel.id} className="channel voice channel-unavailable" data-tooltip="Подключайтесь к голосовому каналу через дерево пространства">
-        <Volume2 size={14} />{channel.name}
-      </div>;
+  const renderChannel = (channel: Server['channels'][number]) => {
+    const canView = channel.canView !== false;
+    return channel.type === 'text'
+      ? <button key={channel.id} type="button" disabled={!canView}
+          className={`channel ${activeChannelId === channel.id ? 'active' : ''} ${!canView ? 'locked' : ''}`}
+          data-tooltip={canView ? undefined : 'Нет права просматривать этот канал'}
+          onClick={() => { if (canView) onSelectChannel(channel.id); }}>
+          {canView ? <Hash size={14} /> : <Lock size={14} />}{channel.name}
+        </button>
+      : <div key={channel.id} className="channel voice channel-unavailable" data-tooltip={canView ? 'Подключайтесь к голосовому каналу через дерево пространства' : 'Нет права просматривать этот канал'}>
+          {canView ? <Volume2 size={14} /> : <Lock size={14} />}{channel.name}
+        </div>;
+  };
 
   const renderGroup = (title: string, channels: Server['channels']) => (
     <div className="channel-group" key={title}>
@@ -52,11 +59,15 @@ export function ServerSidebar({
       {renderGroup('текстовые', textChannels)}
       {renderGroup('голосовые', voiceChannels)}
       {server.channels.filter((channel) => channel.type === 'category').map((category) => {
-        const children = server.channels.filter((channel) => channel.category_id === category.id);
+        const children = server.channels.filter((channel) => channel.category_id === category.id && (canManageChannels || channel.canView !== false));
+        if (!canManageChannels && children.length === 0) return null;
         const collapsed = collapsedCategories.includes(category.id);
         return <div className="channel-group" key={category.id}>
           <div className="group-title-row">
-            <button type="button" className="sidebar-channel-category-toggle" onClick={() => setCollapsedCategories((current) => current.includes(category.id) ? current.filter((id) => id !== category.id) : [...current, category.id])}>
+            <button type="button" className="sidebar-channel-category-toggle" onClick={() => setCollapsedCategoriesByServer((current) => {
+                const collapsed = current[server.id] || [];
+                return { ...current, [server.id]: collapsed.includes(category.id) ? collapsed.filter((id) => id !== category.id) : [...collapsed, category.id] };
+              })}>
               {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
               <strong>{category.name}</strong>
             </button>
