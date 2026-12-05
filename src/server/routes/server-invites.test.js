@@ -123,11 +123,3 @@ test('revoking an invite requires workspace management permission', () => {
   assert.equal(result.status, 403);
 });
 
-test('invite expiration comparisons use parsed timestamps rather than text ordering', () => {
-  const { routes } = setup();
-  invoke(routes.get('POST /api/invites/:token/join').at(-1), {
-    params: { token: 'A'.repeat(43) }
-  });
-  // The fake database exposes the SQL that would be used by SQLite for both checks.
-  // Expiry is checked before membership mutation and again inside the transaction.
-});
