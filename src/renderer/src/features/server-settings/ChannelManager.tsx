@@ -14,17 +14,22 @@ export function ChannelManager({ server, onRefresh }: Props) {
   const manager = useChannelManager(server, onRefresh);
   const [members, setMembers] = useState<ChannelMemberOption[]>([]);
   const [membersError, setMembersError] = useState('');
+  const [membersLoading, setMembersLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     setMembersError('');
+    setMembersLoading(true);
     apiFetch(`/api/servers/${server.id}/members`)
       .then(async (response) => {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.message || 'Не удалось загрузить участников.');
-        if (!cancelled) setMembers(Array.isArray(payload.members) ? payload.members : []);
+        if (!cancelled) {
+          setMembers(Array.isArray(payload.members) ? payload.members : []);
+          setMembersLoading(false);
+        }
       })
-      .catch((error) => { if (!cancelled) setMembersError((error as Error).message); });
+      .catch((error) => { if (!cancelled) { setMembersError((error as Error).message); setMembersLoading(false); } });
     return () => { cancelled = true; };
   }, [server.id]);
 
@@ -49,7 +54,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
             : candidate.type !== 'category' && (candidate.category_id ?? null) === (channel.category_id ?? null));
           const siblingIndex = siblings.findIndex((candidate) => candidate.id === channel.id);
           return (
-            <ChannelSettingsCard key={channel.id} server={server} channel={channel} members={members}
+            <ChannelSettingsCard key={channel.id} server={server} channel={channel} members={members} membersLoading={membersLoading}
               draft={manager.channelDrafts[channel.id] || channel} status={manager.channelStatus}
               onRefresh={onRefresh} onDraftChange={(patch) => manager.updateChannelDraft(channel.id, patch)}
               onDelete={() => void manager.deleteChannel(channel)}
