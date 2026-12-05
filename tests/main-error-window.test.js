@@ -26,7 +26,9 @@ test('startup error window escapes the error message and quits after the existin
   assert.equal(options.webPreferences.nodeIntegration, false);
   assert.equal(options.webPreferences.contextIsolation, true);
   assert.equal(scheduled.delay, 10000);
-  assert.match(decodeURIComponent(loadedUrl), /&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; failed/);
+  const html = decodeURIComponent(loadedUrl);
+  assert.match(html, /&lt;script&gt;alert\\(1\\)&lt;\\/script&gt; &amp; failed/);
+  assert.match(html, /http:\\/\\/127\\.0\\.0\\.1:4000\\/&lt;script&gt;alert\\(2\\)&lt;\\/script&gt;/);
   scheduled.callback();
   assert.equal(quit, true);
 });
