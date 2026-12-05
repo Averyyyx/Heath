@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Palette,
@@ -119,6 +119,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   const [serverDetail, setServerDetail] = useState<Server | null>(null);
   const [profileDraft, setProfileDraft] = useState({ name: '', description: '', icon: '' });
   const [roleDrafts, setRoleDrafts] = useState<Record<number, ServerRole>>({});
+  const roleDraftsRef = useRef(roleDrafts);
+  const previousServerRolesRef = useRef<Record<number, ServerRole>>({});
+  roleDraftsRef.current = roleDrafts;
   const [serverStatus, setServerStatus] = useState<Status>({ type: 'idle' });
   const [roleStatus, setRoleStatus] = useState<Status>({ type: 'idle' });
   const [roleEditorOpen, setRoleEditorOpen] = useState(false);
@@ -239,7 +242,20 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       icon: serverDetail.icon
     });
     const nextRoles: Record<number, ServerRole> = {};
-    serverDetail.roles.forEach((role) => (nextRoles[role.id] = { ...role }));
+    serverDetail.roles.forEach((role) => {
+      const previous = previousServerRolesRef.current[role.id];
+      const draft = roleDraftsRef.current[role.id];
+      if (!draft || !previous) {
+        nextRoles[role.id] = { ...role };
+        return;
+      }
+      const merged = { ...draft };
+      (Object.keys(role) as (keyof ServerRole)[]).forEach((key) => {
+        if (Object.is(draft[key], previous[key])) merged[key] = role[key];
+      });
+      nextRoles[role.id] = merged;
+    });
+    previousServerRolesRef.current = Object.fromEntries(serverDetail.roles.map((role) => [role.id, { ...role }]));
     setRoleDrafts(nextRoles);
   }, [serverDetail]);
 
