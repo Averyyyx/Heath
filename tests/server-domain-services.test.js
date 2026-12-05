@@ -120,6 +120,8 @@ test('workspace settings reject invalid values and non-text system channels', ()
   };
   const service = createService(state);
   const invalid = [
+    null,
+    [],
     { default_notifications: 'everyone' },
     { verification_level: 'extreme' },
     { system_channel_id: '11' },
