@@ -544,10 +544,18 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   async function reorderChannel(channelId: number, direction: -1 | 1) {
     if (!serverDetail) return;
     const ordered = [...serverDetail.channels].sort((a, b) => a.position - b.position || a.id - b.id);
-    const currentIndex = ordered.findIndex((channel) => channel.id === channelId);
+    const current = ordered.find((channel) => channel.id === channelId);
+    if (!current) return;
+    const siblings = ordered.filter((channel) => current.type === 'category'
+      ? channel.type === 'category'
+      : channel.type !== 'category' && (channel.category_id ?? null) === (current.category_id ?? null));
+    const currentIndex = siblings.findIndex((channel) => channel.id === channelId);
     const targetIndex = currentIndex + direction;
-    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= ordered.length) return;
-    [ordered[currentIndex], ordered[targetIndex]] = [ordered[targetIndex], ordered[currentIndex]];
+    if (targetIndex < 0 || targetIndex >= siblings.length) return;
+    const target = siblings[targetIndex];
+    const currentOrderIndex = ordered.findIndex((channel) => channel.id === current.id);
+    const targetOrderIndex = ordered.findIndex((channel) => channel.id === target.id);
+    [ordered[currentOrderIndex], ordered[targetOrderIndex]] = [ordered[targetOrderIndex], ordered[currentOrderIndex]];
     setChannelStatus({ type: 'loading', message: 'Меняем порядок каналов…' });
     try {
       const response = await apiFetch(`/api/servers/${serverDetail.id}/channels/reorder`, {
@@ -773,9 +781,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
             <p className="muted">Обновляйте slowmode, NSFW и уникальные Soundscapes.</p>
           </div>
         </header>
-        <div className="channel-create-panel">
+        <div className="hr-channel-create-panel">
           <h4>Создать канал или категорию</h4>
-          <div className="channel-create-fields">
+          <div className="hr-channel-create-fields">
             <label><span>Название</span><Input value={newChannel.name} maxLength={32} placeholder="например, development" onChange={(event) => setNewChannel((current) => ({ ...current, name: event.target.value }))} /></label>
             <label><span>Тип</span><Select value={newChannel.type} onChange={(event) => setNewChannel((current) => ({ ...current, type: event.target.value as 'text' | 'voice' | 'category', category_id: event.target.value === 'category' ? '' : current.category_id }))}>
               <option value="text">Текстовый</option><option value="voice">Голосовой</option><option value="category">Категория</option>
@@ -794,15 +802,19 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
             const liveChannel = serverDetail.channels.find((c) => c.id === channel.id);
             const overrides = liveChannel?.overrides || [];
             const overrideDraft = overrideDrafts[channel.id] || { roleId: '', allow: 0, deny: 0 };
+            const siblings = orderedChannels.filter((candidate) => channel.type === 'category'
+              ? candidate.type === 'category'
+              : candidate.type !== 'category' && (candidate.category_id ?? null) === (channel.category_id ?? null));
+            const siblingIndex = siblings.findIndex((candidate) => candidate.id === channel.id);
             return (
               <article key={channel.id} className="channel-card">
                 <header>
                   {isVoice ? <Volume2 size={16} /> : <Hash size={16} />}
                   <div>
                     <strong>{channel.type === 'category' ? '▤' : isVoice ? '◖' : '#'} {channel.name}</strong>
-                    <div className="channel-order-controls">
-                      <button className="ghost-icon" type="button" title="Переместить выше" aria-label={`Переместить ${channel.name} выше`} disabled={channelIndex === 0 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, -1)}>↑</button>
-                      <button className="ghost-icon" type="button" title="Переместить ниже" aria-label={`Переместить ${channel.name} ниже`} disabled={channelIndex === orderedChannels.length - 1 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, 1)}>↓</button>
+                    <div className="hr-channel-order-controls">
+                      <button className="ghost-icon" type="button" title="Переместить выше" aria-label={`Переместить ${channel.name} выше`} disabled={siblingIndex === 0 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, -1)}>↑</button>
+                      <button className="ghost-icon" type="button" title="Переместить ниже" aria-label={`Переместить ${channel.name} ниже`} disabled={siblingIndex === siblings.length - 1 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, 1)}>↓</button>
                       <button className="ghost danger tiny" type="button" onClick={() => void deleteChannel(channel)} disabled={channelStatus.type === 'loading'}>Удалить</button>
                     </div>
                     <small>{channel.type}</small>
