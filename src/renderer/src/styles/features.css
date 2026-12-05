@@ -1351,7 +1351,7 @@ html[data-reduce-motion="true"] .hr-root *, html[data-reduce-motion="true"] .hr-
 .message-search-results time { color: var(--text-faint); font-size: 12px; }
 .message-search-results > p { margin: 8px; color: var(--text-muted); font-size: 12px; }
 
-.hr-workbench.settings-active .hr-workspace-sidebar { display: none; }
+.hr-workbench.settings-active .hr-sidebar { display: none; }
 
 
 .incoming-call-busy-note { margin: 0; color: var(--text-muted); font-size: 12px; text-align: center; }
