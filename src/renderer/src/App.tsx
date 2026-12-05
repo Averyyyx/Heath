@@ -850,7 +850,6 @@ export default function App() {
     if (!response.ok) throw new Error(payload.message || 'Не удалось создать пространство.');
     const nextServer = payload.server as Server;
     setServers((current) => [nextServer, ...current]);
-    setExpandedServers((current) => [...current, nextServer.id]);
     setCreateSpaceOpen(false);
     const firstChannel = nextServer.channels.find((channel) => channel.type === 'text');
     if (firstChannel) openChannelTab(nextServer, firstChannel.id);
@@ -1313,7 +1312,6 @@ export default function App() {
               )}
               <div className="sidebar-resizer" onMouseDown={beginResize} onDoubleClick={() => { setSidebarWidth(320); if (user) localStorage.setItem(sidebarStorageKey(user.id), '320'); }} data-tooltip="Перетащите, чтобы изменить ширину" />
             </aside>
-            </aside>
 
             <main className="hr-tab-content">
               {tabs.map((tab) => (
@@ -1323,6 +1321,11 @@ export default function App() {
                     openFriends={openFriendsTab} openPalette={openPalette} openDm={openDmTab}
                     openChannel={(server, channelId) => openChannelTab(server, channelId)} />}
                   {tab.kind === 'friends' && <FriendsPanel user={user}
+                    onRefresh={() => {
+                      void apiFetch('/api/friends').then(async (response) => {
+                        if (response.ok) setFriends(await response.json());
+                      });
+                    }}
                     initialGroupFriendId={groupSeedFriendId}
                     onInitialGroupHandled={() => setGroupSeedFriendId(null)}
                     onOpenConversation={(friend) => void handleOpenFriend(friend.username)}
