@@ -34,7 +34,7 @@ type Props = {
   onOpenFriend: (username: string) => void;
   onServerContextMenu: (event: MouseEvent<HTMLButtonElement>, server: Server) => void;
   onFriendContextMenu: (event: MouseEvent<HTMLButtonElement>, friend: FriendRecord) => void;
-  onCreateChannel: (server: Server) => void;
+  onCreateChannel: (server: Server, categoryId?: number) => void;
   onCreateCategory: (server: Server) => void;
   onOpenServerSettings: (server: Server) => void;
   onOpenChannelSettings: (target: SidebarPin) => void;
@@ -88,7 +88,7 @@ export function WorkspaceNavigation({
     <div className="hr-workspace-navigation">
       <nav className="hr-server-rail" aria-label="Навигация Hearth">
         <button type="button" className={activeTabKind === 'home' ? 'hr-server-rail-button active home' : 'hr-server-rail-button home'}
-          aria-label="Главная" aria-pressed={activeTabKind === 'home'} onClick={onOpenHome}>
+          aria-label="Главная" aria-pressed={activeTabKind === 'home'} onClick={() => { setSelectedServerId(null); onOpenHome(); }}>
           <img src="/hr-mark.svg" alt="" />
         </button>
         <span className="hr-server-rail-divider" />
