@@ -711,20 +711,23 @@ export function MessengerWorkspace({
 
   async function toggleMemberRole(member: ServerMember, roleId: number) {
     if (!activeServer || memberActionBusy) return;
+    const serverId = activeServer.id;
     const role = activeServer.roles.find((item) => item.id === roleId);
     if (!role || role.is_default || role.can_manage === false) return;
     const assigned = member.roles.some((item) => item.id === roleId);
     setMemberActionBusy(true);
     setMembersError('');
     try {
-      const response = await apiFetch(`/api/servers/${activeServer.id}/members/${member.user.id}/roles`, {
+      const response = await apiFetch(`/api/servers/${serverId}/members/${member.user.id}/roles`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roleId, action: assigned ? 'remove' : 'assign' })
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось изменить роль участника.');
-      setServerMembers(payload.members || []);
-      setMemberContext(null);
+      if (activeServerIdRef.current === serverId) {
+        setServerMembers(payload.members || []);
+        setMemberContext(null);
+      }
     } catch (error) {
       setMembersError((error as Error).message);
     } finally {
