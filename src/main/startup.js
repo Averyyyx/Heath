@@ -10,10 +10,22 @@ function createStartupService(dependencies) {
   } = dependencies;
 
   async function start() {
-    // Migrate the previous user profile before any service or window uses userData.
-    app.setPath('userData', migrateLegacyUserData({
-      appDataPath: app.getPath('appData'), fs, path, logger
-    }));
+    // Profile migration must be guarded too: a filesystem failure here otherwise
+    // rejects app startup before the dedicated error window can be shown.
+    try {
+      app.setPath('userData', migrateLegacyUserData({
+        appDataPath: app.getPath('appData'), fs, path, logger
+      }));
+    } catch (error) {
+      logger.error('=== Hearth Failed to Migrate User Data ===');
+      logger.error('Error:', error);
+      logger.error('Error message:', error.message);
+      logger.error('Error stack:', error.stack);
+      if (gotSingleInstanceLock) {
+        createStartupErrorWindow({ BrowserWindow, app, serverUrl, error, setTimeout });
+      }
+      return;
+    }
 
     if (!gotSingleInstanceLock) return;
 
