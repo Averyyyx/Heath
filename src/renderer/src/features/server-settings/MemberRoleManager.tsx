@@ -32,7 +32,7 @@ export function MemberRoleManager({ server }: Props) {
       .catch((cause) => { if (!cancelled) setError((cause as Error).message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [server.id]);
+  }, [server.id, server.roles]);
 
   async function toggleRole(member: Member, role: MemberRole, assigned: boolean) {
     const key = `${member.user.id}:${role.id}`;
