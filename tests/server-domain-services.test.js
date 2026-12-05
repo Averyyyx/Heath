@@ -8,9 +8,14 @@ function createService(state) {
   const fallback = () => {};
   const dependencies = new Proxy({
     PERMISSIONS: { ADMIN: 1 << 0, MANAGE_CHANNELS: 1 << 3, VIEW_CHANNEL: 1 << 4, CONNECT_VOICE: 1 << 7, SPEAK_VOICE: 1 << 8, STREAM: 1 << 9 },
-    computeBasePermissions: () => state.permissions || 0,
+    computeBasePermissions: (_serverId, userId) => state.permissionsByUser?.get(userId) ?? state.permissions ?? 0,
     hasPermission: (permissions, required) => (permissions & (1 << 0)) !== 0 || (permissions & required) === required,
     listChannelsForServer: { all: (serverId) => [...(state.channels?.values() || [])].filter((channel) => channel.server_id === serverId) },
+    listServerMembers: { all: (serverId) => state.serverMembers || [] },
+    io: {
+      to: (room) => ({ emit: (event, payload) => (state.emitted ||= []).push({ room, event, payload }) }),
+      in: (room) => ({ socketsLeave: (channelRoom) => (state.leftRooms ||= []).push([room, channelRoom]) })
+    },
     selectMemberRoles: { all: (serverId, userId) => state.memberRoles?.get(serverId + ':' + userId) || [] },
     selectDefaultRole: { get: () => state.defaultRole || null },
     selectOverridesForChannel: { all: (channelId) => state.overrides?.get(channelId) || [] },
@@ -127,6 +132,39 @@ test('channel managers retain hidden channels for administration', () => {
   const serialized = createService(state).serializeServerEntity(server, 3);
   assert.deepEqual(serialized.channels.map((channel) => channel.id), [10, 11]);
   assert.equal(serialized.channels.find((channel) => channel.id === 11).canView, false);
+});
+
+test('channel message notifications are sent only to members with view access', () => {
+  const server = { id: 7, owner_id: 3 };
+  const state = {
+    servers: new Map([[7, server]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }], ['7:4', { server_id: 7, user_id: 4 }]]),
+    conversations: new Map(), participants: new Map(),
+    channels: new Map([[11, { id: 11, server_id: 7, type: 'text', name: 'private', position: 0 }]]),
+    serverMembers: [{ user_id: 3 }, { user_id: 4 }],
+    permissionsByUser: new Map([[3, 1 << 4], [4, 1 << 4]]),
+    overrides: new Map([[11, [{ target_type: 'member', target_id: 4, allow: 0, deny: 1 << 4 }]]])
+  };
+  const service = createService(state);
+  service.emitChannelMessage({ id: 99, server_id: 7, channel_id: 11, author_id: 3, content: 'visible only to permitted members' });
+  const recipients = state.emitted.filter((event) => event.event === 'channel:message:notify').map((event) => event.room);
+  assert.deepEqual(recipients, ['user:3']);
+});
+
+test('permission refresh removes sockets from channels they can no longer view', () => {
+  const server = { id: 7, owner_id: 3 };
+  const state = {
+    servers: new Map([[7, server]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }], ['7:4', { server_id: 7, user_id: 4 }]]),
+    conversations: new Map(), participants: new Map(),
+    channels: new Map([[11, { id: 11, server_id: 7, type: 'text', name: 'private', position: 0 }]]),
+    serverMembers: [{ user_id: 3 }, { user_id: 4 }],
+    permissionsByUser: new Map([[3, 1 << 4], [4, 1 << 4]]),
+    overrides: new Map([[11, [{ target_type: 'member', target_id: 4, allow: 0, deny: 1 << 4 }]])
+  };
+  const service = createService(state);
+  service.broadcastServerUpdate(7);
+  assert.deepEqual(state.leftRooms, [['user:4', 'channel:11']]);
 });
 
 test('friend helper only returns true for an accepted friendship', () => {
