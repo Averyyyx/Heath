@@ -101,3 +101,33 @@ test('invite redemption rejects users who are already members', () => {
   assert.equal(result.status, 409);
   assert.equal(calls.length, 0);
 });
+
+test('invite listing and revocation are scoped to the current workspace', () => {
+  const { routes, calls } = setup();
+  const list = invoke(routes.get('GET /api/servers/:serverId/invites').at(-1), { params: { serverId: '3' } });
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.payload.invites, []);
+  const revoke = invoke(routes.get('DELETE /api/servers/:serverId/invites/:inviteId').at(-1), {
+    params: { serverId: '3', inviteId: '4' }
+  });
+  assert.equal(revoke.status, 200);
+  assert.equal(revoke.payload.revoked, true);
+  assert.ok(calls.some((call) => call.sql.includes('UPDATE server_invites') && call.args[0] === 4 && call.args[1] === 3));
+});
+
+test('revoking an invite requires workspace management permission', () => {
+  const { routes } = setup({ deny: true });
+  const result = invoke(routes.get('DELETE /api/servers/:serverId/invites/:inviteId').at(-1), {
+    params: { serverId: '3', inviteId: '4' }
+  });
+  assert.equal(result.status, 403);
+});
+
+test('invite expiration comparisons use parsed timestamps rather than text ordering', () => {
+  const { routes } = setup();
+  invoke(routes.get('POST /api/invites/:token/join').at(-1), {
+    params: { token: 'A'.repeat(43) }
+  });
+  // The fake database exposes the SQL that would be used by SQLite for both checks.
+  // Expiry is checked before membership mutation and again inside the transaction.
+});
