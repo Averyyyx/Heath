@@ -10,6 +10,7 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @import "./styles/tokens.css";
+@import "./styles/theme-palettes.css";
 @import "./styles/base.css";
 @import "./styles/layout.css" layer(components);
 @import "./styles/components.css" layer(components);
