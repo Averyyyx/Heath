@@ -1,5 +1,7 @@
 'use strict';
 
+const { ensureUserColumns, ensureChannelColumns } = require('./schema-migrations');
+
 function createDatabase({ Database, path, dataDir, env = process.env }) {
   const db = new Database(env.DB_PATH || path.join(dataDir, 'hearth.db'));
   db.pragma('journal_mode = WAL');
@@ -30,51 +32,7 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
     )
   `).run();
   
-  const ensureUserColumn = (name, definition) => {
-    const columns = db.prepare('PRAGMA table_info(users)').all();
-    const exists = columns.some((column) => column.name === name);
-    if (!exists) {
-      db.prepare(`ALTER TABLE users ADD COLUMN ${definition}`).run();
-    }
-  };
-  
-  const ensureChannelColumn = (name, definition) => {
-    const columns = db.prepare('PRAGMA table_info(channels)').all();
-    const exists = columns.some((column) => column.name === name);
-    if (!exists) {
-      db.prepare(`ALTER TABLE channels ADD COLUMN ${definition}`).run();
-    }
-  };
-  
-  ensureUserColumn('display_name', `display_name TEXT DEFAULT ''`);
-
-  ensureUserColumn('discriminator', `discriminator TEXT DEFAULT '0001'`);
-  ensureUserColumn('profile_complete', `profile_complete INTEGER DEFAULT 0`);
-  ensureUserColumn('bio', `bio TEXT DEFAULT ''`);
-  ensureUserColumn('avatar_color', `avatar_color TEXT DEFAULT '#D97757'`);
-  const hadAvatarPresetColumn = db.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'avatar_preset');
-  ensureUserColumn('avatar_preset', 'avatar_preset INTEGER');
-  if (!hadAvatarPresetColumn) {
-    db.prepare('UPDATE users SET avatar_preset = ((id * 7 + 3) % 12)').run();
-  }
-  db.prepare(`
-    CREATE TRIGGER IF NOT EXISTS users_assign_avatar_preset
-    AFTER INSERT ON users
-    WHEN NEW.avatar_preset IS NULL
-    BEGIN
-      UPDATE users SET avatar_preset = ((NEW.id * 7 + 3) % 12) WHERE id = NEW.id;
-    END
-  `).run();
-  ensureUserColumn('username_changed_at', 'username_changed_at DATETIME');
-  ensureUserColumn('display_name_changed_at', 'display_name_changed_at DATETIME');
-  ensureUserColumn('status', "status TEXT DEFAULT 'online'");
-  ensureUserColumn('custom_status', "custom_status TEXT DEFAULT ''");
-  db.prepare("UPDATE users SET avatar_color = '#D97757' WHERE avatar_color IS NULL OR avatar_color = ''").run();
-  ensureUserColumn('email_verified', `email_verified INTEGER DEFAULT 0`);
-  ensureUserColumn('twofa_secret', `twofa_secret TEXT`);
-  ensureUserColumn('twofa_enabled', `twofa_enabled INTEGER DEFAULT 0`);
-  ensureUserColumn('is_developer', 'is_developer INTEGER DEFAULT 0');
-  ensureUserColumn('developer_premium_enabled', 'developer_premium_enabled INTEGER DEFAULT 1');
+  ensureUserColumns(db);
 
   db.prepare(`
     CREATE TABLE IF NOT EXISTS user_bans (
@@ -225,15 +183,8 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
     )
   `).run();
   
-  ensureChannelColumn('slow_mode_seconds', 'slow_mode_seconds INTEGER DEFAULT 0');
-  ensureChannelColumn('is_nsfw', 'is_nsfw INTEGER DEFAULT 0');
-  ensureChannelColumn('bitrate', 'bitrate INTEGER DEFAULT 64000');
-  ensureChannelColumn('user_limit', 'user_limit INTEGER DEFAULT 8');
-  db.prepare('UPDATE channels SET user_limit = 8 WHERE user_limit IS NULL OR user_limit = 0').run();
-  ensureChannelColumn('soundscape', "soundscape TEXT DEFAULT ''");
-  ensureChannelColumn('category_id', 'category_id INTEGER REFERENCES channels(id)');
-  db.prepare('CREATE INDEX IF NOT EXISTS idx_channels_category ON channels(server_id, category_id, position, id)').run();
-  
+  ensureChannelColumns(db);
+
   db.prepare(`
     CREATE TABLE IF NOT EXISTS server_messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
