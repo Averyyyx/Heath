@@ -30,7 +30,7 @@ function setup(overrides = {}) {
     checkForUpdates: async ({ startup }) => { calls.push(['update', startup]); return { status: 'available' }; },
     serverService: {
       startServer: () => calls.push(['server-start']),
-      waitForServer: async () => calls.push(['server-ready-wait'),
+      waitForServer: async () => calls.push(['server-ready-wait']),
       markReady: () => calls.push(['server-mark-ready'])
     },
     createTray: () => calls.push(['tray']),
