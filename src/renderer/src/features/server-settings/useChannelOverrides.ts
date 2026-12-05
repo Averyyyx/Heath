@@ -3,14 +3,18 @@ import { apiFetch } from '../../lib/api';
 import type { Channel, Server } from '../../types';
 
 export type OverrideStatus = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
-type Draft = { roleId: number | ''; allow: number; deny: number };
+type Draft = { targetType: 'role' | 'member'; targetId: number | ''; allow: number; deny: number };
 
 export function useChannelOverrides(server: Server, channel: Channel, onRefresh: () => Promise<void>) {
-  const [draft, setDraft] = useState<Draft>({ roleId: '', allow: 0, deny: 0 });
+  const [draft, setDraft] = useState<Draft>({ targetType: 'role', targetId: '', allow: 0, deny: 0 });
   const [status, setStatus] = useState<OverrideStatus>({ type: 'idle' });
 
-  function updateRole(roleId: number | '') {
-    setDraft((current) => ({ ...current, roleId }));
+  function updateTargetType(targetType: Draft['targetType']) {
+    setDraft((current) => ({ ...current, targetType, targetId: '' }));
+  }
+
+  function updateTargetId(targetId: number | '') {
+    setDraft((current) => ({ ...current, targetId }));
   }
 
   function toggleAllow(flag: number) {
@@ -22,7 +26,7 @@ export function useChannelOverrides(server: Server, channel: Channel, onRefresh:
   }
 
   async function saveOverride() {
-    if (!draft.roleId) {
+    if (!draft.targetId) {
       setStatus({ type: 'error', message: 'Выберите роль для override.' });
       return;
     }
@@ -31,7 +35,7 @@ export function useChannelOverrides(server: Server, channel: Channel, onRefresh:
       const response = await apiFetch(`/api/servers/${server.id}/channels/${channel.id}/permissions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetType: 'role', targetId: draft.roleId, allow: draft.allow, deny: draft.deny })
+        body: JSON.stringify({ targetType: draft.targetType, targetId: draft.targetId, allow: draft.allow, deny: draft.deny })
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
@@ -45,13 +49,13 @@ export function useChannelOverrides(server: Server, channel: Channel, onRefresh:
     }
   }
 
-  async function removeOverride(targetId: number) {
+  async function removeOverride(targetType: 'role' | 'member', targetId: number) {
     setStatus({ type: 'loading', message: 'Сбрасываем override…' });
     try {
       const response = await apiFetch(`/api/servers/${server.id}/channels/${channel.id}/permissions`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetType: 'role', targetId })
+        body: JSON.stringify({ targetType, targetId })
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
@@ -64,5 +68,5 @@ export function useChannelOverrides(server: Server, channel: Channel, onRefresh:
     }
   }
 
-  return { draft, status, updateRole, toggleAllow, toggleDeny, saveOverride, removeOverride };
+  return { draft, status, updateTargetType, updateTargetId, toggleAllow, toggleDeny, saveOverride, removeOverride };
 }
