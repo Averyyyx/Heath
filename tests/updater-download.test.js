@@ -187,6 +187,9 @@ test('a user cancellation during the HTTP request is handled as a skipped update
   });
   try {
     const pending = harness.downloader.downloadAndVerifyUpdate(assetFor(Buffer.alloc(4096)), 'a'.repeat(64), '0.1.0');
+    for (let attempt = 0; attempt < 100 && !requestStarted; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
     assert.equal(requestStarted, true);
     skipRequested = true;
     harness.downloader.abortDownload();

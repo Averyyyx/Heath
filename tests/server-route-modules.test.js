@@ -65,6 +65,10 @@ const expectedRoutes = [
     "/api/servers/:serverId/members/:memberId/roles"
   ],
   [
+    "POST",
+    "/api/servers/:serverId/members/:memberId/kick"
+  ],
+  [
     "GET",
     "/api/servers/:serverId/channels"
   ],

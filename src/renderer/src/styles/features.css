@@ -1935,7 +1935,7 @@ html[data-reduce-motion="true"] .hr-root *, html[data-reduce-motion="true"] .hr-
 
 .hr-member-context-heading small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .hr-member-context-menu button.danger {
