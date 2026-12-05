@@ -24,6 +24,27 @@ test('database schema creates core tables and required user columns', () => {
 });
 
 
+test('workspace invite and ban tables are created independently of global account bans', () => {
+  const db = createDatabase({ Database, path, dataDir: process.cwd(), env: { DB_PATH: ':memory:' } });
+  try {
+    const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name));
+    assert.equal(tables.has('server_invites'), true);
+    assert.equal(tables.has('server_bans'), true);
+    assert.equal(tables.has('user_bans'), true);
+    const inviteColumns = new Set(db.prepare('PRAGMA table_info(server_invites)').all().map((column) => column.name));
+    for (const column of ['token_hash', 'expires_at', 'max_uses', 'uses', 'revoked_at']) {
+      assert.equal(inviteColumns.has(column), true, column);
+    }
+    const banColumns = new Set(db.prepare('PRAGMA table_info(server_bans)').all().map((column) => column.name));
+    for (const column of ['server_id', 'user_id', 'banned_by', 'reason']) {
+      assert.equal(banColumns.has(column), true, column);
+    }
+  } finally {
+    db.close();
+  }
+});
+
+
 test('additive user and channel migrations are safe to apply repeatedly', () => {
   const db = createDatabase({ Database, path, dataDir: process.cwd(), env: { DB_PATH: ':memory:' } });
   try {
