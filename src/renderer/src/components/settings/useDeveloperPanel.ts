@@ -18,6 +18,7 @@ export type DeveloperUser = {
   is_banned: boolean;
   ban_reason: string;
 };
+type DeveloperAccount = { email: string; username: string; display_name: string };
 type DeveloperPremiumState = { enabled: boolean; active: boolean };
 type AuditEntry = { id: number; action: string; target_user_id: number | null; reason: string; created_at: string; actor_username: string; target_username: string | null };
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
@@ -30,6 +31,8 @@ export function useDeveloperPanel() {
   const [total, setTotal] = useState(0);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [developerPremium, setDeveloperPremium] = useState<DeveloperPremiumState | null>(null);
+  const [developerAccount, setDeveloperAccount] = useState<DeveloperAccount | null>(null);
+  const [generatedPassword, setGeneratedPassword] = useState('');
   const [actionUserId, setActionUserId] = useState<number | null>(null);
   const [search, setSearchValue] = useState('');
   const [offset, setOffset] = useState(0);
@@ -41,28 +44,32 @@ export function useDeveloperPanel() {
     setStatus({ type: 'loading', message: 'Обновляем данные…' });
     try {
       const query = new URLSearchParams({ q: search, limit: String(pageSize), offset: String(offset) });
-      const [overviewResponse, usersResponse, auditResponse, developerPremiumResponse] = await Promise.all([
+      const [overviewResponse, usersResponse, auditResponse, developerPremiumResponse, developerAccountResponse] = await Promise.all([
         apiFetch('/api/admin/overview'),
         apiFetch(`/api/admin/users?${query.toString()}`),
         apiFetch('/api/admin/audit?limit=8&offset=0'),
-        apiFetch('/api/admin/developer-premium')
+        apiFetch('/api/admin/developer-premium'),
+        apiFetch('/api/admin/developer-account')
       ]);
-      const [overviewPayload, usersPayload, auditPayload, developerPremiumPayload] = await Promise.all([
+      const [overviewPayload, usersPayload, auditPayload, developerPremiumPayload, developerAccountPayload] = await Promise.all([
         overviewResponse.json().catch(() => ({})),
         usersResponse.json().catch(() => ({})),
         auditResponse.json().catch(() => ({})),
-        developerPremiumResponse.json().catch(() => ({}))
+        developerPremiumResponse.json().catch(() => ({})),
+        developerAccountResponse.json().catch(() => ({}))
       ]);
       if (currentRequest !== requestId.current) return;
       if (!overviewResponse.ok) throw new Error(overviewPayload.message || 'Не удалось загрузить сводку.');
       if (!usersResponse.ok) throw new Error(usersPayload.message || 'Не удалось загрузить пользователей.');
       if (!auditResponse.ok) throw new Error(auditPayload.message || 'Не удалось загрузить журнал действий.');
       if (!developerPremiumResponse.ok) throw new Error(developerPremiumPayload.message || 'Не удалось загрузить статус Hearth Plus разработчика.');
+      if (!developerAccountResponse.ok) throw new Error(developerAccountPayload.message || 'Не удалось загрузить учётную запись разработчика.');
       setOverview(overviewPayload.overview);
       setUsers(usersPayload.users || []);
       setTotal(Number(usersPayload.total) || 0);
       setAudit(auditPayload.entries || []);
       setDeveloperPremium(developerPremiumPayload);
+      setDeveloperAccount(developerAccountPayload);
       setStatus({ type: 'success', message: 'Данные обновлены' });
     } catch (error) {
       if (currentRequest !== requestId.current) return;
@@ -104,6 +111,18 @@ export function useDeveloperPanel() {
     }
   }
 
+  async function rotateDeveloperPassword() {
+    try {
+      const response = await apiFetch('/api/admin/developer-account/password', { method: 'POST' });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || 'Не удалось создать новый пароль.');
+      setGeneratedPassword(payload.password || '');
+      setStatus({ type: 'success', message: 'Новый пароль создан. Скопируй его сейчас: повторно показать его нельзя.' });
+    } catch (error) {
+      setStatus({ type: 'error', message: (error as Error).message });
+    }
+  }
+
   async function toggleDeveloperPremium(active: boolean) {
     try {
       const response = await apiFetch('/api/admin/developer-premium', {
@@ -126,7 +145,7 @@ export function useDeveloperPanel() {
   }
 
   return {
-    overview, users, total, audit, developerPremium, search, offset, pageSize, status, actionUserId,
-    setSearch, setOffset, refresh, banUser, unbanUser, toggleDeveloperPremium
+    overview, users, total, audit, developerPremium, developerAccount, generatedPassword, search, offset, pageSize, status, actionUserId,
+    setSearch, setOffset, refresh, banUser, unbanUser, toggleDeveloperPremium, rotateDeveloperPassword
   };
 }
