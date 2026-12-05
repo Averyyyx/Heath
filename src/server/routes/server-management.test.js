@@ -176,3 +176,22 @@ test('channel settings can remove a channel from its category', () => {
   assert.ok(update);
   assert.equal(update.args.at(-2), null);
 });
+
+test('server profile can explicitly clear description and icon', () => {
+  const { routes, insertCalls } = setup();
+  const result = invoke(routes.get('PUT /api/servers/:serverId/profile').at(-1), {
+    name: 'Updated space', description: '', icon: ''
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(insertCalls.find((call) => call.profile).profile, ['Updated space', '', '', 3]);
+});
+
+test('server profile rejects invalid field types and oversized descriptions', () => {
+  const { routes, insertCalls } = setup();
+  const handler = routes.get('PUT /api/servers/:serverId/profile').at(-1);
+  const wrongType = invoke(handler, { name: 123 });
+  const tooLong = invoke(handler, { description: 'x'.repeat(241) });
+  assert.equal(wrongType.status, 400);
+  assert.equal(tooLong.status, 400);
+  assert.equal(insertCalls.some((call) => call.profile), false);
+});
