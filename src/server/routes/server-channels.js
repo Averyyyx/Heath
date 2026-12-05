@@ -2,10 +2,10 @@
 
 function register(context) {
   const {
-    PERMISSIONS, app, broadcastServerUpdate, db, ensureAuthenticated, ensurePermission,
-    ensureServerMembership, friendActionLimiter, getChannelRoom, io, listChannelsForServer,
-    path, removeFileSafe, selectChannelById, selectServerById, serializeChannel,
-    serializeServerEntity, uploadsDir
+    PERMISSIONS, app, broadcastServerUpdate, db, deleteOverride, ensureAuthenticated, ensurePermission,
+    ensureServerMembership, friendActionLimiter, getChannelRoom, hasPermission, io, listChannelsForServer,
+    path, removeFileSafe, selectChannelById, selectRoleById, selectServerById, selectServerMember,
+    serializeChannel, serializeServerEntity, upsertOverride, uploadsDir
   } = context;
 
 app.get('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
@@ -242,6 +242,82 @@ app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req,
     broadcastServerUpdate(serverId);
     const updated = selectChannelById.get(channelId);
     return res.json({ channel: serializeChannel(updated) });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ message: error.message });
+  }
+});
+
+
+app.post('/api/servers/:serverId/channels/:channelId/permissions', ensureAuthenticated, (req, res) => {
+  const serverId = Number(req.params.serverId);
+  const channelId = Number(req.params.channelId);
+  if (!Number.isSafeInteger(serverId) || serverId <= 0 ||
+      !Number.isSafeInteger(channelId) || channelId <= 0) {
+    return res.status(400).json({ message: 'Invalid server or channel id.' });
+  }
+  const payload = req.body || {};
+  const { targetType, targetId } = payload;
+  const allow = payload.allow;
+  const deny = payload.deny;
+  if (!['role', 'member'].includes(targetType) ||
+      !Number.isSafeInteger(targetId) || targetId <= 0) {
+    return res.status(400).json({ message: 'Choose a valid role or member target.' });
+  }
+  const permissionMask = (1 << 11) - 1;
+  if (!Number.isSafeInteger(allow) || allow < 0 || (allow & ~permissionMask) !== 0 ||
+      !Number.isSafeInteger(deny) || deny < 0 || (deny & ~permissionMask) !== 0 ||
+      (allow & deny) !== 0) {
+    return res.status(400).json({ message: 'Permission overrides contain invalid or conflicting flags.' });
+  }
+  const channel = selectChannelById.get(channelId);
+  if (!channel || channel.server_id !== serverId) {
+    return res.status(404).json({ message: 'Channel not found.' });
+  }
+  try {
+    const actorPermissions = ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
+    if (!hasPermission(actorPermissions, PERMISSIONS.ADMIN) && (allow & ~actorPermissions) !== 0) {
+      return res.status(403).json({ message: 'You cannot grant channel permissions you do not have.' });
+    }
+    const target = targetType === 'role'
+      ? selectRoleById.get(targetId)
+      : selectServerMember.get(serverId, targetId);
+    if (!target || (targetType === 'role' && target.server_id !== serverId)) {
+      return res.status(404).json({ message: 'Permission target was not found in this space.' });
+    }
+    upsertOverride.run(channelId, targetType, targetId, allow, deny);
+    broadcastServerUpdate(serverId);
+    return res.json({ saved: true, channelId, targetType, targetId, allow, deny });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ message: error.message });
+  }
+});
+
+app.delete('/api/servers/:serverId/channels/:channelId/permissions', ensureAuthenticated, (req, res) => {
+  const serverId = Number(req.params.serverId);
+  const channelId = Number(req.params.channelId);
+  const payload = req.body || {};
+  const { targetType, targetId } = payload;
+  if (!Number.isSafeInteger(serverId) || serverId <= 0 ||
+      !Number.isSafeInteger(channelId) || channelId <= 0 ||
+      !['role', 'member'].includes(targetType) ||
+      !Number.isSafeInteger(targetId) || targetId <= 0) {
+    return res.status(400).json({ message: 'Provide valid channel and permission target identifiers.' });
+  }
+  const channel = selectChannelById.get(channelId);
+  if (!channel || channel.server_id !== serverId) {
+    return res.status(404).json({ message: 'Channel not found.' });
+  }
+  try {
+    ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
+    const target = targetType === 'role'
+      ? selectRoleById.get(targetId)
+      : selectServerMember.get(serverId, targetId);
+    if (!target || (targetType === 'role' && target.server_id !== serverId)) {
+      return res.status(404).json({ message: 'Permission target was not found in this space.' });
+    }
+    deleteOverride.run(channelId, targetType, targetId);
+    broadcastServerUpdate(serverId);
+    return res.json({ deleted: true, channelId, targetType, targetId });
   } catch (error) {
     return res.status(error.statusCode || 500).json({ message: error.message });
   }
