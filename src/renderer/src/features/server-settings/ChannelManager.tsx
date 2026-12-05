@@ -53,6 +53,9 @@ export function ChannelManager({ server, onRefresh }: Props) {
               draft={manager.channelDrafts[channel.id] || channel} status={manager.channelStatus}
               onRefresh={onRefresh} onDraftChange={(patch) => manager.updateChannelDraft(channel.id, patch)}
               onDelete={() => void manager.deleteChannel(channel)}
+              deleteConfirm={manager.deleteConfirmId === channel.id}
+              onRequestDelete={() => manager.requestDeleteChannel(channel.id)}
+              onCancelDelete={manager.cancelDeleteChannel}
               onReorder={(direction) => void manager.reorderChannel(channel.id, direction)}
               onSave={() => void manager.saveChannel(channel.id)}
               canMoveUp={siblingIndex > 0} canMoveDown={siblingIndex < siblings.length - 1} />
