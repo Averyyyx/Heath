@@ -12,7 +12,7 @@ function setup({ developer = false, premium = false } = {}) {
     insertUserSettings: { run: () => {} },
     selectUserSettings: { get: () => settings },
     selectUserById: { get: () => ({ id: 7, is_developer: developer ? 1 : 0 }) },
-    updateUserSettings: { run: (...args) => writes.push(args) }
+    updateUserSettings: { run: (...args) => { writes.push(args); settings.theme = args[0]; settings.accent = args[1]; settings.background_url = args[2]; settings.reduce_motion = args[3]; } }
   });
   return { ...service, writes };
 }
@@ -35,4 +35,29 @@ test('premium badge is derived from an active subscription', () => {
   const { updateUserSettingsRecord } = setup({ premium: true });
   const result = updateUserSettingsRecord(7, { badges: ['dev'] });
   assert.deepEqual(result.badges, ['premium']);
+});
+
+
+test('free accounts can save the built-in Hearth palette', () => {
+  const { updateUserSettingsRecord, writes } = setup();
+  const result = updateUserSettingsRecord(7, { theme: 'light', accent: 'hearth' });
+  assert.equal(result.theme, 'light');
+  assert.equal(result.accent, 'hearth');
+  assert.equal(writes[0][1], 'hearth');
+});
+
+test('premium palettes are rejected server-side without an active subscription', () => {
+  const { updateUserSettingsRecord, writes } = setup();
+  assert.throws(
+    () => updateUserSettingsRecord(7, { theme: 'dark', accent: 'ocean' }),
+    { statusCode: 403 }
+  );
+  assert.equal(writes.length, 0);
+});
+
+test('active Hearth Plus subscribers can save premium palettes', () => {
+  const { updateUserSettingsRecord, writes } = setup({ premium: true });
+  const result = updateUserSettingsRecord(7, { theme: 'system', accent: 'sage' });
+  assert.equal(result.accent, 'sage');
+  assert.equal(writes[0][1], 'sage');
 });
