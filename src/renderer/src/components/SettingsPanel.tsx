@@ -95,6 +95,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<Status>({ type: 'idle' });
   const [servers, setServers] = useState<Server[]>([]);
+  const [serversLoaded, setServersLoaded] = useState(false);
   const [activeServerId, setActiveServerId] = useState<number | null>(initialServerId ?? null);
   const [serverDetail, setServerDetail] = useState<Server | null>(null);
   const serverLoadRequestRef = useRef(0);
@@ -198,7 +199,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       } catch (error) {
         console.error(error);
       }
-      await refreshServers();
       try {
         const response = await apiFetch('/api/premium/plans');
         if (response.ok) {
@@ -243,6 +243,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
 
   async function refreshServers() {
     const requestId = ++serverLoadRequestRef.current;
+    setServersLoaded(false);
     try {
       const response = await apiFetch('/api/servers');
       if (!response.ok) throw new Error('Не удалось загрузить пространства');
@@ -250,6 +251,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       if (requestId !== serverLoadRequestRef.current) return;
       const items = (payload.servers || []) as Server[];
       setServers(items);
+      setServersLoaded(true);
       if (!items.length || (initialServerId && !items.some((server) => server.id === initialServerId))) {
         setServerDetail(null);
         setActiveServerId(null);
@@ -260,7 +262,10 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       setActiveServerId(id);
       await loadServer(id);
     } catch (error) {
-      if (requestId === serverLoadRequestRef.current) console.error(error);
+      if (requestId === serverLoadRequestRef.current) {
+        setServersLoaded(true);
+        console.error(error);
+      }
     }
   }
 
@@ -287,11 +292,8 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   }
 
   useEffect(() => {
-    if (!initialServerId || initialServerId === activeServerId) return;
-    setRoleEditorOpen(false);
-    setActiveServerId(initialServerId);
-    if (section === 'servers') void loadServer(initialServerId);
-  }, [initialServerId, activeServerId, section]);
+    if (section === 'servers') void refreshServers();
+  }, [section, initialServerId]);
 
   async function saveAppearance(next: Partial<UserSettings>) {
     if (!settings) return;
@@ -451,6 +453,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   }
 
   function renderServerManager() {
+    if (!serversLoaded) return <p className="muted">Загружаем настройки пространства…</p>;
     if (!servers.length || (initialServerId && !servers.some((server) => server.id === initialServerId))) {
       return <p className="muted">{initialServerId ? 'Пространство недоступно или у вас нет прав на его просмотр.' : 'Вы ещё не управляете пространствами.'}</p>;
     }
