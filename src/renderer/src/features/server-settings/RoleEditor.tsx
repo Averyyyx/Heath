@@ -1,6 +1,6 @@
 import { Layers, Save, Trash2, X } from 'lucide-react';
 import { Input } from '../../components/ui';
-import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
+import { hasServerPermission } from '../../lib/server-permissions';
 import { PERMISSION_FLAGS } from '../../lib/server-permission-flags';
 import type { Server, ServerRole } from '../../types';
 
@@ -17,7 +17,6 @@ type Props = {
 };
 
 export function RoleEditor({ server, roleDrafts, status, onCreate, onDraftChange, onTogglePermission, onSave, onDelete, onClose }: Props) {
-  const canGrantAdmin = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.ADMIN);
   return (
     <section className="manager-card">
       <header>
