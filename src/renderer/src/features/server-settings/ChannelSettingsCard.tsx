@@ -6,8 +6,10 @@ import { ChannelOverrideEditor } from './ChannelOverrideEditor';
 import type { Channel, Server } from '../../types';
 import type { ChannelManagerStatus } from './useChannelManager';
 
+type ChannelMemberOption = { user: { id: number; username: string; display_name: string } };
 type Props = {
   server: Server;
+  members: ChannelMemberOption[];
   channel: Channel;
   draft: Channel;
   status: ChannelManagerStatus;
@@ -20,7 +22,7 @@ type Props = {
   canMoveDown: boolean;
 };
 
-export function ChannelSettingsCard({ server, channel, draft, status, onRefresh, onDraftChange, onDelete, onReorder, onSave, canMoveUp, canMoveDown }: Props) {
+export function ChannelSettingsCard({ server, channel, members, draft, status, onRefresh, onDraftChange, onDelete, onReorder, onSave, canMoveUp, canMoveDown }: Props) {
   const disabled = status.type === 'loading';
   const isText = channel.type === 'text';
   const isVoice = channel.type === 'voice';
@@ -41,7 +43,7 @@ export function ChannelSettingsCard({ server, channel, draft, status, onRefresh,
       <ChannelBasics channel={channel} draft={draft} server={server} disabled={disabled} onChange={onDraftChange} />
       {isText && <TextChannelSettings draft={draft} disabled={disabled} onChange={onDraftChange} />}
       {isVoice && <VoiceChannelSettings draft={draft} disabled={disabled} onChange={onDraftChange} />}
-      {channel.type !== 'category' && <ChannelOverrideEditor server={server} channel={channel} onRefresh={onRefresh} />}
+      {channel.type !== 'category' && <ChannelOverrideEditor server={server} channel={channel} members={members} onRefresh={onRefresh} />}
       <button className="ghost" type="button" disabled={disabled} onClick={onSave}><Save size={14} />Применить</button>
     </article>
   );
