@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
-import { FolderPlus, Home, Plus, Search, Settings, Users } from 'lucide-react';
+import { FolderPlus, Plus, Search, Settings, Users } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
 import { DefaultAvatar } from '../../components/DefaultAvatar';
 import { Input } from '../../components/ui';
 import { ServerChannelTree } from '../server-channels/ServerChannelTree';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
-import type { FriendPayload, FriendRecord, Server } from '../../types';
+import type { Conversation, FriendPayload, FriendRecord, Server } from '../../types';
 import type { SidebarPin } from '../../components/AppChrome';
 import './WorkspaceNavigation.css';
 
@@ -19,6 +19,8 @@ type VoiceMember = {
 type Props = {
   servers: Server[];
   friends: FriendPayload;
+  conversations: Conversation[];
+  userId: number;
   currentServerId?: number;
   activeTabId: string;
   activeTabKind: string;
@@ -32,6 +34,7 @@ type Props = {
   onCreateServer: () => void;
   onSelectServer: (server: Server) => void;
   onOpenFriend: (username: string) => void;
+  onOpenConversation: (conversation: Conversation) => void;
   onServerContextMenu: (event: MouseEvent<HTMLButtonElement>, server: Server) => void;
   onFriendContextMenu: (event: MouseEvent<HTMLButtonElement>, friend: FriendRecord) => void;
   onCreateChannel: (server: Server, categoryId?: number) => void;
@@ -54,9 +57,9 @@ function friendStatus(record: FriendRecord) {
 }
 
 export function WorkspaceNavigation({
-  servers, friends, currentServerId, activeTabId, activeTabKind, unreadRequests,
+  servers, friends, conversations, userId, currentServerId, activeTabId, activeTabKind, unreadRequests,
   unreadChannelCounts, unreadChannelMentionCounts, voiceParticipantsByChannel, voiceSpeakingByChannel,
-  onOpenHome, onOpenFriends, onCreateServer, onSelectServer, onOpenFriend,
+  onOpenHome, onOpenFriends, onCreateServer, onSelectServer, onOpenFriend, onOpenConversation,
   onServerContextMenu, onFriendContextMenu, onCreateChannel, onCreateCategory,
   onOpenServerSettings, onOpenChannelSettings, onSelectTextChannel, onOpenVoiceChannel,
   onChannelContextMenu, children
@@ -158,20 +161,38 @@ export function WorkspaceNavigation({
                 <Search size={14} />
                 <Input value={friendQuery} onChange={(event) => setFriendQuery(event.target.value)} placeholder="Поиск друзей" aria-label="Поиск друзей" />
               </label>
-              <div className="hr-navigation-friend-list">
-                {filteredFriends.map((record) => (
-                  <button type="button" key={record.id} className="hr-navigation-friend"
-                    onClick={() => onOpenFriend(record.user.username)}
-                    onContextMenu={(event) => { event.preventDefault(); onFriendContextMenu(event, record); }}>
-                    <Avatar user={record.user} size={34} showStatus />
-                    <span><strong>{record.user.display_name || record.user.username}</strong><small>{friendStatus(record)}</small></span>
-                  </button>
-                ))}
-                {filteredFriends.length === 0 && <div className="hr-navigation-empty">
-                  <Users size={20} />
-                  <span>{friends.friends.length ? 'Ничего не найдено.' : 'Список друзей пока пуст.'}</span>
-                  <button type="button" className="link" onClick={onOpenFriends}>Открыть друзей</button>
-                </div>}
+              <div className="hr-navigation-social-scroll">
+                <div className="hr-navigation-friend-list">
+                  {filteredFriends.map((record) => (
+                    <button type="button" key={record.id} className="hr-navigation-friend"
+                      onClick={() => onOpenFriend(record.user.username)}
+                      onContextMenu={(event) => { event.preventDefault(); onFriendContextMenu(event, record); }}>
+                      <Avatar user={record.user} size={34} showStatus />
+                      <span><strong>{record.user.display_name || record.user.username}</strong><small>{friendStatus(record)}</small></span>
+                    </button>
+                  ))}
+                  {filteredFriends.length === 0 && <div className="hr-navigation-empty">
+                    <Users size={20} />
+                    <span>{friends.friends.length ? 'Ничего не найдено.' : 'Список друзей пока пуст.'}</span>
+                    <button type="button" className="link" onClick={onOpenFriends}>Открыть друзей</button>
+                  </div>}
+                </div>
+                <section className="hr-navigation-conversations">
+                  <div className="hr-navigation-section-title">Переписки</div>
+                  {conversations.map((conversation) => {
+                    const person = conversation.counterpart || conversation.participants.find((participant) => participant.id !== userId);
+                    const group = conversation.type === 'group' || conversation.participants.length > 2;
+                    const title = group ? conversation.title || 'Групповая беседа' : person?.display_name || person?.username || 'Диалог';
+                    const preview = conversation.last_message?.content?.trim() || (conversation.last_message ? 'Вложение' : 'Нет сообщений');
+                    return <button key={conversation.id} type="button"
+                      className={activeTabId === `dm:${conversation.id}` ? 'hr-navigation-conversation active' : 'hr-navigation-conversation'}
+                      onClick={() => onOpenConversation(conversation)}>
+                      {group || !person ? <span className="hr-navigation-group-avatar"><Users size={16} /></span> : <Avatar user={person} size={32} showStatus />}
+                      <span><strong>{title}</strong><small>{preview}</small></span>
+                    </button>;
+                  })}
+                  {conversations.length === 0 && <p className="hr-navigation-conversations-empty">Переписок пока нет.</p>}
+                </section>
               </div>
             </section>
           )}
