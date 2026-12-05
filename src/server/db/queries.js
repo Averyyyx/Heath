@@ -142,6 +142,13 @@ function createQueries(db) {
     ORDER BY sm.joined_at ASC
   `);
   const insertChannel = db.prepare('INSERT INTO channels (server_id, type, name, topic, position) VALUES (?, ?, ?, ?, ?)');
+  const insertChannelWithSettings = db.prepare(
+    'INSERT INTO channels (server_id, type, name, topic, position, category_id, slow_mode_seconds, is_nsfw, bitrate, user_limit, soundscape) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  );
+  const reorderChannels = db.transaction((serverId, channelIds) => {
+    const updatePosition = db.prepare('UPDATE channels SET position = ? WHERE id = ? AND server_id = ?');
+    channelIds.forEach((channelId, position) => updatePosition.run(position, channelId, serverId));
+  });
   const selectChannelById = db.prepare('SELECT * FROM channels WHERE id = ?');
   const listChannelsForServer = db.prepare('SELECT * FROM channels WHERE server_id = ? ORDER BY position ASC, id ASC');
   const insertServerMessage = db.prepare('INSERT INTO server_messages (server_id, channel_id, author_id, content, attachment, reply_to_message_id) VALUES (?, ?, ?, ?, ?, ?)');
@@ -330,6 +337,8 @@ function createQueries(db) {
     selectChannelMessageReadReceipt,
     listServerMembersDetailed,
     insertChannel,
+    insertChannelWithSettings,
+    reorderChannels,
     selectChannelById,
     listChannelsForServer,
     insertServerMessage,
