@@ -207,8 +207,8 @@ export function ChannelManager({ server, onRefresh }: Props) {
                   <div>
                     <strong>{channel.type === 'category' ? '▤' : isVoice ? '◖' : '#'} {channel.name}</strong>
                     <div className="hr-channel-order-controls">
-                      <button className="ghost-icon" type="button" title="Переместить выше" aria-label={`Переместить ${channel.name} выше`} disabled={siblingIndex === 0 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, -1)}>↑</button>
-                      <button className="ghost-icon" type="button" title="Переместить ниже" aria-label={`Переместить ${channel.name} ниже`} disabled={siblingIndex === siblings.length - 1 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, 1)}>↓</button>
+                      <button className="ghost-icon" type="button" aria-label={`Переместить ${channel.name} выше`} disabled={siblingIndex === 0 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, -1)}>↑</button>
+                      <button className="ghost-icon" type="button" aria-label={`Переместить ${channel.name} ниже`} disabled={siblingIndex === siblings.length - 1 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, 1)}>↓</button>
                       <button className="ghost danger tiny" type="button" onClick={() => void deleteChannel(channel)} disabled={channelStatus.type === 'loading'}>Удалить</button>
                     </div>
                     <small>{channel.type}</small>
