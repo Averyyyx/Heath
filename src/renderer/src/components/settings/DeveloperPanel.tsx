@@ -17,6 +17,16 @@ export function DeveloperPanel() {
         <div><p className="eyebrow">HEARTH INTERNAL</p><h2>Панель разработчика</h2><p className="muted">Сводка платформы и список учётных записей.</p></div>
         <Button variant="secondary" disabled={panel.status.type === 'loading'} onClick={() => void panel.refresh()}><RefreshCw size={14} />Обновить</Button>
       </header>
+      {panel.developerAccount && <section className="hr-developer-account-control">
+        <div><p className="eyebrow">ЗАЩИЩЁННАЯ УЧЁТНАЯ ЗАПИСЬ</p><strong>{panel.developerAccount.display_name || 'Hearth'}</strong>
+          <small>@{panel.developerAccount.username} · {panel.developerAccount.email}</small></div>
+        <Button variant="secondary" disabled={panel.status.type === 'loading'} onClick={() => void panel.rotateDeveloperPassword()}>Создать новый пароль</Button>
+        {panel.generatedPassword && <div className="hr-developer-one-time-password">
+          <strong>Новый пароль — сохраните его сейчас</strong>
+          <code>{panel.generatedPassword}</code>
+          <small>Пароль показан только в этой сессии и не сохраняется в открытом виде.</small>
+        </div>}
+      </section>}
       {panel.developerPremium && <section className="hr-developer-premium-control">
         <div><strong>Бесплатный Hearth Plus</strong><small>Пробный переключатель подписки для проверки функций. Действует только на аккаунте разработчика.</small></div>
         <span className={panel.developerPremium.active ? 'is-active' : ''}>{panel.developerPremium.active ? 'Активна' : 'Отключена'}</span>
