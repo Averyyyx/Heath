@@ -32,6 +32,12 @@
   letter-spacing: .12em;
 }
 
+.hr-server-settings-context-header .settings-close {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
 .hr-server-settings-context-header h1 {
   overflow: hidden;
   margin: 0;
