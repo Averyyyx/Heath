@@ -120,11 +120,11 @@ export function ChannelOverrideEditor({ server, channel, members, onRefresh }: P
           {FLAGS.map((flag) => (
             <div key={`${channel.id}-allow-${flag.value}`}>
               <label>
-                <Input type="checkbox" checked={Boolean(draft.allow & flag.value)} disabled={status.type === 'loading'} onChange={() => setDraft((current) => ({ ...current, allow: current.allow ^ flag.value, deny: current.deny & ~flag.value }))} />
+                <Input type="checkbox" disabled={status.type === 'loading'} checked={Boolean(draft.allow & flag.value)} disabled={status.type === 'loading'} onChange={() => setDraft((current) => ({ ...current, allow: current.allow ^ flag.value, deny: current.deny & ~flag.value }))} />
                 Allow {flag.label}
               </label>
               <label>
-                <Input type="checkbox" checked={Boolean(draft.deny & flag.value)} disabled={status.type === 'loading'} onChange={() => setDraft((current) => ({ ...current, deny: current.deny ^ flag.value, allow: current.allow & ~flag.value }))} />
+                <Input type="checkbox" disabled={status.type === 'loading'} checked={Boolean(draft.deny & flag.value)} disabled={status.type === 'loading'} onChange={() => setDraft((current) => ({ ...current, deny: current.deny ^ flag.value, allow: current.allow & ~flag.value }))} />
                 Deny {flag.label}
               </label>
             </div>
