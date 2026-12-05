@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../lib/api';
 
 export type DeveloperOverview = {
@@ -27,8 +27,10 @@ export function useDeveloperPanel() {
   const [search, setSearchValue] = useState('');
   const [offset, setOffset] = useState(0);
   const [status, setStatus] = useState<Status>({ type: 'loading', message: 'Загружаем панель…' });
+  const requestId = useRef(0);
 
   const refresh = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     setStatus({ type: 'loading', message: 'Обновляем данные…' });
     try {
       const query = new URLSearchParams({ q: search, limit: String(pageSize), offset: String(offset) });
@@ -40,6 +42,7 @@ export function useDeveloperPanel() {
         overviewResponse.json().catch(() => ({})),
         usersResponse.json().catch(() => ({}))
       ]);
+      if (currentRequest !== requestId.current) return;
       if (!overviewResponse.ok) throw new Error(overviewPayload.message || 'Не удалось загрузить сводку.');
       if (!usersResponse.ok) throw new Error(usersPayload.message || 'Не удалось загрузить пользователей.');
       setOverview(overviewPayload.overview);
@@ -47,6 +50,7 @@ export function useDeveloperPanel() {
       setTotal(Number(usersPayload.total) || 0);
       setStatus({ type: 'success', message: 'Данные обновлены' });
     } catch (error) {
+      if (currentRequest !== requestId.current) return;
       setStatus({ type: 'error', message: (error as Error).message });
     }
   }, [search, offset]);
