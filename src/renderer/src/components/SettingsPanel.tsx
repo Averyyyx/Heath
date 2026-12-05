@@ -541,6 +541,31 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
     }
   }
 
+  async function reorderChannel(channelId: number, direction: -1 | 1) {
+    if (!serverDetail) return;
+    const ordered = [...serverDetail.channels].sort((a, b) => a.position - b.position || a.id - b.id);
+    const currentIndex = ordered.findIndex((channel) => channel.id === channelId);
+    const targetIndex = currentIndex + direction;
+    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= ordered.length) return;
+    [ordered[currentIndex], ordered[targetIndex]] = [ordered[targetIndex], ordered[currentIndex]];
+    setChannelStatus({ type: 'loading', message: 'Меняем порядок каналов…' });
+    try {
+      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels/reorder`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelIds: ordered.map((channel) => channel.id) })
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.message || 'Не удалось изменить порядок каналов');
+      }
+      await refreshServers();
+      setChannelStatus({ type: 'success', message: 'Порядок каналов обновлён' });
+    } catch (error) {
+      setChannelStatus({ type: 'error', message: (error as Error).message });
+    }
+  }
+
   async function saveChannel(channelId: number) {
     if (!serverDetail) return;
     const draft = channelDrafts[channelId];
@@ -763,7 +788,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           <button className="primary" type="button" onClick={() => void createChannel()} disabled={channelStatus.type === 'loading'}><Hash size={14} />Создать</button>
         </div>
         <div className="channel-grid">
-          {serverDetail.channels.map((channel) => {
+          {[...serverDetail.channels].sort((a, b) => a.position - b.position || a.id - b.id).map((channel, channelIndex, orderedChannels) => {
             const draft = channelDrafts[channel.id] || channel;
             const isVoice = channel.type === 'voice';
             const liveChannel = serverDetail.channels.find((c) => c.id === channel.id);
@@ -775,7 +800,11 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                   {isVoice ? <Volume2 size={16} /> : <Hash size={16} />}
                   <div>
                     <strong>{channel.type === 'category' ? '▤' : isVoice ? '◖' : '#'} {channel.name}</strong>
-                    <button className="ghost danger tiny" type="button" onClick={() => void deleteChannel(channel)} disabled={channelStatus.type === 'loading'}>Удалить</button>
+                    <div className="channel-order-controls">
+                      <button className="ghost-icon" type="button" title="Переместить выше" aria-label={`Переместить ${channel.name} выше`} disabled={channelIndex === 0 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, -1)}>↑</button>
+                      <button className="ghost-icon" type="button" title="Переместить ниже" aria-label={`Переместить ${channel.name} ниже`} disabled={channelIndex === orderedChannels.length - 1 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, 1)}>↓</button>
+                      <button className="ghost danger tiny" type="button" onClick={() => void deleteChannel(channel)} disabled={channelStatus.type === 'loading'}>Удалить</button>
+                    </div>
                     <small>{channel.type}</small>
                   </div>
                 </header>
