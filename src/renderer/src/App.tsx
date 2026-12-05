@@ -1223,7 +1223,7 @@ export default function App() {
           </div>
 
           <div className={`hr-workbench ${activeTab.kind === 'settings' ? 'settings-active' : ''}`}>
-            <aside className={`hr-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} style={{ width: sidebarCollapsed ? 0 : sidebarWidth }}>
+            <aside className={`hr-workspace-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} style={{ width: sidebarCollapsed ? 0 : sidebarWidth }}>
               {!sidebarCollapsed && (
                 <WorkspaceNavigation
                   servers={servers}
