@@ -126,6 +126,15 @@ test('channel permission overrides validate targets and persist allow/deny flags
   assert.deepEqual(permissionCalls, [[3, 8, 1 << 3]]);
 });
 
+test('channel permission overrides support a member target', () => {
+  const { routes, insertCalls } = setup({ memberTarget: { user_id: 9 } });
+  const result = invoke(routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
+    targetType: 'member', targetId: 9, allow: 1 << 4, deny: 0
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(insertCalls.find((call) => call.override).override, [7, 'member', 9, 1 << 4, 0]);
+});
+
 test('channel permission overrides reject cross-space targets and unauthorized grants', () => {
   const crossSpace = setup({ roleTarget: { id: 12, server_id: 99 } });
   const missingTarget = invoke(crossSpace.routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
