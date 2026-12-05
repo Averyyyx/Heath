@@ -1,0 +1,54 @@
+.hr-theme-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.hr-theme-palette-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 82px;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease;
+}
+.hr-theme-palette-card:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+.hr-theme-palette-card.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.hr-theme-palette-card.locked { opacity: .84; }
+.hr-theme-palette-preview {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  height: 46px;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-hover);
+}
+.hr-theme-palette-preview i { display: block; width: 15px; height: 25px; border-radius: 5px; background: var(--accent); }
+.hr-theme-palette-preview i:nth-child(2) { height: 18px; opacity: .65; }
+.hr-theme-palette-preview i:nth-child(3) { height: 12px; opacity: .35; }
+.hr-theme-palette-card[data-palette='graphite'] .hr-theme-palette-preview i { background: #71879a; }
+.hr-theme-palette-card[data-palette='sage'] .hr-theme-palette-preview i { background: #78977f; }
+.hr-theme-palette-card[data-palette='ocean'] .hr-theme-palette-preview i { background: #6596ad; }
+.hr-theme-palette-card[data-palette='plum'] .hr-theme-palette-preview i { background: #987b98; }
+.hr-theme-palette-card[data-palette='sand'] .hr-theme-palette-preview i { background: #b08d5c; }
+.hr-theme-palette-copy { display: grid; gap: 3px; min-width: 0; }
+.hr-theme-palette-copy strong { font-size: var(--text-sm); }
+.hr-theme-palette-copy small { color: var(--text-muted); font-size: 11px; line-height: 1.35; }
+.hr-theme-plus-label {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  color: var(--text-faint);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
