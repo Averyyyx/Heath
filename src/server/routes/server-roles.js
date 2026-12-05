@@ -162,8 +162,12 @@ function registerMemberRoleRoute(context, helpers) {
       if (!authority.admin && (server.owner_id === memberId || getMemberCeiling(serverId, memberId) >= authority.ceiling)) {
         reject(403, 'You cannot change roles for a member at or above your role.');
       }
-      if (action === 'assign') assignRoleToMember.run(serverId, roleId, memberId);
-      else removeRoleFromMember.run(serverId, roleId, memberId);
+      if (action === 'assign') {
+        requireGrantablePermissions(Number(role.permissions) || 0, authority);
+        assignRoleToMember.run(serverId, roleId, memberId);
+      } else {
+        removeRoleFromMember.run(serverId, roleId, memberId);
+      }
       broadcastServerUpdate(serverId);
       return res.json({ members: listServerMembersSerialized(serverId) });
     } catch (error) {
