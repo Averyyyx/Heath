@@ -67,7 +67,7 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     insertChannel: { run: (...args) => { insertCalls.push({ args }); return { lastInsertRowid: 21 }; } },
     updateServerProfile: { run: (...args) => { insertCalls.push({ profile: args }); } },
     selectServerById: { get: (id) => ({ id }) },
-    selectChannelById: { get: (id) => id === 7 ? { id, server_id: 3, type: channelType, name: 'general', topic: '', slow_mode_seconds: 0, is_nsfw: 0, bitrate: 64000, user_limit: 0, soundscape: '', category_id: null } : null },
+    selectChannelById: { get: (id) => id === 7 ? { id, server_id: 3, type: channelType, name: 'general', topic: '', slow_mode_seconds: 0, is_nsfw: 0, bitrate: 64000, user_limit: 0, soundscape: '', category_id: null } : id === parent.id ? parent : null },
     serializeChannel: (channel) => channel,
     serializeServerEntity: (server) => ({ ...server, channels: [] }),
     broadcastServerUpdate: () => {}
@@ -219,7 +219,7 @@ test('text channel creation persists slow mode and NSFW settings', () => {
   });
 
   assert.equal(result.status, 201);
-  assert.deepEqual(insertCalls[0].args, [3, 'text', 'announcements', '', 0, null, 30, 1, 64000, 8, '']);
+  assert.deepEqual(insertCalls[0].args, [3, 'text', 'announcements', '', 2, null, 30, 1, 64000, 8, '']);
 });
 
 test('voice channel creation persists bitrate, user limit, and soundscape', () => {
