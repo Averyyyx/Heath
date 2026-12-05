@@ -61,12 +61,14 @@ export function ServerChannelTree({
         </div>)}
       </div>;
     }
-    return <button type="button" key={channel.id}
-      className={`sidebar-row channel-row ${activeTabId === target.id ? 'active' : ''} ${unreadChannelCounts[channel.id] ? 'has-unread' : ''} ${unreadChannelMentionCounts[channel.id] ? 'has-mention' : ''}`}
-      onClick={(event) => onSelectTextChannel(server, channel.id, event.ctrlKey || event.metaKey)}
+    const canView = channel.canView !== false;
+    return <button type="button" key={channel.id} disabled={!canView}
+      className={`sidebar-row channel-row ${activeTabId === target.id ? 'active' : ''} ${!canView ? 'locked' : ''} ${unreadChannelCounts[channel.id] ? 'has-unread' : ''} ${unreadChannelMentionCounts[channel.id] ? 'has-mention' : ''}`}
+      data-tooltip={canView ? undefined : 'Нет права просматривать этот канал'}
+      onClick={(event) => { if (canView) onSelectTextChannel(server, channel.id, event.ctrlKey || event.metaKey); }}
       onAuxClick={(event) => { if (event.button === 1) { event.preventDefault(); onSelectTextChannel(server, channel.id, true); } }}
       onContextMenu={(event) => onChannelContextMenu(event, target)}>
-      <HashIcon /><span className="sidebar-row-text"><strong>{channel.name}</strong></span>
+      {canView ? <HashIcon /> : <Lock size={14} />}<span className="sidebar-row-text"><strong>{channel.name}</strong></span>
       {unreadChannelCounts[channel.id] > 0 && <span className="sidebar-count-badge" data-tooltip={`${unreadChannelCounts[channel.id]} новых сообщений`}>{unreadChannelCounts[channel.id] > 99 ? '99+' : unreadChannelCounts[channel.id]}</span>}
       {unreadChannelMentionCounts[channel.id] > 0 && <span className="sidebar-mention-badge" data-tooltip={`${unreadChannelMentionCounts[channel.id]} упоминаний`}>@{unreadChannelMentionCounts[channel.id] > 99 ? '99+' : unreadChannelMentionCounts[channel.id]}</span>}
     </button>;
