@@ -118,20 +118,25 @@ function ensureChannelAccess(serverId, channelId, userId, cachedMemberRoles = nu
   const memberRoles = cachedMemberRoles ?? selectMemberRoles.all(server.id, userId);
   const basePermissions = computeBasePermissions(server.id, userId, memberRoles);
   const overrides = selectOverridesForChannel.all(channel.id);
-  let permissions = basePermissions;
+  let roleAllow = 0;
+  let roleDeny = 0;
+  let memberOverride = null;
 
   overrides.forEach((override) => {
-    if (override.target_type === 'role') {
-      const hasRole = memberRoles.some((role) => role.id === override.target_id);
-      if (hasRole) {
-        permissions &= ~override.deny;
-        permissions |= override.allow;
-      }
+    if (override.target_type === 'role' && memberRoles.some((role) => role.id === override.target_id)) {
+      roleAllow |= override.allow;
+      roleDeny |= override.deny;
     } else if (override.target_type === 'member' && override.target_id === userId) {
-      permissions &= ~override.deny;
-      permissions |= override.allow;
+      memberOverride = override;
     }
   });
+
+  // Aggregate role rules before applying them so database row order cannot
+  // change the effective permissions. Explicit member rules take precedence.
+  let permissions = (basePermissions & ~roleDeny) | roleAllow;
+  if (memberOverride) {
+    permissions = (permissions & ~memberOverride.deny) | memberOverride.allow;
+  }
 
   return { server, membership, channel, permissions, overrides };
 }
