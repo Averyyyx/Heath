@@ -211,16 +211,24 @@
   font-size: 12px;
 }
 
-.hr-navigation-friend-list {
+.hr-navigation-social-scroll {
   display: flex;
   min-height: 0;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 3px;
+  gap: 12px;
   padding: 3px 7px 10px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+}
+
+.hr-navigation-friend-list {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 3px;
+  overflow: visible;
 }
 
 .hr-navigation-friend {
@@ -365,4 +373,88 @@
   width: 28px;
   height: 28px;
   flex: 0 0 28px;
+}
+
+.hr-navigation-conversations {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.hr-navigation-section-title {
+  padding: 2px 8px 5px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.hr-navigation-conversation {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.hr-navigation-conversation:hover {
+  border-color: var(--border);
+  background: var(--surface-hover);
+}
+
+.hr-navigation-conversation.active {
+  border-color: var(--border);
+  background: var(--surface-active);
+}
+
+.hr-navigation-conversation > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hr-navigation-conversation strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hr-navigation-conversation small {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hr-navigation-group-avatar {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.hr-navigation-conversations-empty {
+  margin: 0;
+  padding: 7px 8px;
+  color: var(--text-faint);
+  font-size: 11px;
 }
