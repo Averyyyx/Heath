@@ -705,6 +705,32 @@ export function MessengerWorkspace({
     activeServer.owner_id === user.id
     || hasServerPermission(activeServer.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER)
   ));
+  const canManageRoles = Boolean(activeServer && hasServerPermission(
+    activeServer.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES
+  ));
+
+  async function toggleMemberRole(member: ServerMember, roleId: number) {
+    if (!activeServer || memberActionBusy) return;
+    const role = activeServer.roles.find((item) => item.id === roleId);
+    if (!role || role.is_default || role.can_manage === false) return;
+    const assigned = member.roles.some((item) => item.id === roleId);
+    setMemberActionBusy(true);
+    setMembersError('');
+    try {
+      const response = await apiFetch(`/api/servers/${activeServer.id}/members/${member.user.id}/roles`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roleId, action: assigned ? 'remove' : 'assign' })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || 'Не удалось изменить роль участника.');
+      setServerMembers(payload.members || []);
+      setMemberContext(null);
+    } catch (error) {
+      setMembersError((error as Error).message);
+    } finally {
+      setMemberActionBusy(false);
+    }
+  }
 
   async function kickServerMember(member: ServerMember) {
     if (!activeServer || memberActionBusy) return;
@@ -1734,9 +1760,9 @@ export function MessengerWorkspace({
             {membersError && <p className="status error">{membersError}</p>}
             {!membersLoading && !membersError && <div className="channel-member-list">
               {serverMembers.map((member) => (
-                <article key={member.id} className={`channel-member-row ${canManageMembers && member.user.id !== user.id && member.role !== 'owner' ? 'is-manageable' : ''}`}
+                <article key={member.id} className={`channel-member-row ${(canManageMembers || canManageRoles) && member.user.id !== user.id && member.role !== 'owner' ? 'is-manageable' : ''}`}
                   onContextMenu={(event) => {
-                    if (!canManageMembers || member.user.id === user.id || member.role === 'owner') return;
+                    if ((!canManageMembers && !canManageRoles) || member.user.id === user.id || member.role === 'owner') return;
                     event.preventDefault();
                     setMemberContext({ x: event.clientX, y: event.clientY, member });
                   }}>
@@ -1767,16 +1793,30 @@ export function MessengerWorkspace({
       {memberContext && (
         <div className="message-context-backdrop" onPointerDown={() => setMemberContext(null)}>
           <div className="hr-context-menu hr-member-context-menu" style={{
-            left: Math.min(memberContext.x, window.innerWidth - 230),
-            top: Math.min(memberContext.y, window.innerHeight - 110)
+            left: Math.max(8, Math.min(memberContext.x, window.innerWidth - 250)),
+            top: Math.max(8, Math.min(memberContext.y, window.innerHeight - 360))
           }} onPointerDown={(event) => event.stopPropagation()}>
             <div className="hr-member-context-heading">
               <strong>{memberContext.member.nickname || memberContext.member.user.display_name || memberContext.member.user.username}</strong>
               <small>@{memberContext.member.user.username}</small>
             </div>
-            <button type="button" className="danger" disabled={memberActionBusy} onClick={() => void kickServerMember(memberContext.member)}>
-              {memberActionBusy ? 'Исключаем…' : 'Исключить из пространства'}
-            </button>
+            {canManageRoles && activeServer && activeServer.roles.some((role) => !role.is_default && role.can_manage !== false) && (
+              <div className="hr-member-role-actions">
+                <small>Роли участника</small>
+                {activeServer.roles.filter((role) => !role.is_default && role.can_manage !== false).map((role) => {
+                  const assigned = memberContext.member.roles.some((item) => item.id === role.id);
+                  return <button key={role.id} type="button" className="context-menu-action" disabled={memberActionBusy}
+                    aria-pressed={assigned} onClick={() => void toggleMemberRole(memberContext.member, role.id)}>
+                    <span className="hr-member-role-check">{assigned ? '✓' : '+'}</span>
+                    <span style={{ color: role.color }}>{role.name}</span>
+                    <span className="hr-member-role-state">{assigned ? 'Назначена' : 'Назначить'}</span>
+                  </button>;
+                })}
+              </div>
+            )}
+            {canManageMembers && <button type="button" className="danger" disabled={memberActionBusy} onClick={() => void kickServerMember(memberContext.member)}>
+              {memberActionBusy ? 'Выполняется…' : 'Исключить из пространства'}
+            </button>}
           </div>
         </div>
       )}
