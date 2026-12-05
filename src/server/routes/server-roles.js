@@ -27,8 +27,9 @@ function createRoleHelpers(context) {
     return { server, permissions, admin: false, ceiling: positions.length ? Math.max(...positions) : -Infinity };
   }
 
-  function requireGrantablePermissions(permissions, authority) {
-    if (!authority.admin && (permissions & ~authority.permissions) !== 0) {
+  function requireGrantablePermissions(permissions, authority, existingPermissions = 0) {
+    const newlyGranted = permissions & ~existingPermissions;
+    if (!authority.admin && (newlyGranted & ~authority.permissions) !== 0) {
       reject(403, 'You cannot grant permissions you do not have.');
     }
   }
@@ -101,7 +102,7 @@ function registerUpdateRoleRoute(context, helpers) {
       requireRoleBelow(role, authority);
       const payload = validateRoleInput(req.body || {}, role);
       if (!authority.admin && (payload.permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN) reject(403, 'Only a space owner or administrator can grant administrator permission.');
-      requireGrantablePermissions(payload.permissions, authority);
+      requireGrantablePermissions(payload.permissions, authority, Number(role.permissions) || 0);
       if (!authority.admin && payload.position >= authority.ceiling) reject(403, 'A role cannot be moved to or above your highest role.');
       updateRole.run(payload.name, payload.color, payload.position, payload.permissions, role.is_default ? 1 : 0, roleId);
       broadcastServerUpdate(serverId);
