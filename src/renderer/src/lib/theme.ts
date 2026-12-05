@@ -4,6 +4,23 @@ export type ThemeChoice = 'light' | 'dark' | 'system';
 
 export const THEME_CHOICES: ThemeChoice[] = ['light', 'dark', 'system'];
 
+export type PaletteChoice = 'hearth' | 'graphite' | 'sage' | 'ocean' | 'plum' | 'sand';
+export const PALETTE_CHOICES: PaletteChoice[] = ['hearth', 'graphite', 'sage', 'ocean', 'plum', 'sand'];
+
+export function isPaletteChoice(value: unknown): value is PaletteChoice {
+  return PALETTE_CHOICES.includes(value as PaletteChoice);
+}
+
+export function normalizePaletteChoice(value: unknown): PaletteChoice {
+  if (value === 'terracotta' || value === 'violet') return 'hearth';
+  return isPaletteChoice(value) ? value : 'hearth';
+}
+
+export function applyPalette(value: unknown): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.palette = normalizePaletteChoice(value);
+}
+
 export function isThemeChoice(value: unknown): value is ThemeChoice {
   return value === 'light' || value === 'dark' || value === 'system';
 }
