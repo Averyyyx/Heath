@@ -85,6 +85,27 @@ test('rejects a checksum mismatch and removes the downloaded installer', async (
   }
 });
 
+test('honors skip even when a verified installer is already cached', async () => {
+  const bytes = Buffer.alloc(4096, 5);
+  const expectedHash = crypto.createHash('sha256').update(bytes).digest('hex');
+  let requested = false;
+  const harness = createHarness({
+    fetch: async () => { requested = true; },
+    skipRequested: () => true
+  });
+  try {
+    const updatesDirectory = path.join(harness.root, 'updates');
+    fs.mkdirSync(updatesDirectory, { recursive: true });
+    fs.writeFileSync(path.join(updatesDirectory, 'Hearth-0.1.0-Setup.exe'), bytes);
+    const result = await harness.downloader.downloadAndVerifyUpdate(assetFor(bytes), expectedHash, '0.1.0');
+    assert.equal(result, null);
+    assert.equal(requested, false);
+    assert.equal(harness.statuses.at(-1)[0], 'skipped');
+  } finally {
+    harness.cleanup();
+  }
+});
+
 test('refuses non-HTTPS installer URLs before making a request', async () => {
   let requested = false;
   const harness = createHarness({ fetch: async () => { requested = true; } });
