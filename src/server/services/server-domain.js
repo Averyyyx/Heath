@@ -6,7 +6,7 @@ function createServerDomainServices(dependencies) {
     db, hasPermission, insertAttachmentRecord, insertMessage,
     insertServerAttachmentRecord, insertServerMessage, insertServerSettings, insertUserSettings, io,
     listChannelsForServer, listFriendships, listMessageReactions, listServerMembers, listServerMembersDetailed,
-    normalizeBadges, sanitizeUser, selectChannelById, selectChannelMessageReadReceipt, selectConversationById,
+    sanitizeUser, selectChannelById, selectChannelMessageReadReceipt, selectConversationById,
     selectFriendshipBetween, selectLastMessageForConversation, selectMemberRoles, selectMessageDeliverySummary, selectMessagePin,
     selectMessageWithAuthor, selectOverridesForChannel, selectParticipant, selectParticipants, selectRolesForServer,
     selectServerById, selectServerMember, selectServerMessageWithAuthor, selectServerSettings, selectUserById,
@@ -15,6 +15,9 @@ function createServerDomainServices(dependencies) {
   } = dependencies;
 
   const { createMessageSerializers } = require('./message-serializers');
+  const { createUserSettingsService } = require('./user-settings');
+  const { getUserSettings, updateUserSettingsRecord } = createUserSettingsService({ db, insertUserSettings, selectUserSettings, selectUserById, updateUserSettings });
+  const { getServerSettings, updateServerSettingsRecord } = require('./server-settings').createServerSettingsService({ selectServerSettings, insertServerSettings, updateServerSettings, selectChannelById });
 
 function broadcastUserUpdate(updatedUser) {
   if (!updatedUser || !io) return;
@@ -104,7 +107,7 @@ function ensurePermission(serverId, userId, required) {
   return permissions;
 }
 
-function ensureChannelAccess(serverId, channelId, userId) {
+function ensureChannelAccess(serverId, channelId, userId, cachedMemberRoles = null) {
   const channel = selectChannelById.get(channelId);
   if (!channel || channel.server_id !== serverId) {
     const error = new Error('Channel not found');
@@ -112,35 +115,46 @@ function ensureChannelAccess(serverId, channelId, userId) {
     throw error;
   }
   const { server, membership } = ensureServerMembership(serverId, userId);
-  const memberRoles = selectMemberRoles.all(server.id, userId);
+  const memberRoles = cachedMemberRoles ?? selectMemberRoles.all(server.id, userId);
   const basePermissions = computeBasePermissions(server.id, userId, memberRoles);
   const overrides = selectOverridesForChannel.all(channel.id);
-  let permissions = basePermissions;
+  let roleAllow = 0;
+  let roleDeny = 0;
+  let memberOverride = null;
 
   overrides.forEach((override) => {
-    if (override.target_type === 'role') {
-      const hasRole = memberRoles.some((role) => role.id === override.target_id);
-      if (hasRole) {
-        permissions &= ~override.deny;
-        permissions |= override.allow;
-      }
+    if (override.target_type === 'role' && memberRoles.some((role) => role.id === override.target_id)) {
+      roleAllow |= override.allow;
+      roleDeny |= override.deny;
     } else if (override.target_type === 'member' && override.target_id === userId) {
-      permissions &= ~override.deny;
-      permissions |= override.allow;
+      memberOverride = override;
     }
   });
 
-  return { server, membership, channel, permissions };
+  // Aggregate role rules before applying them so database row order cannot
+  // change the effective permissions. Explicit member rules take precedence.
+  let permissions = (basePermissions & ~roleDeny) | roleAllow;
+  if (memberOverride) {
+    permissions = (permissions & ~memberOverride.deny) | memberOverride.allow;
+  }
+
+  return { server, membership, channel, permissions, overrides };
 }
 
-function serializeChannel(channel, currentUserId = null) {
+function serializeChannel(channel, currentUserId = null, cachedMemberRoles = null) {
   if (!channel) return null;
-  const overrides = selectOverridesForChannel.all(channel.id).map((override) => ({
+  let access = null;
+  if (Number.isInteger(currentUserId)) {
+    try { access = ensureChannelAccess(channel.server_id, channel.id, currentUserId, cachedMemberRoles); }
+    catch { access = null; }
+  }
+  const overrides = (access?.overrides ?? selectOverridesForChannel.all(channel.id)).map((override) => ({
     target_type: override.target_type,
     target_id: override.target_id,
     allow: override.allow,
     deny: override.deny
   }));
+  const channelPermissions = access?.permissions ?? 0;
   return {
     id: channel.id,
     server_id: channel.server_id,
@@ -148,21 +162,20 @@ function serializeChannel(channel, currentUserId = null) {
     name: channel.name,
     topic: channel.topic,
     position: channel.position,
+    category_id: channel.category_id ?? null,
     slow_mode_seconds: channel.slow_mode_seconds || 0,
     is_nsfw: Boolean(channel.is_nsfw),
     bitrate: channel.bitrate || 64000,
     user_limit: channel.user_limit || 0,
     soundscape: channel.soundscape || '',
-    ...(channel.type === 'voice' && Number.isInteger(currentUserId) ? (() => {
-      try {
-        const access = ensureChannelAccess(channel.server_id, channel.id, currentUserId);
-        return {
-          canConnect: hasPermission(access.permissions, PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.CONNECT_VOICE),
-          canSpeak: hasPermission(access.permissions, PERMISSIONS.SPEAK_VOICE),
-          canStream: hasPermission(access.permissions, PERMISSIONS.STREAM)
-        };
-      } catch { return { canConnect: false, canSpeak: false, canStream: false }; }
-    })() : {}),
+    ...(Number.isInteger(currentUserId) ? {
+      canView: hasPermission(channelPermissions || 0, PERMISSIONS.VIEW_CHANNEL),
+      ...(channel.type === 'voice' ? {
+        canConnect: hasPermission(channelPermissions || 0, PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.CONNECT_VOICE),
+        canSpeak: hasPermission(channelPermissions || 0, PERMISSIONS.SPEAK_VOICE),
+        canStream: hasPermission(channelPermissions || 0, PERMISSIONS.STREAM)
+      } : {})
+    } : {}),
     overrides,
     created_at: channel.created_at
   };
@@ -170,14 +183,29 @@ function serializeChannel(channel, currentUserId = null) {
 
 function serializeServerEntity(server, currentUserId) {
   if (!server) return null;
-  const channels = listChannelsForServer.all(server.id).map((channel) => serializeChannel(channel, currentUserId));
-  const roles = selectRolesForServer.all(server.id).map((role) => ({
+  const memberRoles = selectMemberRoles.all(server.id, currentUserId);
+  const currentPermissions = computeBasePermissions(server.id, currentUserId, memberRoles);
+  const serializedChannels = listChannelsForServer.all(server.id).map((channel) => serializeChannel(channel, currentUserId, memberRoles));
+  const canManageChannels = hasPermission(currentPermissions, PERMISSIONS.MANAGE_CHANNELS);
+  const visibleChannelIds = new Set(serializedChannels
+    .filter((channel) => channel.type !== 'category' && (canManageChannels || channel.canView !== false))
+    .map((channel) => channel.id));
+  const channels = serializedChannels.filter((channel) => channel.type === 'category'
+    ? canManageChannels || serializedChannels.some((child) => child.category_id === channel.id && visibleChannelIds.has(child.id))
+    : canManageChannels || channel.canView !== false);
+  const roles = selectRolesForServer.all(server.id);
+  const roleCeiling = memberRoles.length
+    ? Math.max(...memberRoles.map((role) => Number(role.position)).filter(Number.isFinite))
+    : Number(roles.find((role) => role.is_default)?.position ?? -Infinity);
+  const canManageEveryRole = server.owner_id === currentUserId || hasPermission(currentPermissions, PERMISSIONS.ADMIN);
+  const serializedRoles = roles.map((role) => ({
     id: role.id,
     name: role.name,
     color: role.color,
     position: role.position,
     permissions: role.permissions,
-    is_default: Boolean(role.is_default)
+    is_default: Boolean(role.is_default),
+    can_manage: canManageEveryRole || Number(role.position) < roleCeiling
   }));
   const membership = selectServerMember.get(server.id, currentUserId);
   return {
@@ -187,7 +215,8 @@ function serializeServerEntity(server, currentUserId) {
     description: server.description,
     owner_id: server.owner_id,
     role: membership?.role || 'member',
-    roles,
+    current_permissions: currentPermissions,
+    roles: serializedRoles,
     channels,
     created_at: server.created_at
   };
@@ -201,7 +230,8 @@ function listServerMembersSerialized(serverId) {
       username: member.username,
       display_name: member.display_name,
       avatar_url: member.avatar_url,
-      avatar_color: member.avatar_color || '#D97757'
+      avatar_color: member.avatar_color || '#D97757',
+      badges: member.is_developer ? ['dev'] : []
     },
     role: member.role,
     nickname: member.nickname,
@@ -215,75 +245,6 @@ function listServerMembersSerialized(serverId) {
   }));
 }
 
-function getUserSettings(userId) {
-  let settings = selectUserSettings.get(userId);
-  if (!settings) {
-    insertUserSettings.run(userId);
-    settings = selectUserSettings.get(userId);
-  }
-  return {
-    theme: settings.theme,
-    accent: settings.accent,
-    background_url: settings.background_url,
-    reduce_motion: Boolean(settings.reduce_motion),
-    badges: normalizeBadges(settings.badges)
-  };
-}
-
-function updateUserSettingsRecord(userId, payload) {
-  const allowedThemes = ['light', 'dark', 'system'];
-  const allowedAccents = ['terracotta'];
-  const theme = allowedThemes.includes(payload.theme) ? payload.theme : 'system';
-  const accent = allowedAccents.includes(payload.accent) ? payload.accent : 'terracotta';
-  const background = (payload.background_url || '').trim().slice(0, 512);
-  const reduceMotion = payload.reduce_motion ? 1 : 0;
-  const badges = JSON.stringify(payload.badges || []);
-  updateUserSettings.run(theme, accent, background, reduceMotion, badges, userId);
-  return getUserSettings(userId);
-}
-
-function getServerSettings(serverId) {
-  let settings = selectServerSettings.get(serverId);
-  if (!settings) {
-    insertServerSettings.run(serverId);
-    settings = selectServerSettings.get(serverId);
-  }
-  return {
-    default_notifications: settings.default_notifications,
-    verification_level: settings.verification_level,
-    system_channel_id: settings.system_channel_id,
-    banner_url: settings.banner_url,
-    premium_theme: settings.premium_theme
-  };
-}
-
-function updateServerSettingsRecord(serverId, payload) {
-  const notifications = ['all', 'mentions'].includes(payload.default_notifications)
-    ? payload.default_notifications
-    : 'all';
-  const verificationLevels = ['none', 'low', 'medium', 'high'];
-  const verification = verificationLevels.includes(payload.verification_level)
-    ? payload.verification_level
-    : 'low';
-  let systemChannelId = null;
-  if (Number.isFinite(payload.system_channel_id)) {
-    const channel = selectChannelById.get(payload.system_channel_id);
-    if (channel && channel.server_id === serverId) {
-      systemChannelId = channel.id;
-    }
-  }
-  const banner = (payload.banner_url || '').trim().slice(0, 512);
-  const premiumTheme = (payload.premium_theme || '').trim().slice(0, 120);
-  updateServerSettings.run(
-    notifications,
-    verification,
-    systemChannelId,
-    banner,
-    premiumTheme,
-    serverId
-  );
-  return getServerSettings(serverId);
-}
 
 function listVoiceParticipants(channelId) {
   return selectVoiceSessionsByChannel.all(channelId).map((session) => {
@@ -300,7 +261,8 @@ function listVoiceParticipants(channelId) {
         username: session.username,
         display_name: session.display_name,
         avatar_url: session.avatar_url,
-        avatar_color: session.avatar_color || '#D97757'
+        avatar_color: session.avatar_color || '#D97757',
+        badges: session.is_developer ? ['dev'] : []
       },
       muted: Boolean(session.muted),
       deafened: Boolean(session.deafened),
@@ -318,8 +280,6 @@ function broadcastVoiceState(channelId) {
     participants
   });
 }
-
-
 
 function ensureConversationAccess(conversationId, userId) {
   const conversation = selectConversationById.get(conversationId);
@@ -369,9 +329,16 @@ function broadcastServerUpdate(serverId) {
   const server = selectServerById.get(serverId);
   if (!server) return;
   const members = listServerMembers.all(serverId);
+  const channels = listChannelsForServer.all(serverId);
   members.forEach((member) => {
-    io.to(getUserRoom(member.user_id)).emit('server:upsert', {
-      server: serializeServerEntity(server, member.user_id)
+    const userRoom = getUserRoom(member.user_id);
+    const payload = serializeServerEntity(server, member.user_id);
+    io.to(userRoom).emit('server:upsert', { server: payload });
+    const visibleChannelIds = new Set(payload.channels.filter((channel) => channel.canView !== false).map((channel) => channel.id));
+    channels.forEach((channel) => {
+      if (!visibleChannelIds.has(channel.id)) {
+        io.in?.(userRoom)?.socketsLeave?.(getChannelRoom(channel.id));
+      }
     });
   });
 }
@@ -384,6 +351,10 @@ function emitChannelMessage(message) {
     message
   });
   listServerMembers.all(message.server_id).forEach((member) => {
+    try {
+      const access = ensureChannelAccess(message.server_id, message.channel_id, member.user_id);
+      if (!hasPermission(access.permissions, PERMISSIONS.VIEW_CHANNEL)) return;
+    } catch { return; }
     io.to(getUserRoom(member.user_id)).emit('channel:message:notify', {
       serverId: message.server_id,
       channelId: message.channel_id,

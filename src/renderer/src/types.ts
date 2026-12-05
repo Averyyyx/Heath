@@ -26,6 +26,7 @@ export type User = {
   custom_status?: string;
   last_online?: string;
   last_read_message_id?: number | null;
+  badges?: string[];
 };
 
 export type Friend = {
@@ -87,6 +88,7 @@ export type MessageAuthor = {
   avatar_url: string;
   avatar_color?: string;
   avatar_preset?: number | null;
+  badges?: string[];
 };
 
 export type MessageReaction = {
@@ -119,11 +121,13 @@ export type Message = {
   delivery?: MessageDelivery | null;
 };
 
+export type ConversationParticipant = User & { conversation_role?: 'owner' | 'member' };
+
 export type Conversation = {
   id: number;
   type: 'dm' | 'group' | string;
   title: string | null;
-  participants: User[];
+  participants: ConversationParticipant[];
   counterpart?: User | null;
   last_message?: Message | null;
   updated_at: string;
@@ -132,14 +136,16 @@ export type Conversation = {
 export type Channel = {
   id: number;
   server_id: number;
-  type: 'text' | 'voice' | string;
+  type: 'text' | 'voice' | 'category' | string;
   name: string;
   topic: string;
   position: number;
+  category_id?: number | null;
   slow_mode_seconds: number;
   is_nsfw: boolean;
   bitrate: number;
   user_limit: number;
+  canView?: boolean;
   canConnect?: boolean;
   canSpeak?: boolean;
   canStream?: boolean;
@@ -155,6 +161,7 @@ export type ServerRole = {
   position: number;
   permissions: number;
   is_default: boolean;
+  can_manage?: boolean;
 };
 
 export type VoiceParticipant = {
@@ -171,6 +178,7 @@ export type Server = {
   description: string;
   owner_id: number;
   role: string;
+  current_permissions?: number;
   roles: ServerRole[];
   channels: Channel[];
   created_at: string;

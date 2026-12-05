@@ -16,7 +16,6 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
     db.prepare('INSERT OR IGNORE INTO http_sessions (sid, sess, expires_at) SELECT sid, sess, expires_at FROM app_sessions').run();
   }
 
-  
   db.prepare(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -74,6 +73,31 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
   ensureUserColumn('email_verified', `email_verified INTEGER DEFAULT 0`);
   ensureUserColumn('twofa_secret', `twofa_secret TEXT`);
   ensureUserColumn('twofa_enabled', `twofa_enabled INTEGER DEFAULT 0`);
+  ensureUserColumn('is_developer', 'is_developer INTEGER DEFAULT 0');
+
+  db.prepare(`
+    CREATE TABLE IF NOT EXISTS user_bans (
+      user_id INTEGER PRIMARY KEY,
+      reason TEXT NOT NULL,
+      banned_by INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      expires_at DATETIME,
+      FOREIGN KEY(user_id) REFERENCES users(id),
+      FOREIGN KEY(banned_by) REFERENCES users(id)
+    )
+  `).run();
+  db.prepare(`
+    CREATE TABLE IF NOT EXISTS admin_audit_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      actor_id INTEGER NOT NULL,
+      action TEXT NOT NULL,
+      target_user_id INTEGER,
+      reason TEXT DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(actor_id) REFERENCES users(id),
+      FOREIGN KEY(target_user_id) REFERENCES users(id)
+    )
+  `).run();
   
   db.prepare(`
     CREATE TABLE IF NOT EXISTS oauth_accounts (
@@ -206,6 +230,8 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
   ensureChannelColumn('user_limit', 'user_limit INTEGER DEFAULT 8');
   db.prepare('UPDATE channels SET user_limit = 8 WHERE user_limit IS NULL OR user_limit = 0').run();
   ensureChannelColumn('soundscape', "soundscape TEXT DEFAULT ''");
+  ensureChannelColumn('category_id', 'category_id INTEGER REFERENCES channels(id)');
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_channels_category ON channels(server_id, category_id, position, id)').run();
   
   db.prepare(`
     CREATE TABLE IF NOT EXISTS server_messages (
@@ -439,8 +465,6 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
   // Voice sessions are ephemeral: never restore ghost participants after a process restart.
   db.prepare('DELETE FROM voice_sessions').run();
   
-  
-
   return db;
 }
 

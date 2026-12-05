@@ -18,8 +18,6 @@ function createDevAccountSeeder({
   selectUserById,
   markProfile,
   updatePasswordHash,
-  getUserSettings,
-  updateUserSettings,
   selectPremiumPlanBySlug,
   db,
   logger = console
@@ -44,7 +42,7 @@ function createDevAccountSeeder({
       const password = configuredPassword || randomBytes(12).toString('base64url');
       const result = insertUser.run(
         email,
-        generateHandleFromEmail(email),
+        generateHandleFromEmail('hearth@hearth.local'),
         bcrypt.hashSync(password, 12),
         '',
         1,
@@ -52,7 +50,7 @@ function createDevAccountSeeder({
         null
       );
       user = selectUserById.get(result.lastInsertRowid);
-      markProfile.run('Hearth Dev', user.username, '0001', '', '#D97757', 0, 0, 'Hearth Dev', user.username, user.id);
+      markProfile.run('Hearth', user.username, '0001', '', '#D97757', 0, 0, 'Hearth', user.username, user.id);
       user = selectUserById.get(user.id);
 
       if (configuredPassword) {
@@ -67,16 +65,11 @@ function createDevAccountSeeder({
       logger.log('Dev account password updated from HEARTH_DEV_PASSWORD.');
     }
 
-    const settings = getUserSettings(user.id);
-    const badges = Array.from(new Set([...settings.badges, 'dev', 'premium']));
-    updateUserSettings.run(
-      settings.theme,
-      settings.accent,
-      settings.background_url,
-      settings.reduce_motion ? 1 : 0,
-      JSON.stringify(badges),
-      user.id
-    );
+    const developerHandle = /^hearth\d*$/.test(user.username) ? user.username : generateHandleFromEmail('hearth@hearth.local');
+    const avatarPreset = Number.isInteger(user.avatar_preset) ? user.avatar_preset : 0;
+    markProfile.run('Hearth', developerHandle, '0001', '', '#D97757', avatarPreset, avatarPreset, 'Hearth', developerHandle, user.id);
+    user = selectUserById.get(user.id);
+    db.prepare('UPDATE users SET is_developer = 1 WHERE id = ?').run(user.id);
 
     const plan = selectPremiumPlanBySlug.get('pulse-monthly');
     if (plan) {

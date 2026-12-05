@@ -17,3 +17,7 @@
 @import "./styles/friends.css" layer(components);
 @import "./styles/settings-pages.css" layer(components);
 @import "./styles/dock.css" layer(components);
+@import "./styles/window-controls.css" layer(components);
+@import "./styles/server-sidebar.css" layer(components);
+@import "./styles/voice-room.css" layer(components);
+@import "./styles/developer-badge.css" layer(components);

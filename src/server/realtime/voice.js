@@ -5,7 +5,10 @@ function registerVoiceHandlers(socket, context) {
       socket.on('channel:join', ({ serverId, channelId }) => {
         try {
           const { channel, permissions } = ensureChannelAccess(Number(serverId), Number(channelId), socket.user.id);
-          if (channel.type === 'voice' && !hasPermission(permissions, PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.CONNECT_VOICE)) {
+          if (!hasPermission(permissions, PERMISSIONS.VIEW_CHANNEL)) {
+            throw new Error('У вас нет права просматривать этот канал.');
+          }
+          if (channel.type === 'voice' && !hasPermission(permissions, PERMISSIONS.CONNECT_VOICE)) {
             throw new Error('Недостаточно прав для подключения к голосовому каналу.');
           }
           socket.join(getChannelRoom(channelId));

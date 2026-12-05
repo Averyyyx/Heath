@@ -1,0 +1,208 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { register } = require('./server-roles');
+
+const PERMISSIONS = { ADMIN: 1, MANAGE_SERVER: 1 << 1, MANAGE_ROLES: 1 << 2 };
+
+function setup({ actorPermissions = PERMISSIONS.MANAGE_ROLES, roles = [] } = {}) {
+  const routes = new Map();
+  const inserted = [];
+  const updated = [];
+  const deleted = [];
+  const assigned = [];
+  const cleanup = [];
+  const app = new Proxy({}, {
+    get: (_target, method) => (path, ...handlers) => routes.set(`${String(method).toUpperCase()} ${path}`, handlers)
+  });
+  const registerRoles = new Map(roles.map((role) => [role.id, role]));
+  register({
+    PERMISSIONS, app,
+    ensureAuthenticated: (_req, _res, next) => next(),
+    ensurePermission: () => actorPermissions,
+    hasPermission: (permissions, required) => (permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN || (permissions & required) === required,
+    selectServerById: { get: (id) => id === 3 ? { id, owner_id: 99 } : null },
+    selectMemberRoles: { all: (_serverId, userId) => userId === 8 ? [{ id: 5, position: 10, permissions: PERMISSIONS.MANAGE_ROLES }] : [] },
+    selectDefaultRole: { get: () => ({ id: 1, position: 0, is_default: true }) },
+    selectRolesForServer: { all: () => [...registerRoles.values()] },
+    selectRoleById: { get: (id) => registerRoles.get(id) || null },
+    selectServerMember: { get: (_serverId, userId) => ({ server_id: 3, user_id: userId }) },
+    insertRole: { run: (...args) => { inserted.push(args); return { lastInsertRowid: 20 }; } },
+    updateRole: { run: (...args) => updated.push(args) },
+    deleteRole: { run: (...args) => deleted.push(args) },
+    assignRoleToMember: { run: (...args) => assigned.push(['assign', ...args]) },
+    removeRoleFromMember: { run: (...args) => assigned.push(['remove', ...args]) },
+    listServerMembersSerialized: () => [],
+    broadcastServerUpdate: () => {},
+    db: {
+      transaction: (callback) => callback,
+      prepare: (sql) => ({ run: (...args) => cleanup.push({ sql, args }) })
+    }
+  });
+  return { routes, inserted, updated, deleted, assigned, cleanup };
+}
+
+function invoke(handler, { params = { serverId: '3' }, body = {}, user = { id: 8 } } = {}) {
+  const result = { status: 200, payload: null };
+  handler({ params, body, user }, {
+    status(code) { result.status = code; return this; },
+    json(payload) { result.payload = payload; return this; }
+  });
+  return result;
+}
+
+test('role creation uses the caller permission ceiling and stores validated values', () => {
+  const { routes, inserted } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/roles').at(-1), {
+    body: { name: 'Moderators', color: '#123456', permissions: 4 }
+  });
+  assert.equal(result.status, 201);
+  assert.deepEqual(inserted[0], [3, 'Moderators', '#123456', 9, 4, 0]);
+});
+
+test('role creation rejects non-text names instead of coercing them', () => {
+  const { routes, inserted } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/roles').at(-1), {
+    body: { name: { value: 'Moderators' }, color: '#123456', permissions: 4 }
+  });
+  assert.equal(result.status, 400);
+  assert.equal(inserted.length, 0);
+});
+
+test('role creation rejects string permission masks instead of coercing them', () => {
+  const { routes, inserted } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/roles').at(-1), {
+    body: { name: 'Moderators', color: '#123456', permissions: '4' }
+  });
+  assert.equal(result.status, 400);
+  assert.equal(inserted.length, 0);
+});
+
+test('a role manager cannot grant administrator permission', () => {
+  const { routes, inserted } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/roles').at(-1), {
+    body: { name: 'Admins', color: '#123456', permissions: PERMISSIONS.ADMIN }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(inserted.length, 0);
+});
+
+test('role updates cannot target a role at or above the caller position', () => {
+  const { routes, updated } = setup({ roles: [{ id: 7, server_id: 3, name: 'High', color: '#123456', position: 10, permissions: 0, is_default: 0 }] });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '7' },
+    body: { name: 'Changed', color: '#123456', permissions: 0, position: 9 }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(updated.length, 0);
+});
+
+test('role updates reject string positions instead of coercing them', () => {
+  const { routes, updated } = setup({
+    roles: [{ id: 8, server_id: 3, name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '8' },
+    body: { position: '4' }
+  });
+  assert.equal(result.status, 400);
+  assert.equal(updated.length, 0);
+});
+
+test('default roles cannot be deleted', () => {
+  const { routes, deleted } = setup({ roles: [{ id: 1, server_id: 3, name: 'Community', color: '#123456', position: 0, permissions: 0, is_default: 1 }] });
+  const result = invoke(routes.get('DELETE /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '1' }
+  });
+  assert.equal(result.status, 400);
+  assert.equal(deleted.length, 0);
+});
+
+test('role managers cannot assign a role at or above their own position', () => {
+  const { routes, assigned } = setup({ roles: [{ id: 9, server_id: 3, name: 'Lead', color: '#123456', position: 10, permissions: 0, is_default: 0 }] });
+  const result = invoke(routes.get('POST /api/servers/:serverId/members/:memberId/roles').at(-1), {
+    params: { serverId: '3', memberId: '12' },
+    body: { roleId: 9, action: 'assign' }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(assigned.length, 0);
+});
+
+
+test('role managers can assign a lower role to a member below their hierarchy', () => {
+  const { routes, assigned } = setup({ roles: [{ id: 11, server_id: 3, name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }] });
+  const result = invoke(routes.get('POST /api/servers/:serverId/members/:memberId/roles').at(-1), {
+    params: { serverId: '3', memberId: '12' },
+    body: { roleId: 11, action: 'assign' }
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(assigned, [['assign', 3, 11, 12]]);
+});
+
+test('role managers cannot change roles for a member at or above their hierarchy', () => {
+  const { routes, assigned } = setup({ roles: [{ id: 11, server_id: 3, name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }] });
+  const result = invoke(routes.get('POST /api/servers/:serverId/members/:memberId/roles').at(-1), {
+    params: { serverId: '3', memberId: '99' },
+    body: { roleId: 11, action: 'assign' }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(assigned.length, 0);
+});
+
+test('role managers cannot grant permissions they do not have', () => {
+  const { routes, inserted } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/roles').at(-1), {
+    body: { name: 'Server Admin', color: '#123456', permissions: PERMISSIONS.MANAGE_SERVER }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(inserted.length, 0);
+});
+
+test('role managers cannot add unheld permissions to an existing role', () => {
+  const { routes, updated } = setup({
+    roles: [{ id: 12, server_id: 3, name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '12' },
+    body: { permissions: PERMISSIONS.MANAGE_SERVER }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(updated.length, 0);
+});
+
+test('role managers can edit metadata without gaining an existing unheld permission', () => {
+  const { routes, updated } = setup({
+    roles: [{ id: 13, server_id: 3, name: 'Legacy', color: '#123456', position: 5, permissions: PERMISSIONS.MANAGE_SERVER, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '13' },
+    body: { name: 'Legacy Helpers' }
+  });
+  assert.equal(result.status, 200);
+  assert.equal(updated.length, 1);
+});
+
+test('role managers can remove permissions they do not hold from an existing role', () => {
+  const { routes, updated } = setup({
+    roles: [{ id: 14, server_id: 3, name: 'Legacy', color: '#123456', position: 5, permissions: PERMISSIONS.MANAGE_SERVER, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '14' },
+    body: { permissions: 0 }
+  });
+  assert.equal(result.status, 200);
+  assert.equal(updated[0][3], 0);
+});
+
+test('default role cannot be manually assigned or removed from a member', () => {
+  const { routes, assigned } = setup({
+    roles: [{ id: 1, server_id: 3, name: 'Community', color: '#123456', position: 0, permissions: 0, is_default: 1 }]
+  });
+  const result = invoke(routes.get('POST /api/servers/:serverId/members/:memberId/roles').at(-1), {
+    params: { serverId: '3', memberId: '12' },
+    body: { roleId: 1, action: 'remove' }
+  });
+  assert.equal(result.status, 400);
+  assert.equal(assigned.length, 0);
+});

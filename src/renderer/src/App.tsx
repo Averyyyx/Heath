@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Home, Users, MessageCircle, Settings, Plus, X, ChevronDown, ChevronRight,
+  Home, Users, MessageCircle, Settings, Plus, X, Minus, Square, ChevronDown, ChevronRight,
   ChevronLeft, ChevronRight as ChevronRightIcon, Pin, Search, Command,
   Phone, PhoneOff, Mic, MicOff, Headphones, HeadphoneOff, Camera, MonitorUp, Lock, LogOut, Moon,
   Sun, Monitor, MoreHorizontal, CornerDownLeft, UserRoundPlus, FolderPlus, RefreshCw, Keyboard,
@@ -34,6 +34,9 @@ import { DefaultAvatar } from './components/DefaultAvatar';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { WHATS_NEW } from './content/whats-new';
 import { apiFetch } from './lib/api';
+import { hasServerPermission, SERVER_PERMISSION } from './lib/server-permissions';
+import { ServerChannelTree } from './features/server-channels/ServerChannelTree';
+import { applyServerUpsert, countUserMentions, pinStorageKey, sidebarStorageKey, statusChoices, tabStorageKey, unreadStorageKey } from './lib/workspace-state';
 import { applyTheme, isThemeChoice, type ThemeChoice } from './lib/theme';
 import { loadingPhrases } from './lib/phrases';
 import { playHearthSound } from './lib/sounds';
@@ -54,44 +57,14 @@ type WorkspaceTab = {
   unread?: number;
 };
 type ContextState = { x: number; y: number; tabId?: string; target?: SidebarPin; server?: Server } | null;
-type StatusChoice = { value: UserStatus; label: string };
 type IncomingCallInfo = { conversationId: number; from: number; user: User; mediaType: 'audio' | 'video'; groupTitle?: string };
 type VoiceInviteInfo = { serverId: number; channelId: number; serverName: string; channelName: string; from: number; user: User };
 type DeepLinkPayload = { type: 'dm'; conversationId: number; messageId?: number } | { type: 'channel'; serverId: number; channelId: number; messageId?: number };
 type ActiveCallInfo = { conversationId: number; title: string; startedAt: number; group?: boolean };
 
-
 const tabHome: WorkspaceTab = { id: 'home', kind: 'home', title: 'Главная', pinned: true };
 const statusChoices: StatusChoice[] = [
-  { value: 'online', label: 'В сети' },
-  { value: 'idle', label: 'Отошёл' },
-  { value: 'dnd', label: 'Не беспокоить' },
-  { value: 'invisible', label: 'Невидимка' }
-];
-
-function tabStorageKey(userId: number) { return `hearth.tabs.v1.${userId}`; }
-function pinStorageKey(userId: number) { return `hearth.pins.v1.${userId}`; }
-function sidebarStorageKey(userId: number) { return `hearth.sidebar-width.v1.${userId}`; }
-function unreadStorageKey(userId: number) { return `hearth.unreads.v1.${userId}`; }
-
-function countUserMentions(content: string, username: string): number {
-  const needle = `@${username.trim().toLocaleLowerCase('en-US')}`;
-  if (!content || needle === '@') return 0;
-  const source = content.toLocaleLowerCase('en-US');
-  const isWord = (character: string) => /[a-z0-9_]/i.test(character);
-  let count = 0;
-  let cursor = 0;
-  while ((cursor = source.indexOf(needle, cursor)) !== -1) {
-    const before = cursor > 0 ? source[cursor - 1] : '';
-    const after = source[cursor + needle.length] || '';
-    if (!isWord(before) && !isWord(after)) count += 1;
-    cursor += needle.length;
-  }
-  return count;
-}
-
-export default function App() {
-  const [theme, setTheme] = useState<ThemeChoice>('system');
+  { value: 'online] = useState<ThemeChoice>('system');
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
@@ -124,7 +97,8 @@ export default function App() {
   const [createChannelServerId, setCreateChannelServerId] = useState<number | null>(null);
   const [createChannelName, setCreateChannelName] = useState('');
   const [createChannelTopic, setCreateChannelTopic] = useState('');
-  const [createChannelType, setCreateChannelType] = useState<'text' | 'voice'>('text');
+  const [createChannelType, setCreateChannelType] = useState<'text' | 'voice' | 'category'>('text');
+  const [createChannelCategoryId, setCreateChannelCategoryId] = useState<number | null>(null);
   const [createChannelStatus, setCreateChannelStatus] = useState('');
   const [channelEditTarget, setChannelEditTarget] = useState<SidebarPin | null>(null);
   const [channelEditName, setChannelEditName] = useState('');
@@ -581,11 +555,8 @@ export default function App() {
         ? { ...tab, unread: (tab.unread || 0) + 1 }
         : tab));
     };
-    const onServerUpsert = ({ server }: { server: Server }) => {
-      setServers((current) => current.some((item) => item.id === server.id)
-        ? current.map((item) => item.id === server.id ? server : item)
-        : [server, ...current]);
-    };
+    const onServerUpsert = ({ server }: { server: Server }) =>
+      applyServerUpsert(server, tabs, setServers, setTabs, setPinnedItems, setActiveTabId);
     const onChannelDeleted = ({ serverId, channelId }: { serverId: number; channelId: number }) => {
       setServers((current) => current.map((server) => server.id === serverId
         ? { ...server, channels: server.channels.filter((channel) => channel.id !== channelId) }
@@ -904,8 +875,14 @@ export default function App() {
     setCreateChannelName('');
     setCreateChannelTopic('');
     setCreateChannelType('text');
+    setCreateChannelCategoryId(null);
     setCreateChannelUserLimit(8);
     setCreateChannelStatus('');
+  }
+
+  function openCreateCategory(server: Server) {
+    openCreateChannel(server);
+    setCreateChannelType('category');
   }
 
   async function createChannel() {
@@ -918,7 +895,7 @@ export default function App() {
     try {
       const response = await apiFetch(`/api/servers/${createChannelServerId}/channels`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: createChannelName.trim(), topic: createChannelTopic.trim(), type: createChannelType, userLimit: createChannelUserLimit })
+        body: JSON.stringify({ name: createChannelName.trim(), topic: createChannelTopic.trim(), type: createChannelType, userLimit: createChannelUserLimit, category_id: createChannelType === 'category' ? null : createChannelCategoryId })
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось создать канал.');
@@ -1147,7 +1124,6 @@ export default function App() {
     window.addEventListener('mouseup', onUp);
   }
 
-
   function setMic(next: boolean) {
     if (micMuted !== next) playHearthSound(next ? 'mic-off' : 'mic-on');
     setMicMuted(next);
@@ -1205,7 +1181,16 @@ export default function App() {
         <button type="button" className="titlebar-command" onClick={() => openPalette()} data-tooltip="Найти или выполнить команду (Ctrl+K)">
           <Search size={15} /><span>Найти или выполнить команду</span><kbd>Ctrl K</kbd>
         </button>
-        <div className="titlebar-actions"><span className="titlebar-current">{currentTitle}</span></div>
+        <div className="titlebar-actions">
+          <span className="titlebar-current">{currentTitle}</span>
+          {navigator.userAgent.includes('Windows') && desktopApi && (
+            <div className="window-controls" aria-label="Управление окном">
+              <button type="button" className="window-control" aria-label="Свернуть" title="Свернуть" onClick={() => desktopApi.minimizeWindow()}><Minus size={14} /></button>
+              <button type="button" className="window-control" aria-label="Развернуть или восстановить" title="Развернуть или восстановить" onClick={() => desktopApi.maximizeWindow()}><Square size={12} /></button>
+              <button type="button" className="window-control close" aria-label="Закрыть" title="Закрыть" onClick={() => desktopApi.closeWindow()}><X size={15} /></button>
+            </div>
+          )}
+        </div>
       </header>
 
       {stage === 'login' && <main className="app-stage"><LoginPanel onSuccess={onLoginSuccess} /></main>}
@@ -1297,44 +1282,42 @@ export default function App() {
                     action={<button type="button" className="ghost-icon" aria-label="Создать пространство" data-tooltip="Создать пространство" onClick={() => setCreateSpaceOpen(true)}><Plus size={14} /></button>}>
                     {servers.map((server) => (
                       <div className="sidebar-server" key={server.id}>
-                        <button type="button" className="sidebar-server-head" onClick={() => setExpandedServers((current) => current.includes(server.id) ? current.filter((id) => id !== server.id) : [...current, server.id])}
-                          onContextMenu={(event) => { event.preventDefault(); setContextMenu({ x: event.clientX, y: event.clientY, server }); }}>
-                          {expandedServers.includes(server.id) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                          <span className="server-tree-icon">{server.icon && (server.icon.startsWith('http') || server.icon.startsWith('data:image/'))
-                            ? <img src={server.icon} alt="" /> : server.icon || <DefaultAvatar preset={(server.id * 7 + 3) % 12} size={26} />}</span>
-                          <strong>{server.name}</strong>
-                        </button>
-                        {expandedServers.includes(server.id) && server.channels.map((channel) => {
-                          const item: SidebarPin = { id: `channel:${channel.id}`, kind: 'channel', title: `${channel.name} · ${server.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id };
-                          if (channel.type === 'voice') {
-                            const members = voiceParticipantsByChannel[channel.id] || [];
-                            const currentVoiceTab = activeTabId === `voice:${channel.id}`;
-                            const canConnect = channel.canConnect !== false;
-                            return <div key={channel.id} className={`sidebar-voice-channel ${canConnect ? '' : 'locked'}`}>
-                              <button type="button" disabled={!canConnect} className={`sidebar-row voice-channel-row ${currentVoiceTab ? 'active' : ''}`}
-                                onClick={() => openVoiceTab(server, channel.id)} data-tooltip={canConnect ? `Войти в голосовой канал ${channel.name}` : 'Нет права подключаться к этому каналу'}>
-                                {canConnect ? <Volume2 size={14} /> : <Lock size={14} />}
-                                <span className="sidebar-row-text"><strong>{channel.name}</strong></span>
-                                <small>{canConnect ? `${members.length}/${channel.user_limit || 8}` : 'Нет доступа'}</small>
-                              </button>
-                              {members.map((member) => <div key={member.user.id} className={voiceSpeakingByChannel[channel.id]?.includes(member.user.id) ? "sidebar-voice-member speaking" : "sidebar-voice-member"}>
-                                <Avatar user={member.user} size={24} />
-                                <span>{member.user.display_name || member.user.username}</span>
-                                {member.muted && <MicOff size={12} />}
-                                {member.deafened && <HeadphoneOff size={12} />}
-                              </div>)}
-                            </div>;
-                          }
-
-                          return <button type="button" key={channel.id} className={`sidebar-row channel-row ${activeTabId === item.id ? 'active' : ''} ${unreadChannelCounts[channel.id] ? 'has-unread' : ''} ${unreadChannelMentionCounts[channel.id] ? 'has-mention' : ''}`}
-                            onClick={(event) => openChannelTab(server, channel.id, event.ctrlKey || event.metaKey)}
-                            onAuxClick={(event) => { if (event.button === 1) { event.preventDefault(); openChannelTab(server, channel.id, true); } }}
-                            onContextMenu={(event) => contextTargetClick(event, item)}>
-                            <HashIcon /><span className="sidebar-row-text"><strong>{channel.name}</strong></span>
-                            {unreadChannelCounts[channel.id] > 0 && <span className="sidebar-count-badge" data-tooltip={`${unreadChannelCounts[channel.id]} новых сообщений`}>{unreadChannelCounts[channel.id] > 99 ? '99+' : unreadChannelCounts[channel.id]}</span>}
-                            {unreadChannelMentionCounts[channel.id] > 0 && <span className="sidebar-mention-badge" data-tooltip={`${unreadChannelMentionCounts[channel.id]} упоминаний`}>@{unreadChannelMentionCounts[channel.id] > 99 ? '99+' : unreadChannelMentionCounts[channel.id]}</span>}
-                          </button>;
-                        })}
+                        <div className="sidebar-server-heading">
+                          <button type="button" className="sidebar-server-head" onClick={() => setExpandedServers((current) => current.includes(server.id) ? current.filter((id) => id !== server.id) : [...current, server.id])}
+                            onContextMenu={(event) => { event.preventDefault(); setContextMenu({ x: event.clientX, y: event.clientY, server }); }}>
+                            {expandedServers.includes(server.id) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            <span className="server-tree-icon">{server.icon && (server.icon.startsWith('http') || server.icon.startsWith('data:image/'))
+                              ? <img src={server.icon} alt="" /> : server.icon || <DefaultAvatar preset={(server.id * 7 + 3) % 12} size={26} />}</span>
+                            <strong>{server.name}</strong>
+                          </button>
+                          <div className="sidebar-server-actions">
+                            {hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && <>
+                              <button type="button" className="ghost-icon" aria-label="Создать канал" data-tooltip="Создать канал" onClick={() => openCreateChannel(server)}><Plus size={14} /></button>
+                              <button type="button" className="ghost-icon" aria-label="Создать категорию" data-tooltip="Создать категорию" onClick={() => openCreateCategory(server)}><FolderPlus size={14} /></button>
+                            </>}
+                            {(hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) || hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) && (
+                              <button type="button" className="ghost-icon" aria-label="Настройки пространства" data-tooltip="Настройки пространства" onClick={() => openSettingsTab('servers')}><Settings size={14} /></button>
+                            )}
+                          </div>
+                        </div>
+                        <ServerChannelTree
+                          server={server}
+                          expanded={expandedServers.includes(server.id)}
+                          activeTabId={activeTabId}
+                          unreadChannelCounts={unreadChannelCounts}
+                          unreadChannelMentionCounts={unreadChannelMentionCounts}
+                          voiceParticipantsByChannel={voiceParticipantsByChannel}
+                          voiceSpeakingByChannel={voiceSpeakingByChannel}
+                          onCreateChannel={(targetServer, categoryId) => { openCreateChannel(targetServer); if (categoryId) setCreateChannelCategoryId(categoryId); }}
+                          onOpenChannelSettings={openChannelSettings}
+                          onSelectTextChannel={(targetServer, channelId, background) => openChannelTab(targetServer, channelId, background)}
+                          onOpenVoiceChannel={openVoiceTab}
+                          onChannelContextMenu={contextTargetClick}
+                        />                              </header>
+                              {!collapsed && categoryChannels.map((channel) => renderChannelRow(server, channel))}
+                            </section>;
+                          })}
+                        </>}
                       </div>
                     ))}
                     {servers.length === 0 && <small className="sidebar-empty">Ваши командные пространства появятся здесь.</small>}
@@ -1402,7 +1385,12 @@ export default function App() {
                     unreadDmCounts={unreadDmCounts} unreadChannelCounts={unreadChannelCounts}
                     openFriends={openFriendsTab} openPalette={openPalette} openDm={openDmTab}
                     openChannel={(server, channelId) => openChannelTab(server, channelId)} />}
-                  {tab.kind === 'friends' && <FriendsPanel user={user} onOpenConversation={(friend) => void handleOpenFriend(friend.username)} />}
+                  {tab.kind === 'friends' && <FriendsPanel user={user}
+                    onOpenConversation={(friend) => void handleOpenFriend(friend.username)}
+                    onCreateGroup={(conversation) => {
+                      setConversations((current) => [conversation, ...current.filter((item) => item.id !== conversation.id)]);
+                      openDmTab(conversation);
+                    }} />}
                   {tab.kind === 'dm' && <MessengerWorkspace key={tab.id} user={user} initialMode="friends" embedded isActive={tab.id === activeTabId}
                     showConversationList={false} openConversationId={tab.targetId || null} openMessageId={tab.messageId || null}
                     pendingIncomingCall={pendingIncomingCall?.conversationId === tab.targetId ? pendingIncomingCall : null}
@@ -1422,13 +1410,15 @@ export default function App() {
                   })()}
                   {tab.kind === 'channel' && <MessengerWorkspace key={tab.id} user={user} initialMode="servers" embedded isActive={tab.id === activeTabId}
                     showChannelSidebar={false} openServerId={tab.serverId || null} openChannelId={tab.channelId || null} openMessageId={tab.messageId || null}
-                    onEditChannel={() => {
+                    onEditChannel={(() => {
                       const server = servers.find((item) => item.id === tab.serverId);
-                      if (server && tab.channelId) openChannelSettings({
+                      if (!server || !tab.channelId
+                        || !hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS)) return undefined;
+                      return () => openChannelSettings({
                         id: `channel:${tab.channelId}`, kind: 'channel',
                         title: tab.title, targetId: tab.channelId, serverId: server.id, channelId: tab.channelId
                       });
-                    }}
+                    })()}
                     micMuted={micMuted} onToggleMic={() => setMic(!micMuted)} deafened={deafened} audioInputId={audioInputId} audioOutputId={audioOutputId} videoInputId={videoInputId} />}
                   {tab.kind === 'settings' && <SettingsPanel key={tab.id} user={user} onUserUpdate={(nextUser) => setUser(nextUser)}
                     initialSection={tab.initialSection || 'account'} appVersion={appVersion} onCheckUpdates={handleCheckUpdates} onShowWhatsNew={() => setShowWhatsNew(true)}
@@ -1457,12 +1447,18 @@ export default function App() {
         </>}
         {contextMenu.target && <>
           <MenuAction icon={<Pin size={14} />} label={pinnedItems.some((item) => item.id === contextMenu.target?.id) ? 'Убрать из закреплённого' : 'Закрепить'} onClick={() => setPinned(contextMenu.target!)} />
-          {contextMenu.target.kind === 'channel' && <MenuAction icon={<Settings size={14} />} label="Настройки канала" onClick={() => openChannelSettings(contextMenu.target!)} />}
+          {contextMenu.target.kind === 'channel'
+            && hasServerPermission(servers.find((server) => server.id === contextMenu.target?.serverId)?.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS)
+            && <MenuAction icon={<Settings size={14} />} label="Настройки канала" onClick={() => openChannelSettings(contextMenu.target!)} />}
           <MenuAction label="Открыть" onClick={() => { openSidebarTarget(contextMenu.target!); setContextMenu(null); }} />
         </>}
         {contextMenu.server && <>
-          <MenuAction icon={<Plus size={14} />} label="Создать канал" onClick={() => openCreateChannel(contextMenu.server!)} />
-          <MenuAction icon={<Settings size={14} />} label="Настройки пространства" onClick={() => { setContextMenu(null); openSettingsTab('servers'); }} />
+          {hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && (
+            <MenuAction icon={<Plus size={14} />} label="Создать канал" onClick={() => openCreateChannel(contextMenu.server!)} />
+          )}
+          {(hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) || hasServerPermission(contextMenu.server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) && (
+            <MenuAction icon={<Settings size={14} />} label="Настройки пространства" onClick={() => { setContextMenu(null); openSettingsTab('servers'); }} />
+          )}
           {contextMenu.server.role !== 'owner' && <MenuAction icon={<LogOut size={14} />} label="Покинуть пространство" onClick={() => void leaveServer(contextMenu.server!)} />}
         </>}
       </ContextMenu>}
@@ -1477,17 +1473,18 @@ export default function App() {
 
       {createChannelServerId !== null && <div className="modal-backdrop"><motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void createChannel(); }}
         initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
-        <header><h2>Создать канал</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setCreateChannelServerId(null)}><X size={16} /></button></header>
+        <header><h2>{createChannelType === 'category' ? 'Создать категорию' : 'Создать канал'}</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setCreateChannelServerId(null)}><X size={16} /></button></header>
         <Field label="Название"><Input value={createChannelName} onChange={(event) => setCreateChannelName(event.target.value)} minLength={3} maxLength={32} required /></Field>
-        <Field label="Тип"><Select value={createChannelType} onChange={(event) => setCreateChannelType(event.target.value as 'text' | 'voice')}><option value="text">Текстовый</option><option value="voice">Голосовой</option></Select></Field>
+        <Field label="Тип"><Select value={createChannelType} onChange={(event) => setCreateChannelType(event.target.value as 'text' | 'voice' | 'category')}><option value="text">Текстовый канал</option><option value="voice">Голосовой канал</option><option value="category">Категория</option></Select></Field>
+        {createChannelType !== 'category' && <Field label="Категория"><Select value={createChannelCategoryId ?? ''} onChange={(event) => setCreateChannelCategoryId(event.target.value ? Number(event.target.value) : null)}><option value="">Без категории</option>{servers.find((server) => server.id === createChannelServerId)?.channels.filter((channel) => channel.type === 'category').map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</Select></Field>}
         {createChannelType === 'voice' && <Field label="Лимит участников"><Select value={createChannelUserLimit} onChange={(event) => setCreateChannelUserLimit(Number(event.target.value))}>{[2,3,4,5,6,7,8].map((limit) => <option key={limit} value={limit}>{limit} участников</option>)}</Select></Field>}
-        <Field label="Тема"><Textarea value={createChannelTopic} onChange={(event) => setCreateChannelTopic(event.target.value)} maxLength={240} rows={3} /></Field>
+        {createChannelType !== 'category' && <Field label="Тема"><Textarea value={createChannelTopic} onChange={(event) => setCreateChannelTopic(event.target.value)} maxLength={240} rows={3} /></Field>}
         {createChannelStatus && <p className="status error">{createChannelStatus}</p>}
-        <button type="submit" className="primary" disabled={createChannelStatus === 'Создаём канал…'}>Создать канал</button>
+        <button type="submit" className="primary" disabled={createChannelStatus === 'Создаём канал…'}>{createChannelType === 'category' ? 'Создать категорию' : 'Создать канал'}</button>
       </motion.form></div>}
       {channelEditTarget && <div className="modal-backdrop"><motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void saveChannelSettings(); }}
         initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
-        <header><h2>Настройки канала</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setChannelEditTarget(null)}><X size={16} /></button></header>
+        <header><h2>{servers.find((server) => server.id === channelEditTarget.serverId)?.channels.find((channel) => channel.id === channelEditTarget.channelId)?.type === 'category' ? 'Настройки категории' : 'Настройки канала'}</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setChannelEditTarget(null)}><X size={16} /></button></header>
         <Field label="Название"><Input value={channelEditName} onChange={(event) => setChannelEditName(event.target.value)} minLength={3} maxLength={32} required /></Field>
         <Field label="Тема"><Textarea value={channelEditTopic} onChange={(event) => setChannelEditTopic(event.target.value)} maxLength={256} rows={3} /></Field>
         {channelEditStatus && <p className="status error">{channelEditStatus}</p>}
@@ -1495,7 +1492,7 @@ export default function App() {
           <button type="submit" className="primary" disabled={channelEditStatus === 'Сохраняем…' || channelEditStatus === 'Удаляем канал…'}>Сохранить</button>
           {!channelDeleteConfirm
             ? <button type="button" className="ghost danger" onClick={() => setChannelDeleteConfirm(true)}>Удалить канал</button>
-            : <div className="channel-delete-confirm"><span>Удалить канал и все его сообщения?</span>
+            : <div className="channel-delete-confirm"><span>{servers.find((server) => server.id === channelEditTarget.serverId)?.channels.find((channel) => channel.id === channelEditTarget.channelId)?.type === 'category' ? 'Удалить категорию? Каналы внутри неё останутся без категории.' : 'Удалить канал и все его сообщения?'}</span>
                 <button type="button" className="ghost" onClick={() => setChannelDeleteConfirm(false)}>Отмена</button>
                 <button type="button" className="danger" onClick={() => void deleteChannel()}>Подтвердить удаление</button>
               </div>}

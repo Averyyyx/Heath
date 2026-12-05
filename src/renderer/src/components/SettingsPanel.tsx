@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Palette,
@@ -8,13 +8,11 @@ import {
   Star,
   Users,
   Check,
-  Layers,
-  Hash,
   Volume2,
   Save,
-  Trash2,
   LogOut,
   Keyboard,
+  ShieldCheck,
   X
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
@@ -24,9 +22,15 @@ import { Field, Input, Select, Textarea, Switch, Slider, Button } from './ui';
 import type { User, UserStatus } from '../types';
 import { applyTheme, isThemeChoice } from '../lib/theme';
 import { t } from '../lib/strings';
-import type { Channel, Server, ServerRole } from '../types';
+import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
+import { RoleEditor } from '../features/server-settings/RoleEditor';
+import { MemberRoleManager } from '../features/server-settings/MemberRoleManager';
+import { DeveloperPanel } from './settings/DeveloperPanel';
+import { ChannelManager } from '../features/server-settings/ChannelManager';
+import { ServerPreferences } from '../features/server-settings/ServerPreferences';
+import type { Server, ServerRole } from '../types';
 
-type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'updates';
+type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'developer' | 'updates';
 
 type SettingsPanelProps = {
   user: User;
@@ -83,26 +87,6 @@ const themeLabels: Record<(typeof themeOptions)[number], string> = {
   system: t('themeSystem')
 };
 const soundscapeThemes = ['', 'Aurora Pulse', 'Neon Drift', 'Forest Bloom', 'Retro Wave'];
-const CHANNEL_OVERRIDE_FLAGS = [
-  { label: 'Просмотр', value: 1 << 4 },
-  { label: 'Сообщения', value: 1 << 5 },
-  { label: 'Вход в голос', value: 1 << 7 },
-  { label: 'Говорить', value: 1 << 8 }
-];
-
-const PERMISSION_FLAGS = [
-  { label: 'Администратор', value: 1 << 0 },
-  { label: 'Управление пространством', value: 1 << 1 },
-  { label: 'Управление ролями', value: 1 << 2 },
-  { label: 'Управление каналами', value: 1 << 3 },
-  { label: 'Просмотр каналов', value: 1 << 4 },
-  { label: 'Отправка сообщений', value: 1 << 5 },
-  { label: 'Модерация сообщений', value: 1 << 6 },
-  { label: 'Вход в голос', value: 1 << 7 },
-  { label: 'Говорить', value: 1 << 8 },
-  { label: 'Транслировать экран', value: 1 << 9 }
-];
-
 export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', onClose, onLogout, appVersion = '0.0.9-alpha', onCheckUpdates, onShowWhatsNew, audioInputId = '', audioOutputId = '', videoInputId = '', onVideoInputChange, onAudioInputChange, onAudioOutputChange }: SettingsPanelProps) {
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const [soundPreferences, setSoundPreferences] = useState<HearthSoundPreferences>(() => getHearthSoundPreferences());
@@ -135,21 +119,21 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   const [servers, setServers] = useState<Server[]>([]);
   const [activeServerId, setActiveServerId] = useState<number | null>(null);
   const [serverDetail, setServerDetail] = useState<Server | null>(null);
+  const serverLoadRequestRef = useRef(0);
   const [profileDraft, setProfileDraft] = useState({ name: '', description: '', icon: '' });
   const [roleDrafts, setRoleDrafts] = useState<Record<number, ServerRole>>({});
-  const [channelDrafts, setChannelDrafts] = useState<Record<number, Channel>>({});
+  const roleDraftsRef = useRef(roleDrafts);
+  const previousServerRolesRef = useRef<Record<number, ServerRole>>({});
+  roleDraftsRef.current = roleDrafts;
   const [serverStatus, setServerStatus] = useState<Status>({ type: 'idle' });
   const [roleStatus, setRoleStatus] = useState<Status>({ type: 'idle' });
-  const [channelStatus, setChannelStatus] = useState<Status>({ type: 'idle' });
+  const [roleEditorOpen, setRoleEditorOpen] = useState(false);
   const [premium, setPremium] = useState<PremiumResponse | null>(null);
   const [updateStatus, setUpdateStatus] = useState<Status>({ type: 'idle' });
   const [autoDownloadUpdates, setAutoDownloadUpdates] = useState(true);
   const [updateProgress, setUpdateProgress] = useState<number | null>(null);
   const [releaseNotes, setReleaseNotes] = useState('');
   const [subscription, setSubscription] = useState<PremiumStatus | null>(null);
-  const [overrideDrafts, setOverrideDrafts] = useState<
-    Record<number, { roleId: number | ''; allow: number; deny: number }>
-  >({});
 
   useEffect(() => {
     const refreshDevices = () => {
@@ -261,23 +245,30 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       icon: serverDetail.icon
     });
     const nextRoles: Record<number, ServerRole> = {};
-    serverDetail.roles.forEach((role) => (nextRoles[role.id] = { ...role }));
-    const nextChannels: Record<number, Channel> = {};
-    serverDetail.channels.forEach((channel) => (nextChannels[channel.id] = { ...channel }));
-    setRoleDrafts(nextRoles);
-    setChannelDrafts(nextChannels);
-    const nextOverrides: Record<number, { roleId: number | ''; allow: number; deny: number }> = {};
-    serverDetail.channels.forEach((channel) => {
-      nextOverrides[channel.id] = { roleId: '', allow: 0, deny: 0 };
+    serverDetail.roles.forEach((role) => {
+      const previous = previousServerRolesRef.current[role.id];
+      const draft = roleDraftsRef.current[role.id];
+      if (!draft || !previous) {
+        nextRoles[role.id] = { ...role };
+        return;
+      }
+      const merged = { ...draft };
+      (Object.keys(role) as (keyof ServerRole)[]).forEach((key) => {
+        if (Object.is(draft[key], previous[key])) Object.assign(merged, { [key]: role[key] });
+      });
+      nextRoles[role.id] = merged;
     });
-    setOverrideDrafts(nextOverrides);
+    previousServerRolesRef.current = Object.fromEntries(serverDetail.roles.map((role) => [role.id, { ...role }]));
+    setRoleDrafts(nextRoles);
   }, [serverDetail]);
 
   async function refreshServers() {
+    const requestId = ++serverLoadRequestRef.current;
     try {
       const response = await apiFetch('/api/servers');
       if (!response.ok) throw new Error('Не удалось загрузить пространства');
       const payload = await response.json();
+      if (requestId !== serverLoadRequestRef.current) return;
       const items = (payload.servers || []) as Server[];
       setServers(items);
       if (!items.length) {
@@ -285,21 +276,31 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         setActiveServerId(null);
         return;
       }
-      const id = activeServerId ?? items[0].id;
+      const id = items.some((server) => server.id === activeServerId) ? activeServerId! : items[0].id;
       setActiveServerId(id);
       await loadServer(id);
     } catch (error) {
-      console.error(error);
+      if (requestId === serverLoadRequestRef.current) console.error(error);
     }
   }
 
   async function loadServer(serverId: number) {
+    const requestId = ++serverLoadRequestRef.current;
+    setServerDetail(null);
+    setProfileDraft({ name: '', description: '', icon: '' });
     try {
       const response = await apiFetch(`/api/servers/${serverId}`);
       if (!response.ok) throw new Error('Не удалось загрузить пространство');
       const payload = await response.json();
+      if (requestId !== serverLoadRequestRef.current) return;
       setServerDetail(payload.server);
+      setProfileDraft({
+        name: payload.server.name || '',
+        description: payload.server.description || '',
+        icon: payload.server.icon || ''
+      });
     } catch (error) {
+      if (requestId !== serverLoadRequestRef.current) return;
       console.error(error);
       setServerDetail(null);
     }
@@ -345,6 +346,15 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
         throw new Error(payload.message || 'Не удалось обновить профиль');
+      }
+      const payload = await response.json();
+      if (payload.server) {
+        setServerDetail(payload.server);
+        setProfileDraft({
+          name: payload.server.name || '',
+          description: payload.server.description || '',
+          icon: payload.server.icon || ''
+        });
       }
       await refreshServers();
       setServerStatus({ type: 'success', message: 'Профиль обновлён' });
@@ -431,100 +441,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
     }
   }
 
-  function updateChannelDraft(channelId: number, patch: Partial<Channel>) {
-    setChannelDrafts((prev) => ({
-      ...prev,
-      [channelId]: prev[channelId] ? { ...prev[channelId], ...patch } : prev[channelId]
-    }));
-  }
-
-  function updateOverrideDraft(channelId: number, patch: Partial<{ roleId: number | ''; allow: number; deny: number }>) {
-    setOverrideDrafts((prev) => ({
-      ...prev,
-      [channelId]: prev[channelId] ? { ...prev[channelId], ...patch } : { roleId: '', allow: 0, deny: 0, ...patch }
-    }));
-  }
-
-  async function applyOverride(channelId: number) {
-    if (!serverDetail) return;
-    const draft = overrideDrafts[channelId];
-    if (!draft || !draft.roleId) {
-      setChannelStatus({ type: 'error', message: 'Выберите роль для override.' });
-      return;
-    }
-    setChannelStatus({ type: 'loading', message: 'Обновляем права...' });
-    try {
-      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels/${channelId}/permissions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          targetType: 'role',
-          targetId: draft.roleId,
-          allow: draft.allow,
-          deny: draft.deny
-        })
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось обновить права');
-      }
-      await refreshServers();
-      updateOverrideDraft(channelId, { allow: 0, deny: 0 });
-      setChannelStatus({ type: 'success', message: 'Права обновлены' });
-    } catch (error) {
-      setChannelStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
-  async function removeOverride(channelId: number, targetId: number) {
-    if (!serverDetail) return;
-    setChannelStatus({ type: 'loading', message: 'Сбрасываем override...' });
-    try {
-      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels/${channelId}/permissions`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetType: 'role', targetId })
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось удалить override');
-      }
-      await refreshServers();
-      setChannelStatus({ type: 'success', message: 'Override удалён' });
-    } catch (error) {
-      setChannelStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
-  async function saveChannel(channelId: number) {
-    if (!serverDetail) return;
-    const draft = channelDrafts[channelId];
-    if (!draft) return;
-    setChannelStatus({ type: 'loading', message: 'Сохраняем канал...' });
-    try {
-      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels/${channelId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic: draft.topic,
-          slow_mode_seconds: draft.slow_mode_seconds,
-          is_nsfw: draft.is_nsfw,
-          bitrate: draft.bitrate,
-          user_limit: draft.user_limit,
-          soundscape: draft.soundscape
-        })
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось обновить канал');
-      }
-      await refreshServers();
-      setChannelStatus({ type: 'success', message: 'Канал обновлён' });
-    } catch (error) {
-      setChannelStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
   function renderAppearance() {
     if (!settings) {
       return <p className="muted">Загружаем…</p>;
@@ -582,297 +498,112 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
     if (!premium) {
       return <p className="muted">Загружаем Hearth Plus…</p>;
     }
+
+    const activePlan = premium.plans[0];
+    const formatPrice = (plan: PremiumPlan) => new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency: plan.currency || 'USD'
+    }).format(plan.price_cents / 100);
+
     return (
       <div className="settings-section">
-        <h2>{premium.brand}</h2>
+        <header className="settings-section-header">
+          <div>
+            <p className="eyebrow">ПОДПИСКА HEARTH</p>
+            <h2>Hearth Plus</h2>
+            <p className="muted">
+              Больше возможностей для персонализации и поддержки сообществ.
+            </p>
+          </div>
+          <span className={`premium-status-pill ${subscription?.active ? 'is-active' : ''}`}>
+            {subscription?.active ? 'Подписка активна' : 'Базовый аккаунт'}
+          </span>
+        </header>
+
+        <section className="premium-overview">
+          <div>
+            <h3>Твой Hearth. Твои правила.</h3>
+            <p className="muted">
+              Hearth Plus открывает дополнительные варианты оформления и расширенные возможности
+              для повседневной работы с сообществами.
+            </p>
+          </div>
+          <div className="premium-overview-mark" aria-hidden="true">H+</div>
+        </section>
+
         {subscription?.active && (
           <p className="status success">
             Подписка активна{subscription.plan ? ` · ${subscription.plan.name}` : ''}
             {subscription.renews_at ? ` · до ${subscription.renews_at.slice(0, 10)}` : ''}
           </p>
         )}
-        <p className="muted">
-          Персонализируйте фон, получайте уникальные значки и поддерживайте пространства.
-        </p>
-        <div className="premium-grid">
-          {premium.plans.map((plan) => (
-            <article key={plan.id} className="premium-card">
-              <header>
-                <h3>{plan.name}</h3>
-                <p className="muted">{plan.description}</p>
-              </header>
-              <ul>
-                {plan.perks.map((perk) => (
-                  <li key={perk}>
-                    <Check size={16} />
-                    {perk}
-                  </li>
-                ))}
-              </ul>
-              <p className="premium-soon">
-                {subscription?.active ? 'Подписка уже активна.' : 'Скоро. Подписка появится позже.'}
-              </p>
-            </article>
-          ))}
+
+        <div className="premium-benefit-grid">
+          <article className="premium-benefit">
+            <strong>Больше тем</strong>
+            <p className="muted">Дополнительные минималистичные палитры в светлом и тёмном вариантах.</p>
+          </article>
+          <article className="premium-benefit">
+            <strong>Персонализация</strong>
+            <p className="muted">Расширенные варианты оформления профиля и рабочего пространства.</p>
+          </article>
+          <article className="premium-benefit">
+            <strong>Поддержка Hearth</strong>
+            <p className="muted">Помощь в развитии независимого пространства для разработчиков.</p>
+          </article>
         </div>
+
+        {activePlan && (
+          <article className="premium-card premium-plan-card">
+            <div className="premium-plan-heading">
+              <div>
+                <p className="eyebrow">ПЛАН ПОДПИСКИ</p>
+                <h3>Hearth Plus</h3>
+                <p className="muted">{activePlan.description}</p>
+              </div>
+              <div className="premium-price">
+                <strong>{formatPrice(activePlan)}</strong>
+                <span className="muted"> / месяц</span>
+              </div>
+            </div>
+            <ul>
+              {activePlan.perks.map((perk) => (
+                <li key={perk}>
+                  <Check size={16} />
+                  {perk}
+                </li>
+              ))}
+            </ul>
+            <button className="primary" type="button" disabled>
+              {subscription?.active ? 'Управление подпиской скоро появится' : 'Покупка скоро станет доступна'}
+            </button>
+            <p className="premium-soon">
+              Платёжный провайдер ещё не подключён. Мы не будем принимать оплату или активировать
+              подписку, пока подтверждение платежа не будет работать безопасно.
+            </p>
+          </article>
+        )}
       </div>
     );
   }
 
   function renderRoles() {
-    if (!serverDetail) return null;
-    return (
-      <section className="manager-card">
-        <header>
-          <Layers size={18} />
-          <div>
-            <h3>Роли и разрешения</h3>
-            <p className="muted">Определите иерархию и доступ.</p>
-          </div>
-          <button className="ghost" onClick={createRole}>
-            + Создать роль
-          </button>
-        </header>
-        <div className="role-grid">
-          {serverDetail.roles.map((role) => {
-            const draft = roleDrafts[role.id] || role;
-            return (
-              <article key={role.id} className="role-card" style={{ borderColor: draft.color }}>
-                <div className="role-header">
-                  <Input
-                    value={draft.name}
-                    onChange={(event) =>
-                      setRoleDrafts((prev) => ({ ...prev, [role.id]: { ...draft, name: event.target.value } }))
-                    }
-                  />
-                  <Input
-                    type="color"
-                    value={draft.color}
-                    onChange={(event) =>
-                      setRoleDrafts((prev) => ({ ...prev, [role.id]: { ...draft, color: event.target.value } }))
-                    }
-                  />
-                </div>
-                <div className="permissions-grid">
-                  {PERMISSION_FLAGS.map((flag) => (
-                    <label key={`${role.id}-${flag.value}`}>
-                      <Input
-                        type="checkbox"
-                        checked={Boolean(draft.permissions & flag.value)}
-                        onChange={() => togglePermission(role.id, flag.value)}
-                      />
-                      {flag.label}
-                    </label>
-                  ))}
-                </div>
-                <div className="role-actions">
-                  <button className="ghost" onClick={() => saveRole(role.id)}>
-                    <Save size={14} />
-                    Сохранить
-                  </button>
-                  {!role.is_default && (
-                    <button className="ghost danger" onClick={() => deleteRole(role.id)}>
-                      <Trash2 size={14} />
-                      Удалить
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-        {roleStatus.message && <p className={`status ${roleStatus.type}`}>{roleStatus.message}</p>}
-      </section>
-    );
-  }
-
-  function renderChannels() {
-    if (!serverDetail) return null;
-    return (
-      <section className="manager-card">
-        <header>
-          <Hash size={18} />
-          <div>
-            <h3>Каналы</h3>
-            <p className="muted">Обновляйте slowmode, NSFW и уникальные Soundscapes.</p>
-          </div>
-        </header>
-        <div className="channel-grid">
-          {serverDetail.channels.map((channel) => {
-            const draft = channelDrafts[channel.id] || channel;
-            const isVoice = channel.type === 'voice';
-            const liveChannel = serverDetail.channels.find((c) => c.id === channel.id);
-            const overrides = liveChannel?.overrides || [];
-            const overrideDraft = overrideDrafts[channel.id] || { roleId: '', allow: 0, deny: 0 };
-            return (
-              <article key={channel.id} className="channel-card">
-                <header>
-                  {isVoice ? <Volume2 size={16} /> : <Hash size={16} />}
-                  <div>
-                    <strong>#{channel.name}</strong>
-                    <small>{channel.type}</small>
-                  </div>
-                </header>
-                <label>
-                  <span>Topic</span>
-                  <Input
-                    value={draft.topic || ''}
-                    onChange={(event) => updateChannelDraft(channel.id, { topic: event.target.value })}
-                  />
-                </label>
-                {!isVoice && (
-                  <>
-                    <label>
-                      <span>Slow mode (сек)</span>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={21600}
-                        value={draft.slow_mode_seconds}
-                        onChange={(event) =>
-                          updateChannelDraft(channel.id, { slow_mode_seconds: Number(event.target.value) })
-                        }
-                      />
-                    </label>
-                    <label className="toggle">
-                      <Input
-                        type="checkbox"
-                        checked={draft.is_nsfw}
-                        onChange={(event) => updateChannelDraft(channel.id, { is_nsfw: event.target.checked })}
-                      />
-                      NSFW
-                    </label>
-                  </>
-                )}
-                {isVoice && (
-                  <>
-                    <label>
-                      <span>Bitrate</span>
-                      <Input
-                        type="number"
-                        min={8000}
-                        max={384000}
-                        value={draft.bitrate}
-                        onChange={(event) => updateChannelDraft(channel.id, { bitrate: Number(event.target.value) })}
-                      />
-                    </label>
-                    <label>
-                      <span>Лимит пользователей</span>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={99}
-                        value={draft.user_limit}
-                        onChange={(event) => updateChannelDraft(channel.id, { user_limit: Number(event.target.value) })}
-                      />
-                    </label>
-                  </>
-                )}
-                <label>
-                  <span>Soundscape</span>
-                  <Select
-                    value={draft.soundscape || ''}
-                    onChange={(event) => updateChannelDraft(channel.id, { soundscape: event.target.value })}
-                  >
-                    {soundscapeThemes.map((theme) => (
-                      <option key={theme} value={theme}>
-                        {theme || 'Выключено'}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <button className="ghost" onClick={() => saveChannel(channel.id)}>
-                  <Save size={14} />
-                  Применить
-                </button>
-                <div className="override-section">
-                  <strong>Переопределения</strong>
-                  {overrides.length === 0 && <p className="muted small">Пока нет кастомных прав.</p>}
-                  {overrides
-                    .filter((override) => override.target_type === 'role')
-                    .map((override) => {
-                      const role = serverDetail.roles.find((role) => role.id === override.target_id);
-                      const allowLabels = CHANNEL_OVERRIDE_FLAGS.filter((flag) => override.allow & flag.value).map(
-                        (flag) => flag.label
-                      );
-                      const denyLabels = CHANNEL_OVERRIDE_FLAGS.filter((flag) => override.deny & flag.value).map(
-                        (flag) => flag.label
-                      );
-                      return (
-                        <div key={`${channel.id}-${override.target_id}`} className="override-row">
-                          <div>
-                            <strong>{role?.name || `Role ${override.target_id}`}</strong>
-                            <small>
-                              Allow: {allowLabels.length ? allowLabels.join(', ') : '—'} · Deny:{' '}
-                              {denyLabels.length ? denyLabels.join(', ') : '—'}
-                            </small>
-                          </div>
-                          <button className="ghost-icon" onClick={() => removeOverride(channel.id, override.target_id)}>
-                            ✕
-                          </button>
-                        </div>
-                      );
-                    })}
-                  <div className="override-form">
-                    <Select
-                      value={overrideDraft.roleId || ''}
-                      onChange={(event) =>
-                        updateOverrideDraft(channel.id, {
-                          roleId: event.target.value ? Number(event.target.value) : ''
-                        })
-                      }
-                    >
-                      <option value="">Роль…</option>
-                      {serverDetail.roles.map((role) => (
-                        <option key={role.id} value={role.id}>
-                          {role.name}
-                        </option>
-                      ))}
-                    </Select>
-                    <div className="override-flag-grid">
-                      {CHANNEL_OVERRIDE_FLAGS.map((flag) => (
-                        <div key={`${channel.id}-allow-${flag.value}`}>
-                          <label>
-                            <Input
-                              type="checkbox"
-                              checked={Boolean(overrideDraft.allow & flag.value)}
-                              onChange={() =>
-                                updateOverrideDraft(channel.id, {
-                                  allow: overrideDraft.allow ^ flag.value,
-                                  deny: overrideDraft.deny & ~flag.value
-                                })
-                              }
-                            />
-                            Allow {flag.label}
-                          </label>
-                          <label>
-                            <Input
-                              type="checkbox"
-                              checked={Boolean(overrideDraft.deny & flag.value)}
-                              onChange={() =>
-                                updateOverrideDraft(channel.id, {
-                                  deny: overrideDraft.deny ^ flag.value,
-                                  allow: overrideDraft.allow & ~flag.value
-                                })
-                              }
-                            />
-                            Deny {flag.label}
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-                    <button className="ghost tiny" onClick={() => applyOverride(channel.id)}>
-                      Сохранить override
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-        {channelStatus.message && <p className={`status ${channelStatus.type}`}>{channelStatus.message}</p>}
-      </section>
-    );
+    const server = serverDetail;
+    if (!server || !hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) return null;
+    return <>
+      <button className="ghost" type="button" onClick={() => setRoleEditorOpen(true)}>Открыть редактор ролей</button>
+      {roleEditorOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setRoleEditorOpen(false); }}>
+        <motion.div className="modal-panel role-editor-window" role="dialog" aria-modal="true" aria-label="Редактор ролей"
+          initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .98 }}>
+          <RoleEditor server={server} roleDrafts={roleDrafts} status={roleStatus}
+            onCreate={createRole}
+            onDraftChange={(roleId, patch) => setRoleDrafts((prev) => ({ ...prev, [roleId]: { ...(prev[roleId] || server.roles.find((role) => role.id === roleId)!), ...patch } }))}
+            onTogglePermission={togglePermission} onSave={saveRole} onDelete={deleteRole}
+            onClose={() => setRoleEditorOpen(false)} />
+        </motion.div>
+      </div>}
+      <MemberRoleManager server={server} />
+    </>;
   }
 
   function renderServerManager() {
@@ -887,6 +618,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
               key={server.id}
               className={`server-row ${activeServerId === server.id ? 'active' : ''}`}
               onClick={() => {
+                setRoleEditorOpen(false);
                 setActiveServerId(server.id);
                 loadServer(server.id);
               }}
@@ -902,7 +634,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           {!serverDetail && <p className="muted">Выберите пространство слева, чтобы настроить его.</p>}
           {serverDetail && (
             <>
-              <section className="manager-card">
+              {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && <section className="manager-card">
                 <header>
                   <Users size={18} />
                   <div>
@@ -931,9 +663,12 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                   Сохранить профиль
                 </button>
                 {serverStatus.message && <p className={`status ${serverStatus.type}`}>{serverStatus.message}</p>}
-              </section>
+              </section>}
+              {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.ADMIN) && (
+                <ServerPreferences server={serverDetail} onRefresh={refreshServers} />
+              )}
               {renderRoles()}
-              {renderChannels()}
+              {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && <ChannelManager server={serverDetail} onRefresh={refreshServers} />}
             </>
           )}
         </div>
@@ -1432,6 +1167,8 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         return renderPremium();
       case 'servers':
         return renderServers();
+      case 'developer':
+        return user.badges?.includes('dev') ? <DeveloperPanel /> : <div className="settings-section"><h2>Раздел недоступен</h2></div>;
       case 'updates':
         return renderUpdates();
       default:
@@ -1479,6 +1216,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
             <Users size={16} />
             Пространства
           </button>
+          {user.badges?.includes('dev') && <button className={section === 'developer' ? 'active' : ''} onClick={() => setSection('developer')}>
+            <ShieldCheck size={16} />Панель разработчика
+          </button>}
           <button className={section === 'updates' ? 'active' : ''} onClick={() => setSection('updates')}>
             <RefreshCw size={16} />
             Обновления

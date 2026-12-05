@@ -48,8 +48,10 @@ import { apiFetch } from '../lib/api';
 import { Avatar } from './Avatar';
 import { Button, Input, Textarea, Slider, Switch, Select } from './ui';
 import { getSocket } from '../lib/socket';
+import { useActiveChannelAccess } from '../features/server-channels/useActiveChannelAccess';
 import { CreateServerModal } from './messenger/CreateServerModal';
 import { CallOverlay } from './messenger/CallOverlay';
+import { GroupConversationActions } from './messenger/GroupConversationActions';
 import {
   ServerSidebar,
   getMessageDayKey,
@@ -59,7 +61,6 @@ import {
   MessageContent,
   AttachmentPreview
 } from './messenger/MessageComponents';
-
 
 async function copyText(value: string): Promise<void> {
   try {
@@ -126,7 +127,6 @@ type CallState = {
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
 type IncomingCall = { conversationId: number; from: number; user: User; mediaType: 'audio' | 'video'; groupTitle?: string };
 type ServerMember = { id: number; user: User; role: string; nickname?: string; roles: Array<{ id: number; name: string; color: string; position: number }> };
-
 
 function appendUniqueMessage(store: MessageStore, conversationId: number, message: Message): MessageStore {
   const current = store[conversationId] || [];
@@ -620,7 +620,6 @@ export function MessengerWorkspace({
     setUploadFile(null);
   }, [activeConversationId]);
 
-
   useEffect(() => {
     const latestMessage = activeMessages[activeMessages.length - 1];
     if (!activeConversationId || !isActive || !latestMessage) return;
@@ -642,7 +641,6 @@ export function MessengerWorkspace({
       }
     });
   }, [activeConversationId, activeMessages, isActive]);
-
 
   useEffect(() => {
     const element = composerRef.current;
@@ -686,6 +684,8 @@ export function MessengerWorkspace({
   );
   const activeChannelMessages = activeChannelId ? channelMessages[activeChannelId] || [] : [];
 
+  useActiveChannelAccess(activeServerId, activeChannelId, activeChannel, setActiveChannelId, setChannelMessages);
+
   useEffect(() => {
     const latestMessage = activeChannelMessages[activeChannelMessages.length - 1];
     if (mode !== 'servers' || !activeServerId || !activeChannelId || !isActive || !latestMessage) return;
@@ -724,7 +724,6 @@ export function MessengerWorkspace({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [openMessageId, activeMessages.length, activeChannelMessages.length, mode, activeConversationId, activeServerId, activeChannelId]);
-
 
   useEffect(() => {
     if (!activeServer) return;
@@ -1418,6 +1417,7 @@ export function MessengerWorkspace({
                   {activeConversation.title}
                 </div>
                 <div className="chat-actions">
+                  {activeConversation.type === 'group' && <GroupConversationActions key={activeConversation.id} conversation={activeConversation} currentUserId={user.id} onUpdated={fetchConversations} onLeft={() => { setActiveConversationId(null); void fetchConversations(); }} />}
                   <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={() => { setMessageSearchOpen(true); setMessageSearchQuery(''); }} data-tooltip="Поиск по сообщениям (Ctrl+F)" aria-label="Поиск по сообщениям"><Search size={16} />Поиск</Button>
                   <Button type="button" variant="ghost" size="sm" className={pinnedPanelOpen ? 'active chat-action' : 'chat-action'} onClick={() => void togglePinnedPanel('dm')} data-tooltip="Закреплённые сообщения"><Pin size={16} />Закреплённые</Button>
                   <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={() => startCall(activeConversation.id, { initiator: true }, 'audio')}>

@@ -51,7 +51,7 @@ function createServerConfig(env = process.env, baseDir = __dirname) {
     REQUIRE_HTTPS: env.REQUIRE_HTTPS === 'true',
     isProduction: env.NODE_ENV === 'production',
     PREMIUM_BRAND: env.PREMIUM_BRAND || brand.premium,
-    PREMIUM_BALANCE_TOKEN: env.PREMIUM_BALANCE_TOKEN || '',
+    HEARTH_DEVELOPER_EMAIL: String(env.HEARTH_DEVELOPER_EMAIL || '').trim().toLowerCase(),
     useMemorySession,
     useSQLiteSession
   };

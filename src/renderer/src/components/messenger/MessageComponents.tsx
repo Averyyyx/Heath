@@ -1,52 +1,80 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Hash, Plus, Settings, Volume2, Copy } from 'lucide-react';
+import { Hash, Plus, Settings, Volume2, Copy, ChevronDown, ChevronRight, Lock } from 'lucide-react';
 import type { ChannelMessage, Message, MessageReaction, MessageReply, Server } from '../../types';
 import { Avatar } from '../Avatar';
+import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
 
 export function ServerSidebar({
   server,
   activeChannelId,
   onSelectChannel,
-  onOpenSettings
+  onOpenSettings,
+  onCreateChannel
 }: {
   server: Server;
   activeChannelId: number | null;
   onSelectChannel: (channelId: number) => void;
   onOpenSettings?: () => void;
+  onCreateChannel?: () => void;
 }) {
-  const textChannels = server.channels.filter((channel) => channel.type === 'text');
-  const voiceChannels = server.channels.filter((channel) => channel.type !== 'text');
+  const [collapsedCategoriesByServer, setCollapsedCategoriesByServer] = useState<Record<number, number[]>>({});
+  const collapsedCategories = collapsedCategoriesByServer[server.id] || [];
+  const canManageServer = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER);
+  const canManageRoles = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES);
+  const canManageChannels = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS);
+  const textChannels = server.channels.filter((channel) => channel.type === 'text' && !channel.category_id && (canManageChannels || channel.canView !== false));
+  const voiceChannels = server.channels.filter((channel) => channel.type === 'voice' && !channel.category_id && (canManageChannels || channel.canView !== false));
+
+  const renderChannel = (channel: Server['channels'][number]) => {
+    const canView = channel.canView !== false;
+    return channel.type === 'text'
+      ? <button key={channel.id} type="button" disabled={!canView}
+          className={`channel ${activeChannelId === channel.id ? 'active' : ''} ${!canView ? 'locked' : ''}`}
+          data-tooltip={canView ? undefined : 'Нет права просматривать этот канал'}
+          onClick={() => { if (canView) onSelectChannel(channel.id); }}>
+          {canView ? <Hash size={14} /> : <Lock size={14} />}{channel.name}
+        </button>
+      : <div key={channel.id} className="channel voice channel-unavailable" data-tooltip={canView ? 'Подключайтесь к голосовому каналу через дерево пространства' : 'Нет права просматривать этот канал'}>
+          {canView ? <Volume2 size={14} /> : <Lock size={14} />}{channel.name}
+        </div>;
+  };
+
+  const renderGroup = (title: string, channels: Server['channels']) => (
+    <div className="channel-group" key={title}>
+      <div className="group-title-row"><p className="group-title">{title}</p>{canManageChannels && onCreateChannel && <button type="button" className="ghost-icon" data-tooltip="Создать канал" onClick={onCreateChannel}><Plus size={14} /></button>}</div>
+      {channels.map(renderChannel)}
+      {channels.length === 0 && <p className="muted">Пока нет каналов.</p>}
+    </div>
+  );
+
   return (
     <>
       <div className="channel-header">
         {server.name}
-        <button type="button" className="ghost-icon" data-tooltip="Настройки пространства" onClick={onOpenSettings}>
+        {(canManageServer || canManageRoles) && onOpenSettings && <button type="button" className="ghost-icon" data-tooltip="Настройки пространства" onClick={onOpenSettings}>
           <Settings size={16} />
-        </button>
+        </button>}
       </div>
-      <div className="channel-group">
-        <p className="group-title">текстовые</p>
-        {textChannels.map((channel) => (
-          <button
-            key={channel.id}
-            className={`channel ${activeChannelId === channel.id ? 'active' : ''}`}
-            onClick={() => onSelectChannel(channel.id)}
-          >
-            <Hash size={14} />
-            {channel.name}
-          </button>
-        ))}
-        {textChannels.length === 0 && <p className="muted">Пока нет текстовых каналов.</p>}
-      </div>
-      <div className="channel-group">
-        <p className="group-title">голосовые</p>
-        {voiceChannels.map((channel) => (
-          <div key={channel.id} className="channel voice channel-unavailable" data-tooltip="Голосовая связь в сообществах ещё не подключена">
-            <Volume2 size={14} />{channel.name}<small>позже</small>
+      {renderGroup('текстовые', textChannels)}
+      {renderGroup('голосовые', voiceChannels)}
+      {server.channels.filter((channel) => channel.type === 'category').map((category) => {
+        const children = server.channels.filter((channel) => channel.category_id === category.id && (canManageChannels || channel.canView !== false));
+        if (!canManageChannels && children.length === 0) return null;
+        const collapsed = collapsedCategories.includes(category.id);
+        return <div className="channel-group" key={category.id}>
+          <div className="group-title-row">
+            <button type="button" className="sidebar-channel-category-toggle" onClick={() => setCollapsedCategoriesByServer((current) => {
+                const collapsed = current[server.id] || [];
+                return { ...current, [server.id]: collapsed.includes(category.id) ? collapsed.filter((id) => id !== category.id) : [...collapsed, category.id] };
+              })}>
+              {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+              <strong>{category.name}</strong>
+            </button>
           </div>
-        ))}
-        {voiceChannels.length === 0 && <p className="muted">Добавьте голосовой канал.</p>}
-      </div>
+          {!collapsed && children.map(renderChannel)}
+        </div>;
+      })}
       <footer className="self-card">
         <div>
           <p>{server.role === 'owner' ? 'Вы — владелец' : 'Участник'}</p>

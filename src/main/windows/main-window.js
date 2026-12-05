@@ -20,7 +20,6 @@ function createMainWindow({
     minWidth: 1024,
     minHeight: 700,
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#262624', symbolColor: '#ECE9E3', height: 34 },
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,

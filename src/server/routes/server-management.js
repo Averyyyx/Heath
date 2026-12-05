@@ -2,13 +2,12 @@
 
 function register(context) {
   const {
-    PERMISSIONS, Server, app, assignRoleToMember, broadcastServerUpdate,
+    PERMISSIONS, Server, app, broadcastServerUpdate,
     db, ensureAuthenticated, ensurePermission, ensureServerMembership, ensureServerOwnership,
-    friendActionLimiter, getChannelRoom, getServerSettings, getUserRoom, insertChannel,
-    insertRole, insertServer, insertServerMember, io, listChannelsForServer,
-    listServerMembersSerialized, listServersForUser, path, removeFileSafe, removeRoleFromMember,
-    selectChannelById, selectRoleById, selectServerById, selectServerMember, serializeChannel,
-    serializeServerEntity, server, updateServerProfile, updateServerSettingsRecord, uploadsDir
+    friendActionLimiter, getChannelRoom, getServerSettings, getUserRoom, insertChannel, insertRole, insertServer,
+    insertServerMember, io, listChannelsForServer, listServerMembersSerialized, listServersForUser,
+    selectServerById, selectServerMember, serializeServerEntity,
+    server, updateServerProfile, updateServerSettingsRecord
   } = context;
 
 app.get('/api/servers', ensureAuthenticated, (req, res) => {
@@ -51,17 +50,36 @@ app.put('/api/servers/:serverId/profile', ensureAuthenticated, (req, res) => {
   if (!Number.isFinite(serverId)) {
     return res.status(400).json({ message: 'Invalid server id.' });
   }
-  const { name, description, icon } = req.body || {};
-  if (name && (name.length < 3 || name.length > 48)) {
+  const payload = req.body || {};
+  if (payload.name !== undefined && typeof payload.name !== 'string') {
+    return res.status(400).json({ message: 'Server name must be text.' });
+  }
+  if (payload.description !== undefined && typeof payload.description !== 'string') {
+    return res.status(400).json({ message: 'Server description must be text.' });
+  }
+  if (payload.icon !== undefined && typeof payload.icon !== 'string') {
+    return res.status(400).json({ message: 'Server icon must be a URL or empty text.' });
+  }
+  const name = payload.name === undefined ? undefined : payload.name.trim();
+  const description = payload.description === undefined ? undefined : payload.description.trim();
+  const icon = payload.icon === undefined ? undefined : payload.icon.trim();
+  if (name !== undefined && (name.length < 3 || name.length > 48)) {
     return res.status(400).json({ message: 'Server name must be between 3 and 48 characters.' });
   }
+  if (description !== undefined && description.length > 240) {
+    return res.status(400).json({ message: 'Server description cannot exceed 240 characters.' });
+  }
+  if (icon !== undefined && icon.length > 512) {
+    return res.status(400).json({ message: 'Server icon URL cannot exceed 512 characters.' });
+  }
   try {
-    ensureServerOwnership(serverId, req.user.id);
+    ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_SERVER);
     const existing = selectServerById.get(serverId);
+    if (!existing) return res.status(404).json({ message: 'Space not found.' });
     updateServerProfile.run(
-      name ? name.trim() : existing.name,
-      description ? description.trim().slice(0, 240) : existing.description,
-      icon ? icon.trim().slice(0, 512) : existing.icon,
+      name === undefined ? existing.name : name,
+      description === undefined ? existing.description : description,
+      icon === undefined ? existing.icon : icon,
       serverId
     );
     broadcastServerUpdate(serverId);
@@ -86,39 +104,6 @@ app.get('/api/servers/:serverId/members', ensureAuthenticated, (req, res) => {
   }
 });
 
-app.post('/api/servers/:serverId/members/:memberId/roles', ensureAuthenticated, (req, res) => {
-  const serverId = Number(req.params.serverId);
-  const memberId = Number(req.params.memberId);
-  if (!Number.isFinite(serverId) || !Number.isFinite(memberId)) {
-    return res.status(400).json({ message: 'Invalid identifiers.' });
-  }
-  const { roleId, action } = req.body || {};
-  if (!Number.isFinite(roleId) || !['assign', 'remove'].includes(action)) {
-    return res.status(400).json({ message: 'Invalid payload.' });
-  }
-  const targetRole = selectRoleById.get(roleId);
-  if (!targetRole || targetRole.server_id !== serverId) {
-    return res.status(404).json({ message: 'Role not found.' });
-  }
-  const targetMember = selectServerMember.get(serverId, memberId);
-  if (!targetMember) {
-    return res.status(404).json({ message: 'Member not found.' });
-  }
-  try {
-    ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_ROLES);
-    if (action === 'assign') {
-      assignRoleToMember.run(serverId, roleId, memberId);
-    } else {
-      removeRoleFromMember.run(serverId, roleId, memberId);
-    }
-    broadcastServerUpdate(serverId);
-    const members = listServerMembersSerialized(serverId);
-    return res.json({ members });
-  } catch (error) {
-    return res.status(error.statusCode || 500).json({ message: error.message });
-  }
-});
-
 app.get('/api/servers/:serverId', ensureAuthenticated, (req, res) => {
   const serverId = Number(req.params.serverId);
   if (!Number.isFinite(serverId)) {
@@ -127,20 +112,6 @@ app.get('/api/servers/:serverId', ensureAuthenticated, (req, res) => {
   try {
     const { server } = ensureServerMembership(serverId, req.user.id);
     return res.json({ server: serializeServerEntity(server, req.user.id) });
-  } catch (error) {
-    return res.status(error.statusCode || 500).json({ message: error.message });
-  }
-});
-
-app.get('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
-  const serverId = Number(req.params.serverId);
-  if (!Number.isFinite(serverId)) {
-    return res.status(400).json({ message: 'Invalid server id.' });
-  }
-  try {
-    ensureServerMembership(serverId, req.user.id);
-    const channels = listChannelsForServer.all(serverId).map(serializeChannel);
-    return res.json({ channels });
   } catch (error) {
     return res.status(error.statusCode || 500).json({ message: error.message });
   }
@@ -163,109 +134,16 @@ app.post('/api/servers/:serverId/leave', ensureAuthenticated, friendActionLimite
       db.prepare('DELETE FROM server_members WHERE server_id = ? AND user_id = ?').run(serverId, req.user.id);
     });
     leaveTransaction();
-    io.to(getUserRoom(req.user.id)).emit('server:leave', { serverId });
+    const userRoom = getUserRoom(req.user.id);
+    listChannelsForServer.all(serverId).forEach((channel) => {
+      io.in?.(userRoom)?.socketsLeave?.(getChannelRoom(channel.id));
+    });
+    io.to(userRoom).emit('server:leave', { serverId });
     broadcastServerUpdate(serverId);
     return res.json({ left: true, serverId });
   } catch (error) {
     console.error('Leave server failed:', error);
     return res.status(500).json({ message: 'Не удалось покинуть пространство.' });
-  }
-});
-
-app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
-  const serverId = Number(req.params.serverId);
-  if (!Number.isFinite(serverId)) {
-    return res.status(400).json({ message: 'Invalid server id.' });
-  }
-  const { name, type = 'text', topic = '' } = req.body || {};
-  const normalizedType = ['text', 'voice'].includes(type) ? type : 'text';
-  const trimmedName = (name || '').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
-  if (trimmedName.length < 3 || trimmedName.length > 32) {
-    return res.status(400).json({ message: 'Channel name must be 3-32 characters.' });
-  }
-  try {
-    ensureServerOwnership(serverId, req.user.id);
-    const existingCount = listChannelsForServer.all(serverId).length;
-    const created = insertChannel.run(serverId, normalizedType, trimmedName, topic.slice(0, 240), existingCount);
-    const requestedLimit = Number(req.body?.userLimit);
-    const userLimit = Number.isInteger(requestedLimit) ? Math.min(8, Math.max(2, requestedLimit)) : 8;
-    if (normalizedType === 'voice') db.prepare('UPDATE channels SET user_limit = ? WHERE id = ?').run(userLimit, created.lastInsertRowid);
-    broadcastServerUpdate(serverId);
-    const server = selectServerById.get(serverId);
-    return res.status(201).json({ server: serializeServerEntity(server, req.user.id) });
-  } catch (error) {
-    return res.status(error.statusCode || 500).json({ message: error.message });
-  }
-});
-
-app.delete('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, friendActionLimiter, async (req, res) => {
-  const serverId = Number(req.params.serverId);
-  const channelId = Number(req.params.channelId);
-  if (!Number.isInteger(serverId) || !Number.isInteger(channelId)) {
-    return res.status(400).json({ message: 'Некорректный идентификатор канала.' });
-  }
-  const channel = selectChannelById.get(channelId);
-  if (!channel || channel.server_id !== serverId) return res.status(404).json({ message: 'Канал не найден.' });
-  try { ensureServerOwnership(serverId, req.user.id); }
-  catch (error) { return res.status(error.statusCode || 500).json({ message: error.message }); }
-  const attachments = db.prepare('SELECT path FROM server_attachments WHERE channel_id = ?').all(channelId);
-  try {
-    db.transaction(() => {
-      db.prepare("DELETE FROM message_reactions WHERE scope = 'channel' AND message_id IN (SELECT id FROM server_messages WHERE channel_id = ?)").run(channelId);
-      db.prepare("DELETE FROM message_pins WHERE scope = 'channel' AND channel_id = ?").run(channelId);
-      db.prepare('DELETE FROM server_attachments WHERE channel_id = ?').run(channelId);
-      db.prepare('DELETE FROM server_messages WHERE channel_id = ?').run(channelId);
-      db.prepare('DELETE FROM channel_read_states WHERE channel_id = ?').run(channelId);
-      db.prepare('DELETE FROM voice_sessions WHERE channel_id = ?').run(channelId);
-      db.prepare('DELETE FROM channel_permission_overrides WHERE channel_id = ?').run(channelId);
-      db.prepare('DELETE FROM channels WHERE id = ? AND server_id = ?').run(channelId, serverId);
-    })();
-    await Promise.all(attachments.map((attachment) => removeFileSafe(path.join(uploadsDir, attachment.path))));
-    io.to(getChannelRoom(channelId)).emit('channel:deleted', { serverId, channelId });
-    broadcastServerUpdate(serverId);
-    return res.json({ deleted: true, channelId });
-  } catch (error) {
-    console.error('Channel deletion failed:', error);
-    return res.status(500).json({ message: 'Не удалось удалить канал.' });
-  }
-});
-
-app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req, res) => {
-  const serverId = Number(req.params.serverId);
-  const channelId = Number(req.params.channelId);
-  if (!Number.isFinite(serverId) || !Number.isFinite(channelId)) {
-    return res.status(400).json({ message: 'Invalid identifiers.' });
-  }
-  const channel = selectChannelById.get(channelId);
-  if (!channel || channel.server_id !== serverId) {
-    return res.status(404).json({ message: 'Channel not found.' });
-  }
-  try {
-    ensureServerOwnership(serverId, req.user.id);
-    const payload = req.body || {};
-    const slowMode = Math.max(0, Math.min(21600, Number(payload.slow_mode_seconds) || 0));
-    const isNsfw = payload.is_nsfw ? 1 : 0;
-    const bitrate = channel.type === 'voice' ? Math.max(8000, Math.min(384000, Number(payload.bitrate) || channel.bitrate || 64000)) : channel.bitrate;
-    const userLimit =
-      channel.type === 'voice' ? Math.max(0, Math.min(99, Number(payload.user_limit) || channel.user_limit || 0)) : channel.user_limit;
-    const soundscape = (payload.soundscape || channel.soundscape || '').slice(0, 120);
-    const topic = payload.topic !== undefined ? String(payload.topic).slice(0, 256) : channel.topic;
-    let name = channel.name;
-    if (payload.name !== undefined) {
-      name = String(payload.name).trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
-      if (name.length < 3 || name.length > 32) return res.status(400).json({ message: 'Имя канала должно содержать от 3 до 32 символов (латиница, цифры и дефис).' });
-    }
-    const update = db.prepare(`
-      UPDATE channels
-      SET name = ?, topic = ?, slow_mode_seconds = ?, is_nsfw = ?, bitrate = ?, user_limit = ?, soundscape = ?
-      WHERE id = ?
-    `);
-    update.run(name, topic, slowMode, isNsfw, bitrate, userLimit, soundscape, channelId);
-    broadcastServerUpdate(serverId);
-    const updated = selectChannelById.get(channelId);
-    return res.json({ channel: serializeChannel(updated) });
-  } catch (error) {
-    return res.status(error.statusCode || 500).json({ message: error.message });
   }
 });
 
@@ -295,6 +173,8 @@ app.put('/api/servers/:serverId/settings', ensureAuthenticated, (req, res) => {
     return res.status(error.statusCode || 500).json({ message: error.message });
   }
 });
+  require('./server-roles').register(context);
+  require('./server-channels').register(context);
 }
 
 module.exports = { register };

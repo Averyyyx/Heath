@@ -15,18 +15,18 @@ function createMessageSerializers({
     if (!replyToMessageId) return null;
     const row = scope === 'dm'
       ? db.prepare(`
-          SELECT m.id, m.content, m.attachment, u.id AS author_id, u.username, u.display_name
+          SELECT m.id, m.content, m.attachment, u.id AS author_id, u.username, u.display_name, u.is_developer
           FROM messages m JOIN users u ON u.id = m.author_id WHERE m.id = ?
         `).get(replyToMessageId)
       : db.prepare(`
-          SELECT sm.id, sm.content, sm.attachment, u.id AS author_id, u.username, u.display_name
+          SELECT sm.id, sm.content, sm.attachment, u.id AS author_id, u.username, u.display_name, u.is_developer
           FROM server_messages sm JOIN users u ON u.id = sm.author_id WHERE sm.id = ?
         `).get(replyToMessageId);
     if (!row) return null;
     return {
       id: row.id,
       content: row.content || (row.attachment ? (serializeAttachment(row.attachment)?.name || 'Вложение') : ''),
-      author: { id: row.author_id, username: row.username, display_name: row.display_name }
+      author: { id: row.author_id, username: row.username, display_name: row.display_name, badges: row.is_developer ? ['dev'] : [] }
     };
   }
 
@@ -60,7 +60,8 @@ function createMessageSerializers({
         display_name: row.display_name,
         avatar_url: row.avatar_url,
         avatar_color: row.avatar_color || '#D97757',
-        avatar_preset: Number.isInteger(row.avatar_preset) ? row.avatar_preset : 0
+        avatar_preset: Number.isInteger(row.avatar_preset) ? row.avatar_preset : 0,
+        badges: row.is_developer ? ['dev'] : []
       },
       content: row.content,
       attachment: serializeAttachment(row.attachment),
@@ -91,7 +92,8 @@ function createMessageSerializers({
         display_name: row.display_name,
         avatar_url: row.avatar_url,
         avatar_color: row.avatar_color || '#D97757',
-        avatar_preset: Number.isInteger(row.avatar_preset) ? row.avatar_preset : 0
+        avatar_preset: Number.isInteger(row.avatar_preset) ? row.avatar_preset : 0,
+        badges: row.is_developer ? ['dev'] : []
       },
       content: row.content,
       attachment: serializeAttachment(row.attachment),
@@ -118,7 +120,7 @@ function createMessageSerializers({
     return {
       id: conversation.id,
       type: conversation.type,
-      title: conversation.title || (counterpart?.display_name || counterpart?.username),
+      title: conversation.title || (counterpart?.display_name || counterpart?.username) || (conversation.type === 'group' ? 'Групповой чат' : null),
       participants,
       counterpart,
       last_message: serializeMessage(selectLastMessageForConversation.get(conversation.id)),

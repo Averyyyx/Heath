@@ -46,7 +46,7 @@ const {
   REQUIRE_HTTPS,
   isProduction,
   PREMIUM_BRAND,
-  PREMIUM_BALANCE_TOKEN,
+  HEARTH_DEVELOPER_EMAIL,
   useMemorySession,
   useSQLiteSession
 } = createServerConfig(process.env, __dirname);
@@ -133,6 +133,11 @@ const {
   insertParticipant,
   selectParticipants,
   selectParticipant,
+  updateConversationTitle,
+  deleteConversationParticipant,
+  selectConversationMemberCount,
+  selectNextConversationOwner,
+  updateConversationParticipantRole,
   updateConversationRead,
   listConversationsForUser,
   insertMessageDelivery,
@@ -169,6 +174,10 @@ const {
   selectChannelMessageReadReceipt,
   listServerMembersDetailed,
   insertChannel,
+  insertChannelWithSettings,
+  reorderChannels,
+  deleteChannelData,
+  updateChannelSettings,
   selectChannelById,
   listChannelsForServer,
   insertServerMessage,
@@ -193,6 +202,15 @@ const {
   updatePremiumTransactionStatus,
   insertPremiumSubscription,
   selectPremiumBalance,
+  setDeveloperByEmail,
+  selectAdminOverview,
+  selectActiveUserBan,
+  upsertUserBan,
+  deleteUserBan,
+  insertAdminAuditLog,
+  listAdminAuditLog,
+  listAdminUsers,
+  countAdminUsers,
   selectRolesForServer,
   selectRoleById,
   insertRole,
@@ -207,11 +225,25 @@ const {
   deleteOverride,
   selectOverridesForChannel,
   selectVoiceSessionsByChannel,
+  selectVoiceSessionByUser,
+  selectVoiceSessionByChannelAndUser,
+  countVoiceParticipants,
+  updateVoiceSessionState,
   upsertVoiceSession,
   deleteVoiceSession,
   deleteVoiceSessionsForUser,
   PERMISSIONS
 } = createQueries(db);
+
+if (HEARTH_DEVELOPER_EMAIL) {
+  if (!isValidEmail(HEARTH_DEVELOPER_EMAIL)) {
+    console.warn('HEARTH_DEVELOPER_EMAIL is not a valid email address; developer access was not changed.');
+  } else if (selectUserByEmail.get(HEARTH_DEVELOPER_EMAIL)) {
+    setDeveloperByEmail.run(HEARTH_DEVELOPER_EMAIL);
+  } else {
+    console.warn('HEARTH_DEVELOPER_EMAIL does not match an existing account; create the account before enabling developer access.');
+  }
+}
 
 const { createIdentityService } = require('./services/identity');
 const {
@@ -222,7 +254,7 @@ const {
   generateHandleFromEmail
 } = createIdentityService({ selectUserByUsername });
 
-const { serializeAttachment, normalizeBadges } = require('./utils/serialization');
+const { serializeAttachment } = require('./utils/serialization');
 const { createPermissionService } = require('./services/permissions');
 const { computeBasePermissions, hasPermission } = createPermissionService({
   selectServerMember,
@@ -460,7 +492,8 @@ io.use((socket, next) => {
     if (!userId) {
       return next(new Error('Unauthorized'));
     }
-    socket.user = sanitizeUser(selectUserById.get(userId));
+    const socketAccount = selectUserById.get(userId);
+    socket.user = selectActiveUserBan.get(userId) ? null : sanitizeUser(socketAccount);
     if (!socket.user) {
       return next(new Error('Unauthorized'));
     }
@@ -476,91 +509,8 @@ const { sanitizeUser } = require('./utils/users');
 
 
 const { ensureAuthenticated } = require('./middleware/auth');
-
-app.post('/api/servers/:serverId/roles', ensureAuthenticated, (req, res) => {
-  const serverId = Number(req.params.serverId);
-  if (!Number.isFinite(serverId)) {
-    return res.status(400).json({ message: 'Invalid server id.' });
-  }
-  const { name, color, permissions } = req.body || {};
-  if (!name || typeof name !== 'string') {
-    return res.status(400).json({ message: 'Role name is required.' });
-  }
-  try {
-    ensureServerOwnership(serverId, req.user.id);
-    const position = selectRolesForServer.all(serverId).length + 1;
-    insertRole.run(
-      serverId,
-      name.slice(0, 48),
-      (color || '#ffffff').slice(0, 7),
-      position,
-      Number.isFinite(permissions) ? permissions : 0,
-      0
-    );
-    broadcastServerUpdate(serverId);
-    const server = selectServerById.get(serverId);
-    return res.status(201).json({ server: serializeServerEntity(server, req.user.id) });
-  } catch (error) {
-    return res.status(error.statusCode || 500).json({ message: error.message });
-  }
-});
-
-app.put('/api/servers/:serverId/roles/:roleId', ensureAuthenticated, (req, res) => {
-  const serverId = Number(req.params.serverId);
-  const roleId = Number(req.params.roleId);
-  if (!Number.isFinite(serverId) || !Number.isFinite(roleId)) {
-    return res.status(400).json({ message: 'Invalid identifiers.' });
-  }
-  const role = selectRoleById.get(roleId);
-  if (!role || role.server_id !== serverId) {
-    return res.status(404).json({ message: 'Role not found.' });
-  }
-  try {
-    ensureServerOwnership(serverId, req.user.id);
-    const payload = req.body || {};
-    updateRole.run(
-      payload.name ? payload.name.slice(0, 48) : role.name,
-      payload.color ? payload.color.slice(0, 7) : role.color,
-      Number.isFinite(payload.position) ? payload.position : role.position,
-      Number.isFinite(payload.permissions) ? payload.permissions : role.permissions,
-      payload.is_default ? 1 : role.is_default,
-      roleId
-    );
-    broadcastServerUpdate(serverId);
-    const server = selectServerById.get(serverId);
-    return res.json({ server: serializeServerEntity(server, req.user.id) });
-  } catch (error) {
-    return res.status(error.statusCode || 500).json({ message: error.message });
-  }
-});
-
-app.delete('/api/servers/:serverId/roles/:roleId', ensureAuthenticated, (req, res) => {
-  const serverId = Number(req.params.serverId);
-  const roleId = Number(req.params.roleId);
-  if (!Number.isFinite(serverId) || !Number.isFinite(roleId)) {
-    return res.status(400).json({ message: 'Invalid identifiers.' });
-  }
-  const role = selectRoleById.get(roleId);
-  if (!role || role.server_id !== serverId) {
-    return res.status(404).json({ message: 'Role not found.' });
-  }
-  if (role.is_default) {
-    return res.status(400).json({ message: 'Cannot delete the default role.' });
-  }
-  try {
-    ensureServerOwnership(serverId, req.user.id);
-    deleteRole.run(roleId, serverId);
-    broadcastServerUpdate(serverId);
-    const server = selectServerById.get(serverId);
-    return res.json({ server: serializeServerEntity(server, req.user.id) });
-  } catch (error) {
-    return res.status(error.statusCode || 500).json({ message: error.message });
-  }
-});
-
-
-
-
+const { createEnsureDeveloper } = require('./middleware/developer');
+const ensureDeveloper = createEnsureDeveloper(selectUserById);
 
 const { createServerDomainServices } = require('./services/server-domain');
 const {
@@ -579,7 +529,7 @@ const {
   insertAttachmentRecord, insertMessage, insertServerAttachmentRecord, insertServerMessage,
   insertServerSettings, insertUserSettings, io, listChannelsForServer,
   listFriendships, listMessageReactions, listServerMembers, listServerMembersDetailed,
-  normalizeBadges, sanitizeUser, selectChannelById, selectChannelMessageReadReceipt,
+  sanitizeUser, selectChannelById, selectChannelMessageReadReceipt,
   selectConversationById, selectFriendshipBetween, selectLastMessageForConversation, selectMemberRoles,
   selectMessageDeliverySummary, selectMessagePin, selectMessageWithAuthor, selectOverridesForChannel,
   selectParticipant, selectParticipants, selectRolesForServer, selectServerById,
@@ -592,7 +542,7 @@ const { seedDevAccount } = createDevAccountSeeder({
   process, path, fs, dataDir, REQUIRE_HTTPS, isDesktop,
   selectUserByEmail, insertUser, bcrypt, generateHandleFromEmail,
   selectUserById, markProfile, updatePasswordHash,
-  getUserSettings, updateUserSettings, selectPremiumPlanBySlug, db,
+  selectPremiumPlanBySlug, db,
   logger: console
 });
 seedDevAccount();
@@ -620,6 +570,7 @@ passport.serializeUser((user, done) => {
 passport.deserializeUser((id, done) => {
   try {
     const user = selectUserById.get(id);
+    if (user && selectActiveUserBan.get(id)) return done(null, false);
     done(null, sanitizeUser(user));
   } catch (error) {
     done(error);
@@ -645,6 +596,9 @@ passport.use(
         const isMatch = bcrypt.compareSync(password, user.password_hash);
         if (!isMatch) {
           return done(null, false, { message: 'Invalid credentials' });
+        }
+        if (selectActiveUserBan.get(user.id)) {
+          return done(null, false, { message: 'Учётная запись заблокирована.' });
         }
 
         if (user.twofa_enabled) {
@@ -759,25 +713,27 @@ const { registerFriendRoutes } = require('./routes/friends');
 registerFriendRoutes({ app, ensureAuthenticated, friendActionLimiter, listFriendships, hydrateFriendship, normalizeHandle, selectUserByUsername, selectFriendshipBetween, insertFriendRequest, selectFriendshipById, updateFriendStatus, deleteFriendship });
 
 const { registerConversationRoutes } = require('./routes/conversations');
-registerConversationRoutes({ app, ensureAuthenticated, listConversationsForUser, serializeConversation, normalizeHandle, selectUserByUsername, ensureFriends, selectConversationBetween, insertConversation, insertParticipant, selectConversationById, broadcastConversationUpdate });
+registerConversationRoutes({ app, ensureAuthenticated, friendActionLimiter, db, listConversationsForUser, serializeConversation, normalizeHandle, selectUserByUsername, selectUserById, ensureFriends, selectConversationBetween, insertConversation, insertParticipant, selectConversationById, broadcastConversationUpdate });
+const { registerConversationGroupRoutes } = require('./routes/conversation-groups');
+registerConversationGroupRoutes({ app, ensureAuthenticated, friendActionLimiter, db, selectConversationById, selectParticipant, selectUserById, ensureFriends, selectConversationMemberCount, insertParticipant, updateConversationTitle, deleteConversationParticipant, selectNextConversationOwner, updateConversationParticipantRole, updateConversationTimestamp, serializeConversation, broadcastConversationUpdate });
 
 const routeContext = {
-  PERMISSIONS, PREMIUM_BALANCE_TOKEN, PREMIUM_BRAND, Server, app,
-  assignRoleToMember, broadcastConversationUpdate, broadcastServerUpdate, broadcastVoiceState, computeBasePermissions,
-  createChannelMessage, createMessage, db, deleteMessagePin, deleteMessageReaction,
-  deleteOverride, deleteVoiceSession, ensureAuthenticated, ensureChannelAccess, ensureConversationAccess,
+  PERMISSIONS, PREMIUM_BRAND, Server, app,
+  assignRoleToMember, broadcastConversationUpdate, broadcastServerUpdate, broadcastVoiceState, computeBasePermissions, ensureDeveloper,
+  createChannelMessage, createMessage, db, deleteMessagePin, deleteMessageReaction, deleteVoiceSessionsForUser,
+  deleteOverride, deleteVoiceSession, selectVoiceSessionByUser, selectVoiceSessionByChannelAndUser, countVoiceParticipants, updateVoiceSessionState, ensureAuthenticated, ensureChannelAccess, ensureConversationAccess,
   ensurePermission, ensureServerMembership, ensureServerOwnership, friendActionLimiter, fs,
   getChannelRoom, getConversationRoom, getMessageDelivery, getMessagePin, getMessageReactions,
-  getServerSettings, getUserRoom, githubReady, hasPermission, insertChannel,
+  getServerSettings, getUserRoom, githubReady, hasPermission, insertChannel, insertChannelWithSettings, reorderChannels, deleteChannelData, updateChannelSettings,
   insertMessageDelivery, insertMessagePin, insertMessageReaction, insertPremiumSubscription, insertPremiumTransaction,
-  insertRole, insertServer, insertServerMember, io, listChannelMessages,
+  insertRole, insertServer, insertServerMember, io, listChannelMessages, deleteRole, updateRole,
   listChannelPins, listChannelsForServer, listDmPins, listMessages, listServerMembersSerialized,
-  listServersForUser, listVoiceParticipants, messageLimiter, normalizeBadges, passport,
+  listServersForUser, listVoiceParticipants, messageLimiter, passport,
   path, processDmAttachment, processServerAttachment, randomBytes, randomUUID,
   removeFileSafe, removeRoleFromMember, sanitizeUser, selectActiveSubscription, selectAttachmentById,
   selectChannelById, selectChannelReadState, selectMessageWithAuthor, selectPremiumBalance, selectPremiumPlanById,
-  selectPremiumPlans, selectPremiumTransactionById, selectRoleById, selectServerAttachmentById, selectServerById,
-  selectServerMember, selectServerMessageWithAuthor, serializeChannel, serializeMessage, serializeServerEntity,
+  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, selectActiveUserBan, upsertUserBan, deleteUserBan, insertAdminAuditLog, listAdminAuditLog, listAdminUsers, countAdminUsers, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
+  selectServerMember, selectServerMessageWithAuthor, selectUserById, serializeChannel, serializeMessage, serializeServerEntity,
   serializeServerMessage, server, session, updateConversationRead, updatePremiumTransactionStatus,
   updateServerProfile, updateServerSettingsRecord, upload, uploadsDir, upsertChannelReadState,
   upsertOverride, upsertVoiceSession
@@ -787,6 +743,7 @@ require('./routes/server-management').register(routeContext);
 require('./routes/server-messages').register(routeContext);
 require('./routes/server-voice').register(routeContext);
 require('./routes/premium').register(routeContext);
+require('./routes/admin').register(routeContext);
 require('./routes/server-message-moderation').register(routeContext);
 require('./routes/conversation-messages').register(routeContext);
 require('./routes/auth-session').register(routeContext);

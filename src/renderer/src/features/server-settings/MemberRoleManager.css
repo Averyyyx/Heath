@@ -1,0 +1,39 @@
+.hr-member-role-manager { gap: 12px; }
+.hr-member-role-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.hr-member-role-identity {
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+}
+.hr-member-role-identity small { font-size: var(--text-xs); }
+.hr-member-role-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.hr-member-role-options label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.hr-member-role-options input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+@media (max-width: 760px) {
+  .hr-member-role-row { align-items: flex-start; flex-direction: column; gap: 10px; }
+}
