@@ -16,7 +16,7 @@ test('startup error window escapes the error message and quits after the existin
   const window = createStartupErrorWindow({
     BrowserWindow: FakeWindow,
     app: { isPackaged: true, quit: () => { quit = true; } },
-    serverUrl: 'http://127.0.0.1:4000',
+    serverUrl: 'http://127.0.0.1:4000/<script>alert(2)</script>',
     error: new Error('<script>alert(1)</script> & failed'),
     setTimeout: (callback, delay) => { scheduled = { callback, delay }; }
   });
