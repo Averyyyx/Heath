@@ -28,6 +28,7 @@ function sortChannels(channels: Channel[]) {
 export function useChannelManager(server: Server, onRefresh: () => Promise<void>) {
   const [channelDrafts, setChannelDrafts] = useState<Record<number, Channel>>({});
   const [channelStatus, setChannelStatus] = useState<ChannelManagerStatus>({ type: 'idle' });
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [newChannel, setNewChannel] = useState<NewChannelDraft>(emptyNewChannel);
 
   useEffect(() => {
@@ -76,8 +77,15 @@ export function useChannelManager(server: Server, onRefresh: () => Promise<void>
     }
   }
 
+  function requestDeleteChannel(channelId: number) {
+    setDeleteConfirmId(channelId);
+  }
+
+  function cancelDeleteChannel() {
+    setDeleteConfirmId(null);
+  }
+
   async function deleteChannel(channel: Channel) {
-    if (!window.confirm(`Удалить ${channel.type === 'category' ? 'категорию' : 'канал'} «${channel.name}»? Это действие нельзя отменить.`)) return;
     setChannelStatus({ type: 'loading', message: 'Удаляем канал…' });
     try {
       const response = await apiFetch(`/api/servers/${server.id}/channels/${channel.id}`, { method: 'DELETE' });
@@ -85,6 +93,7 @@ export function useChannelManager(server: Server, onRefresh: () => Promise<void>
         const payload = await response.json().catch(() => ({}));
         throw new Error(payload.message || 'Не удалось удалить канал');
       }
+      setDeleteConfirmId(null);
       await onRefresh();
       setChannelStatus({ type: 'success', message: 'Канал удалён' });
     } catch (error) {
@@ -157,6 +166,7 @@ export function useChannelManager(server: Server, onRefresh: () => Promise<void>
     canManage: hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS),
     channelDrafts,
     channelStatus,
+    deleteConfirmId,
     newChannel,
     orderedChannels: sortChannels(server.channels),
     setChannelStatus,
@@ -164,6 +174,8 @@ export function useChannelManager(server: Server, onRefresh: () => Promise<void>
     updateNewChannel,
     createChannel,
     deleteChannel,
+    requestDeleteChannel,
+    cancelDeleteChannel,
     reorderChannel,
     saveChannel
   };
