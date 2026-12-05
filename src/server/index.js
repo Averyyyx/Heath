@@ -503,11 +503,8 @@ const { sanitizeUser } = require('./utils/users');
 
 
 const { ensureAuthenticated } = require('./middleware/auth');
-const ensureDeveloper = (req, res, next) => {
-  const account = selectUserById.get(req.user.id);
-  if (!account?.is_developer) return res.status(403).json({ message: 'Доступ разрешён только защищённой учётной записи разработчика.' });
-  return next();
-};
+const { createEnsureDeveloper } = require('./middleware/developer');
+const ensureDeveloper = createEnsureDeveloper(selectUserById);
 
 const { createServerDomainServices } = require('./services/server-domain');
 const {
