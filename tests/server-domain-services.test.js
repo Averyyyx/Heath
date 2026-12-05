@@ -226,3 +226,45 @@ test('workspace settings reject invalid values and non-text system channels', ()
     assert.throws(() => service.updateServerSettingsRecord(7, payload), (error) => error.statusCode === 400);
   }
 });
+
+
+test('channel role overrides resolve deterministically regardless of database row order', () => {
+  const server = { id: 7, owner_id: 3 };
+  const membership = { server_id: 7, user_id: 3 };
+  const channel = { id: 11, server_id: 7, type: 'text', name: 'engineering', position: 0 };
+  const roleOverrides = [
+    { target_type: 'role', target_id: 2, allow: 1 << 4, deny: 0 },
+    { target_type: 'role', target_id: 4, allow: 0, deny: 1 << 4 }
+  ];
+  const state = {
+    servers: new Map([[7, server]]),
+    members: new Map([['7:3', membership]]),
+    conversations: new Map(), participants: new Map(),
+    channels: new Map([[11, channel]]),
+    permissionsByUser: new Map([[3, 0]]),
+    memberRoles: new Map([['7:3', [{ id: 2, position: 2 }, { id: 4, position: 1 }]]]),
+    overrides: new Map([[11, roleOverrides]])
+  };
+  const service = createService(state);
+  assert.equal(service.ensureChannelAccess(7, 11, 3).permissions & (1 << 4), 1 << 4);
+  state.overrides.set(11, [...roleOverrides].reverse());
+  assert.equal(service.ensureChannelAccess(7, 11, 3).permissions & (1 << 4), 1 << 4);
+});
+
+test('explicit member channel overrides take precedence over aggregated role overrides', () => {
+  const server = { id: 7, owner_id: 3 };
+  const state = {
+    servers: new Map([[7, server]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }]]),
+    conversations: new Map(), participants: new Map(),
+    channels: new Map([[11, { id: 11, server_id: 7, type: 'text', name: 'engineering', position: 0 }]]),
+    permissionsByUser: new Map([[3, 0]]),
+    memberRoles: new Map([['7:3', [{ id: 2, position: 2 }]]]),
+    overrides: new Map([[11, [
+      { target_type: 'role', target_id: 2, allow: 1 << 4, deny: 0 },
+      { target_type: 'member', target_id: 3, allow: 0, deny: 1 << 4 }
+    ]]])
+  };
+  const service = createService(state);
+  assert.equal(service.ensureChannelAccess(7, 11, 3).permissions & (1 << 4), 0);
+});
