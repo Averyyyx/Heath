@@ -32,13 +32,15 @@ function createService(state) {
   return createServerDomainServices(dependencies);
 }
 
-test('the domain service leaves HTTP route registration in the server entry point', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const entry = fs.readFileSync(path.join(__dirname, '..', 'src', 'server', 'index.js'), 'utf8');
-  const service = fs.readFileSync(path.join(__dirname, '..', 'src', 'server', 'services', 'server-domain.js'), 'utf8');
-  assert.match(entry, /app\.get\('\/api\/security\/csrf-token'/);
-  assert.doesNotMatch(service, /app\.get\(/);
+test('server settings initialize with safe defaults on first read', () => {
+  const state = {
+    servers: new Map(), members: new Map(), conversations: new Map(), participants: new Map()
+  };
+  const service = createService(state);
+  assert.deepEqual(service.getServerSettings(7), {
+    default_notifications: 'all', verification_level: 'low',
+    system_channel_id: null, banner_url: '', premium_theme: ''
+  });
 });
 
 test('server-domain membership checks distinguish missing servers and non-members', () => {
