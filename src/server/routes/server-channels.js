@@ -10,7 +10,7 @@ function register(context) {
 
 app.get('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
   const serverId = Number(req.params.serverId);
-  if (!Number.isFinite(serverId)) {
+  if (!Number.isSafeInteger(serverId) || serverId <= 0) {
     return res.status(400).json({ message: 'Invalid server id.' });
   }
   try {
@@ -52,7 +52,7 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
   }
   const allowedSoundscapes = ['', 'Aurora Pulse', 'Neon Drift', 'Forest Bloom', 'Retro Wave'];
   if (payload.soundscape !== undefined &&
-      (typeof payload.soundscape !== 'string' || !allowedSoundscapes.includes(payload.soundscape))) {
+      (typeof payload.soundscape !== 'string' || payload.soundscape.length > 120 || (!allowedSoundscapes.includes(payload.soundscape) && payload.soundscape !== channel.soundscape))) {
     return res.status(400).json({ message: 'Unknown soundscape.' });
   }
   const normalizedType = type;
@@ -98,7 +98,7 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
 app.delete('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, friendActionLimiter, async (req, res) => {
   const serverId = Number(req.params.serverId);
   const channelId = Number(req.params.channelId);
-  if (!Number.isInteger(serverId) || !Number.isInteger(channelId)) {
+  if (!Number.isSafeInteger(serverId) || serverId <= 0 || !Number.isSafeInteger(channelId) || channelId <= 0) {
     return res.status(400).json({ message: 'Некорректный идентификатор канала.' });
   }
   const channel = selectChannelById.get(channelId);
@@ -166,7 +166,7 @@ app.put('/api/servers/:serverId/channels/reorder', ensureAuthenticated, (req, re
 app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req, res) => {
   const serverId = Number(req.params.serverId);
   const channelId = Number(req.params.channelId);
-  if (!Number.isFinite(serverId) || !Number.isFinite(channelId)) {
+  if (!Number.isSafeInteger(serverId) || serverId <= 0 || !Number.isSafeInteger(channelId) || channelId <= 0) {
     return res.status(400).json({ message: 'Invalid identifiers.' });
   }
   const channel = selectChannelById.get(channelId);
@@ -189,11 +189,11 @@ app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req,
     if (payload.is_nsfw !== undefined && typeof payload.is_nsfw !== 'boolean') {
       return res.status(400).json({ message: 'NSFW must be a boolean value.' });
     }
-    if (channel.type === 'voice' && payload.bitrate !== undefined &&
+    if (payload.bitrate !== undefined &&
         (!Number.isSafeInteger(payload.bitrate) || payload.bitrate < 8000 || payload.bitrate > 384000)) {
       return res.status(400).json({ message: 'Voice bitrate must be between 8000 and 384000.' });
     }
-    if (channel.type === 'voice' && payload.user_limit !== undefined &&
+    if (payload.user_limit !== undefined &&
         (!Number.isSafeInteger(payload.user_limit) || payload.user_limit < 0 || payload.user_limit > 99)) {
       return res.status(400).json({ message: 'Voice user limit must be between 0 and 99.' });
     }
