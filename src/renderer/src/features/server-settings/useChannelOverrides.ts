@@ -27,7 +27,11 @@ export function useChannelOverrides(server: Server, channel: Channel, onRefresh:
 
   async function saveOverride() {
     if (!draft.targetId) {
-      setStatus({ type: 'error', message: 'Выберите роль для override.' });
+      setStatus({ type: 'error', message: 'Выберите роль или участника для override.' });
+      return;
+    }
+    if (draft.allow === 0 && draft.deny === 0) {
+      setStatus({ type: 'error', message: 'Выберите хотя бы одно правило Allow или Deny.' });
       return;
     }
     setStatus({ type: 'loading', message: 'Обновляем права…' });
