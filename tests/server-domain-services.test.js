@@ -11,7 +11,21 @@ function createService(state) {
     selectServerMember: { get: (serverId, userId) => state.members.get(serverId + ':' + userId) || null },
     selectConversationById: { get: (id) => state.conversations.get(id) || null },
     selectParticipant: { get: (conversationId, userId) => state.participants.get(conversationId + ':' + userId) || null },
-    selectFriendshipBetween: { get: () => state.friendship || null }
+    selectFriendshipBetween: { get: () => state.friendship || null },
+    selectServerSettings: { get: () => state.serverSettings || null },
+    insertServerSettings: { run: () => {
+      state.serverSettings = {
+        default_notifications: 'all', verification_level: 'low',
+        system_channel_id: null, banner_url: '', premium_theme: ''
+      };
+    } },
+    updateServerSettings: { run: (notifications, verification, channelId, banner, theme) => {
+      state.serverSettings = {
+        default_notifications: notifications, verification_level: verification,
+        system_channel_id: channelId, banner_url: banner, premium_theme: theme
+      };
+    } },
+    selectChannelById: { get: (id) => state.channels?.get(id) || null }
   }, {
     get(target, property) { return property in target ? target[property] : fallback; }
   });
@@ -68,4 +82,54 @@ test('friend helper only returns true for an accepted friendship', () => {
   assert.equal(service.ensureFriends(3, 4), true);
   state.friendship = { status: 'pending' };
   assert.equal(service.ensureFriends(3, 4), false);
+});
+
+
+test('workspace settings preserve omitted fields and validate system channel ownership', () => {
+  const state = {
+    servers: new Map(), members: new Map(), conversations: new Map(), participants: new Map(),
+    serverSettings: {
+      default_notifications: 'all', verification_level: 'low',
+      system_channel_id: null, banner_url: '', premium_theme: 'warm'
+    },
+    channels: new Map([[10, { id: 10, server_id: 7, type: 'text' }]])
+  };
+  const service = createService(state);
+  const updated = service.updateServerSettingsRecord(7, {
+    default_notifications: 'mentions', verification_level: 'high',
+    system_channel_id: 10, banner_url: 'https://example.com/banner.png'
+  });
+
+  assert.deepEqual(updated, {
+    default_notifications: 'mentions', verification_level: 'high',
+    system_channel_id: 10, banner_url: 'https://example.com/banner.png', premium_theme: 'warm'
+  });
+});
+
+test('workspace settings reject invalid values and non-text system channels', () => {
+  const state = {
+    servers: new Map(), members: new Map(), conversations: new Map(), participants: new Map(),
+    serverSettings: {
+      default_notifications: 'all', verification_level: 'low',
+      system_channel_id: null, banner_url: '', premium_theme: ''
+    },
+    channels: new Map([
+      [11, { id: 11, server_id: 7, type: 'voice' }],
+      [12, { id: 12, server_id: 99, type: 'text' }]
+    ])
+  };
+  const service = createService(state);
+  const invalid = [
+    { default_notifications: 'everyone' },
+    { verification_level: 'extreme' },
+    { system_channel_id: '11' },
+    { system_channel_id: 11 },
+    { system_channel_id: 12 },
+    { banner_url: 'javascript:alert(1)' },
+    { banner_url: {} },
+    { premium_theme: 'x'.repeat(121) }
+  ];
+  for (const payload of invalid) {
+    assert.throws(() => service.updateServerSettingsRecord(7, payload), (error) => error.statusCode === 400);
+  }
 });
