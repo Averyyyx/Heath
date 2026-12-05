@@ -139,3 +139,45 @@ test('ignores drafts and test builds for regular users', async () => {
   const result = await service.checkForUpdates({ interactive: false, startup: true });
   assert.equal(result.status, 'up-to-date');
 });
+
+
+test('does not launch the installer if skip is requested as download completes', async () => {
+  const state = { skipUpdateRequested: false };
+  let installCalls = 0;
+  const service = createUpdaterService({
+    app: { isPackaged: true, getVersion: () => '0.0.9-alpha' },
+    brand: { name: 'Hearth', userAgent: 'Hearth-Desktop', repo: { owner: 'Averyyyx', name: 'Heath' } },
+    fetch: async () => ({
+      ok: true,
+      json: async () => [{
+        draft: false,
+        tag_name: 'v0.1.0',
+        body: '',
+        assets: [{
+          name: 'Hearth-0.1.0-Setup.exe',
+          size: 4096,
+          browser_download_url: 'https://github.com/Averyyyx/Heath/releases/download/v0.1.0/Hearth-0.1.0-Setup.exe'
+        }]
+      }]
+    }),
+    compareReleaseVersions: () => 1,
+    preferences: { getUpdatePreferences: () => ({ autoDownload: true }), setUpdatePreferences() {} },
+    downloader: {
+      readExpectedSha256: async () => 'a'.repeat(64),
+      downloadAndVerifyUpdate: async () => {
+        state.skipUpdateRequested = true;
+        return '/tmp/Hearth-0.1.0-Setup.exe';
+      },
+      abortDownload() {}
+    },
+    installer: { installUpdate: async () => { installCalls += 1; } },
+    getMainWindow: () => null,
+    getSplashWindow: () => null,
+    setPendingUpdateNotice() {},
+    state
+  });
+
+  const result = await service.checkForUpdates({ startup: true });
+  assert.equal(result.status, 'skipped');
+  assert.equal(installCalls, 0);
+});
