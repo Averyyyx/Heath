@@ -32,7 +32,8 @@ export function ServerChannelTree({
   voiceParticipantsByChannel, voiceSpeakingByChannel, onCreateChannel, onOpenChannelSettings,
   onSelectTextChannel, onOpenVoiceChannel, onChannelContextMenu
 }: Props) {
-  const [collapsedCategories, setCollapsedCategories] = useState<number[]>([]);
+  const [collapsedCategoriesByServer, setCollapsedCategoriesByServer] = useState<Record<number, number[]>>({});
+  const collapsedCategories = collapsedCategoriesByServer[server.id] || [];
   if (!expanded) return null;
   const canManageChannels = hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS);
 
@@ -87,7 +88,10 @@ export function ServerChannelTree({
       return <section className="sidebar-channel-category" key={category.id}>
         <header className="sidebar-channel-category-heading">
           <button type="button" className="sidebar-channel-category-toggle"
-            onClick={() => setCollapsedCategories((current) => current.includes(category.id) ? current.filter((id) => id !== category.id) : [...current, category.id])}>
+            onClick={() => setCollapsedCategoriesByServer((current) => {
+              const collapsed = current[server.id] || [];
+              return { ...current, [server.id]: collapsed.includes(category.id) ? collapsed.filter((id) => id !== category.id) : [...collapsed, category.id] };
+            })}>
             {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
             <strong>{category.name}</strong>
           </button>
