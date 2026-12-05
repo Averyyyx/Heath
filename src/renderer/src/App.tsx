@@ -271,7 +271,7 @@ export default function App() {
       } catch { setPinnedItems([]); }
     }
     const savedWidth = Number(localStorage.getItem(sidebarStorageKey(currentUser.id)));
-    if (Number.isFinite(savedWidth) && savedWidth >= 280 && savedWidth <= 420) setSidebarWidth(savedWidth);
+    if (Number.isFinite(savedWidth) && savedWidth >= 320 && savedWidth <= 440) setSidebarWidth(savedWidth);
 
     // Socket is part of the first-run barrier: don't remove it from hidden tab contents.
     const socket = getSocket();
@@ -1094,7 +1094,7 @@ export default function App() {
     resizeRef.current = { startX: event.clientX, width: sidebarWidth, initialWidth: sidebarWidth };
     const onMove = (move: globalThis.MouseEvent) => {
       if (!resizeRef.current) return;
-      const nextWidth = Math.max(280, Math.min(420, resizeRef.current.initialWidth + move.clientX - resizeRef.current.startX));
+      const nextWidth = Math.max(320, Math.min(440, resizeRef.current.initialWidth + move.clientX - resizeRef.current.startX));
       resizeRef.current.width = nextWidth;
       setSidebarWidth(nextWidth);
     };
