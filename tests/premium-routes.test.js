@@ -11,10 +11,11 @@ test('Hearth Plus checkout and confirmation remain unavailable until payment ver
     post(path, ...chain) { handlers.set(`POST ${path}`, chain); }
   };
   const auth = (_req, _res, next) => next();
+  const ensureDeveloper = (_req, _res, next) => next();
   register({
     app,
     ensureAuthenticated: auth,
-    PREMIUM_BALANCE_TOKEN: '',
+    ensureDeveloper,
     PREMIUM_BRAND: 'Hearth Plus',
     normalizeBadges: (value) => value,
     selectActiveSubscription: { get: () => null },
