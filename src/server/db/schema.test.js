@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const Database = require('better-sqlite3');
 const { createDatabase } = require('./schema');
+const { ensureUserColumns, ensureChannelColumns } = require('./schema-migrations');
 
 test('database schema creates core tables and required user columns', () => {
   const db = createDatabase({ Database, path, dataDir: process.cwd(), env: { DB_PATH: ':memory:' } });
@@ -17,6 +18,19 @@ test('database schema creates core tables and required user columns', () => {
     for (const column of ['display_name', 'discriminator', 'profile_complete', 'avatar_preset', 'status', 'custom_status']) {
       assert.equal(columns.has(column), true, column + ' should exist');
     }
+  } finally {
+    db.close();
+  }
+});
+
+
+test('additive user and channel migrations are safe to apply repeatedly', () => {
+  const db = createDatabase({ Database, path, dataDir: process.cwd(), env: { DB_PATH: ':memory:' } });
+  try {
+    assert.doesNotThrow(() => {
+      ensureUserColumns(db);
+      ensureChannelColumns(db);
+    });
   } finally {
     db.close();
   }
