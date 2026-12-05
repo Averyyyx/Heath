@@ -735,6 +735,31 @@ export function MessengerWorkspace({
     }
   }
 
+  async function banServerMember(member: ServerMember) {
+    if (!activeServer || memberActionBusy) return;
+    const reason = window.prompt(`Причина блокировки @${member.user.username} (необязательно):`) || '';
+    if (!window.confirm(`Заблокировать @${member.user.username} в пространстве «${activeServer.name}»? Он не сможет вступить снова, пока блокировка не снята.`)) return;
+    const serverId = activeServer.id;
+    setMemberActionBusy(true);
+    setMembersError('');
+    try {
+      const response = await apiFetch(`/api/servers/${serverId}/members/${member.user.id}/ban`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || 'Не удалось заблокировать участника.');
+      if (activeServerIdRef.current === serverId) {
+        setServerMembers((current) => current.filter((item) => item.user.id !== member.user.id));
+        setMemberContext(null);
+      }
+    } catch (error) {
+      setMembersError((error as Error).message);
+    } finally {
+      setMemberActionBusy(false);
+    }
+  }
+
   async function kickServerMember(member: ServerMember) {
     if (!activeServer || memberActionBusy) return;
     if (!window.confirm(`Исключить @${member.user.username} из пространства «${activeServer.name}»?`)) return;
@@ -1797,7 +1822,7 @@ export function MessengerWorkspace({
         <div className="message-context-backdrop" onPointerDown={() => setMemberContext(null)}>
           <div className="hr-context-menu hr-member-context-menu" style={{
             left: Math.max(8, Math.min(memberContext.x, window.innerWidth - 250)),
-            top: Math.max(8, Math.min(memberContext.y, window.innerHeight - 360))
+            top: Math.max(8, Math.min(memberContext.y, window.innerHeight - 420))
           }} onPointerDown={(event) => event.stopPropagation()}>
             <div className="hr-member-context-heading">
               <strong>{memberContext.member.nickname || memberContext.member.user.display_name || memberContext.member.user.username}</strong>
@@ -1819,6 +1844,9 @@ export function MessengerWorkspace({
             )}
             {canManageMembers && <button type="button" className="danger" disabled={memberActionBusy} onClick={() => void kickServerMember(memberContext.member)}>
               {memberActionBusy ? 'Выполняется…' : 'Исключить из пространства'}
+            </button>}
+            {canManageMembers && <button type="button" className="danger" disabled={memberActionBusy} onClick={() => void banServerMember(memberContext.member)}>
+              Заблокировать в пространстве
             </button>}
           </div>
         </div>
