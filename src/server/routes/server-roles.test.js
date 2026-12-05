@@ -61,6 +61,24 @@ test('role creation uses the caller permission ceiling and stores validated valu
   assert.deepEqual(inserted[0], [3, 'Moderators', '#123456', 9, 4, 0]);
 });
 
+test('role creation rejects non-text names instead of coercing them', () => {
+  const { routes, inserted } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/roles').at(-1), {
+    body: { name: { value: 'Moderators' }, color: '#123456', permissions: 4 }
+  });
+  assert.equal(result.status, 400);
+  assert.equal(inserted.length, 0);
+});
+
+test('role creation rejects string permission masks instead of coercing them', () => {
+  const { routes, inserted } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/roles').at(-1), {
+    body: { name: 'Moderators', color: '#123456', permissions: '4' }
+  });
+  assert.equal(result.status, 400);
+  assert.equal(inserted.length, 0);
+});
+
 test('a role manager cannot grant administrator permission', () => {
   const { routes, inserted } = setup();
   const result = invoke(routes.get('POST /api/servers/:serverId/roles').at(-1), {
