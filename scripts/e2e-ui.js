@@ -36,7 +36,11 @@ async function loginPage(page, email, password) {
 }
 
 async function openDm(page, otherName) {
-  const row = page.locator('.hr-navigation-friend').filter({ hasText: otherName }).first();
+  await page.locator('.hr-server-rail-button[aria-label="Друзья"]').click();
+  let row = page.locator('.hr-navigation-friend').filter({ hasText: otherName }).first();
+  if (await row.count() === 0) {
+    row = page.locator('.hr-navigation-conversation').filter({ hasText: otherName }).first();
+  }
   await row.waitFor({ state: 'visible', timeout: 20000 });
   await row.click();
   await page.locator('.chat-header:visible').waitFor({ state: 'visible', timeout: 15000 });
