@@ -146,7 +146,7 @@ test('channel permission overrides support a member target', () => {
 test('channel permission overrides reject cross-space targets and unauthorized grants', () => {
   const crossSpace = setup({ roleTarget: { id: 12, server_id: 99 } });
   const missingTarget = invoke(crossSpace.routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
-    targetType: 'role', targetId: 12, allow: 0, deny: 0
+    targetType: 'role', targetId: 12, allow: 1 << 4, deny: 0
   });
   const { routes, insertCalls } = setup();
   const excessiveGrant = invoke(routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
@@ -164,9 +164,11 @@ test('channel permission overrides reject overlapping or malformed flags', () =>
   const overlap = invoke(handler, { targetType: 'role', targetId: 12, allow: 1 << 4, deny: 1 << 4 });
   const malformed = invoke(handler, { targetType: 'role', targetId: 12, allow: '16', deny: 0 });
   const serverWide = invoke(handler, { targetType: 'role', targetId: 12, allow: 1 << 3, deny: 0 });
+  const empty = invoke(handler, { targetType: 'role', targetId: 12, allow: 0, deny: 0 });
   assert.equal(overlap.status, 400);
   assert.equal(malformed.status, 400);
   assert.equal(serverWide.status, 400);
+  assert.equal(empty.status, 400);
   assert.equal(insertCalls.some((call) => call.override), false);
 });
 
