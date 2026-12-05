@@ -756,12 +756,6 @@ export default function App() {
     return true;
   }
 
-  function selectServer(server: Server) {
-    const firstTextChannel = server.channels.find((channel) => channel.type === 'text');
-    if (firstTextChannel) openChannelTab(server, firstTextChannel.id);
-    else setCreateChannelServerId(server.id);
-  }
-
   function openSettingsTab(section: WorkspaceTab['initialSection'] = 'account', background = false, serverId?: number) {
     openTab({ id: 'settings', kind: 'settings', title: 'Настройки', initialSection: section, targetId: serverId }, background);
   }
