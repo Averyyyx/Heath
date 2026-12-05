@@ -298,3 +298,71 @@
     flex-basis: 38px;
   }
 }
+
+.hr-workspace-sidebar {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-width: 280px;
+  max-width: 420px;
+  min-height: 0;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+  background: var(--bg-secondary);
+  transition: width 120ms ease;
+}
+
+.hr-workspace-sidebar.collapsed {
+  min-width: 0;
+  width: 0;
+  border: 0;
+}
+
+.hr-workspace-sidebar .sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  z-index: 5;
+  width: 6px;
+  cursor: col-resize;
+}
+
+.hr-navigation-column .sidebar-user-area {
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.hr-navigation-column .hr-user-dock {
+  width: 100%;
+  height: 52px;
+  min-height: 52px;
+  flex: 0 0 52px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.hr-navigation-column .dock-user {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.hr-navigation-column .dock-user-copy strong {
+  max-width: 100%;
+}
+
+.hr-navigation-column .dock-actions {
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.hr-navigation-column .dock-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+}
