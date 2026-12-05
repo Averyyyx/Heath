@@ -153,6 +153,7 @@ function registerMemberRoleRoute(context, helpers) {
     }
     const role = selectRoleById.get(roleId);
     if (!role || role.server_id !== serverId) return res.status(404).json({ message: 'Role not found.' });
+    if (role.is_default) return res.status(400).json({ message: 'The default role is managed automatically.' });
     if (!selectServerMember.get(serverId, memberId)) return res.status(404).json({ message: 'Member not found.' });
     try {
       const authority = getAuthority(serverId, req.user.id);
