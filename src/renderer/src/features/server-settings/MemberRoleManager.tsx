@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Users } from 'lucide-react';
+import './MemberRoleManager.css';
 import { apiFetch } from '../../lib/api';
 import type { Server } from '../../types';
 
@@ -54,7 +55,7 @@ export function MemberRoleManager({ server }: Props) {
   }
 
   return (
-    <section className="manager-card member-role-manager">
+    <section className="manager-card hr-member-role-manager">
       <header>
         <Users size={18} />
         <div><h3>Роли участников</h3><p className="muted">Назначайте и снимайте роли участников пространства.</p></div>
@@ -62,12 +63,12 @@ export function MemberRoleManager({ server }: Props) {
       {loading && <p className="muted">Загружаем участников…</p>}
       {!loading && !error && members.length === 0 && <p className="muted">В этом пространстве пока нет участников.</p>}
       {!loading && members.map((member) => (
-        <article className="member-role-row" key={member.user.id}>
-          <div className="member-role-identity">
+        <article className="hr-member-role-row" key={member.user.id}>
+          <div className="hr-member-role-identity">
             <strong>{member.user.display_name || member.user.username}</strong>
             <small className="muted">@{member.user.username}</small>
           </div>
-          <div className="member-role-options">
+          <div className="hr-member-role-options">
             {server.roles.filter((role) => !role.is_default).map((role) => {
               const assigned = member.roles.some((item) => item.id === role.id);
               const key = `${member.user.id}:${role.id}`;
