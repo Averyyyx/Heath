@@ -558,7 +558,8 @@ const {
 });
 const { createDeveloperCredentialsService } = require('./services/developer-credentials');
 const { rotatePassword: rotateDeveloperPassword } = createDeveloperCredentialsService({
-  db, randomBytes, bcrypt, selectUserById, updatePasswordHash, insertAdminAuditLog
+  db, randomBytes, bcrypt, selectUserById, updatePasswordHash, insertAdminAuditLog,
+  fs, path, dataDir, configuredPassword: process.env.HEARTH_DEV_PASSWORD || ''
 });
 const { createAdminModerationService } = require('./services/admin-moderation');
 const { banUser, unbanUser } = createAdminModerationService({
