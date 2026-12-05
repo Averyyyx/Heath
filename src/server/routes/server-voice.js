@@ -93,11 +93,12 @@ function register(context) {
       if (channel.type !== 'voice') return res.status(400).json({ message: 'Канал не является голосовым.' });
       const current = selectVoiceSessionByChannelAndUser.get(ids.channelId, req.user.id);
       if (!current) return res.status(409).json({ message: 'Вы не подключены к этому голосовому каналу.' });
-      const muted = hasMuted ? body.muted : Boolean(current.muted);
-      const deafened = hasDeafened ? body.deafened : Boolean(current.deafened);
-      if (!muted && !hasPermission(permissions, PERMISSIONS.SPEAK_VOICE)) {
+      const canSpeak = hasPermission(permissions, PERMISSIONS.SPEAK_VOICE);
+      if (hasMuted && body.muted === false && !canSpeak) {
         return res.status(403).json({ message: 'У вас нет права говорить в этом канале.' });
       }
+      const muted = hasMuted ? body.muted : Boolean(current.muted) || !canSpeak;
+      const deafened = hasDeafened ? body.deafened : Boolean(current.deafened);
       updateVoiceSessionState.run(muted ? 1 : 0, deafened ? 1 : 0, ids.channelId, req.user.id);
       broadcastVoiceState(ids.channelId);
       return res.json({ participants: listVoiceParticipants(ids.channelId) });
