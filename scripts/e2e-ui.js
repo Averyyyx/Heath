@@ -30,11 +30,13 @@ async function loginPage(page, email, password) {
   await page.locator('input[type="password"]').first().fill(password);
   await page.locator('form').filter({ has: page.locator('input[type="email"]') }).locator('button[type="submit"]').click();
   await page.locator('.hr-user-dock').waitFor({ state: 'visible', timeout: 30000 });
+  await page.locator('.hr-server-rail').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('.hr-navigation-friends').waitFor({ state: 'visible', timeout: 10000 });
   await assertHearthBrand(page);
 }
 
 async function openDm(page, otherName) {
-  const row = page.locator('.sidebar-row').filter({ hasText: otherName }).first();
+  const row = page.locator('.hr-navigation-friend').filter({ hasText: otherName }).first();
   await row.waitFor({ state: 'visible', timeout: 20000 });
   await row.click();
   await page.locator('.chat-header:visible').waitFor({ state: 'visible', timeout: 15000 });
