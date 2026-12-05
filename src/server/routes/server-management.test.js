@@ -118,7 +118,30 @@ test('category creation stores a category channel without a parent', () => {
   });
 
   assert.equal(result.status, 201);
-  assert.deepEqual(insertCalls[0].args, [3, 'category', 'engineering', '', 0, null]);
+  assert.deepEqual(insertCalls[0].args, [3, 'category', 'engineering', '', 0, null, 0, 0, 64000, 8, '']);
+});
+
+test('voice channel creation persists bitrate, user limit, and soundscape', () => {
+  const { routes, insertCalls } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/channels').at(-1), {
+    name: 'voice-room', type: 'voice', bitrate: 96000, user_limit: 0, soundscape: 'Forest Bloom'
+  });
+
+  assert.equal(result.status, 201);
+  assert.deepEqual(insertCalls[0].args, [3, 'voice', 'voice-room', '', 0, null, 0, 0, 96000, 0, 'Forest Bloom']);
+});
+
+test('channel creation rejects invalid channel settings', () => {
+  const { routes, insertCalls } = setup();
+  const handler = routes.get('POST /api/servers/:serverId/channels').at(-1);
+  const invalidSlowMode = invoke(handler, { name: 'text-room', type: 'text', slow_mode_seconds: 21601 });
+  const invalidNsfw = invoke(handler, { name: 'text-room', type: 'text', is_nsfw: 'yes' });
+  const invalidBitrate = invoke(handler, { name: 'voice-room', type: 'voice', bitrate: 1000 });
+  const invalidLimit = invoke(handler, { name: 'voice-room', type: 'voice', user_limit: 100 });
+  const invalidSoundscape = invoke(handler, { name: 'voice-room', type: 'voice', soundscape: 'Unknown' });
+
+  assert.deepEqual([invalidSlowMode.status, invalidNsfw.status, invalidBitrate.status, invalidLimit.status, invalidSoundscape.status], [400, 400, 400, 400, 400]);
+  assert.equal(insertCalls.length, 0);
 });
 
 test('channel creation rejects unknown types and malformed topics', () => {
@@ -188,6 +211,26 @@ test('channel settings can move a channel into a category', () => {
   assert.ok(update);
   assert.equal(update.args.at(-2), 12);
   assert.equal(update.args.at(-1), 7);
+});
+
+test('voice channel settings preserve an explicit zero user limit', () => {
+  const { routes, insertCalls } = setup({ channelType: 'voice' });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/channels/:channelId').at(-1), { user_limit: 0 });
+  assert.equal(result.status, 200);
+  const update = insertCalls.find((call) => call.sql && call.sql.includes('UPDATE channels'));
+  assert.ok(update);
+  assert.equal(update.args[5], 0);
+});
+
+test('channel settings reject malformed values before updating', () => {
+  const { routes, insertCalls } = setup({ channelType: 'voice' });
+  const handler = routes.get('PUT /api/servers/:serverId/channels/:channelId').at(-1);
+  const invalidTopic = invoke(handler, { topic: {} });
+  const invalidBitrate = invoke(handler, { bitrate: 1000 });
+  const invalidLimit = invoke(handler, { user_limit: 100 });
+  const invalidSoundscape = invoke(handler, { soundscape: 'Unknown' });
+  assert.deepEqual([invalidTopic.status, invalidBitrate.status, invalidLimit.status, invalidSoundscape.status], [400, 400, 400, 400]);
+  assert.equal(insertCalls.some((call) => call.sql && call.sql.includes('UPDATE channels SET name')), false);
 });
 
 test('channel settings reject a category from another space', () => {
