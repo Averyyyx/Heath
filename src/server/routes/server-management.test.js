@@ -8,8 +8,13 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
   const routes = new Map();
   const permissionCalls = [];
   const insertCalls = [];
+  const registeredRoutes = [];
   const app = new Proxy({}, {
-    get: (_target, method) => (path, ...handlers) => routes.set(`${String(method).toUpperCase()} ${path}`, handlers)
+    get: (_target, method) => (path, ...handlers) => {
+      const key = `${String(method).toUpperCase()} ${path}`;
+      registeredRoutes.push(key);
+      routes.set(key, handlers);
+    }
   });
   const ensurePermission = (serverId, userId, permission) => {
     permissionCalls.push([serverId, userId, permission]);
@@ -46,7 +51,7 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     broadcastServerUpdate: () => {}
   });
 
-  return { routes, permissionCalls, insertCalls };
+  return { routes, permissionCalls, insertCalls, registeredRoutes };
 }
 
 function invoke(handler, body) {
@@ -58,6 +63,14 @@ function invoke(handler, body) {
   return result;
 }
 
+
+test('the reorder route is registered before the dynamic channel update route', () => {
+  const { registeredRoutes } = setup();
+  const reorder = registeredRoutes.indexOf('PUT /api/servers/:serverId/channels/reorder');
+  const update = registeredRoutes.indexOf('PUT /api/servers/:serverId/channels/:channelId');
+  assert.ok(reorder >= 0);
+  assert.ok(update > reorder);
+});
 
 test('channel ordering updates every channel in one transaction', () => {
   const { routes, permissionCalls, insertCalls } = setup();
