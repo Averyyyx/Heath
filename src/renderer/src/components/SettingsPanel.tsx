@@ -240,6 +240,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
     });
     const nextRoles: Record<number, ServerRole> = {};
     serverDetail.roles.forEach((role) => (nextRoles[role.id] = { ...role }));
+    setRoleDrafts(nextRoles);
   }, [serverDetail]);
 
   async function refreshServers() {
