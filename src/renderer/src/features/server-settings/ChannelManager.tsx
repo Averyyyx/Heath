@@ -171,7 +171,6 @@ export function ChannelManager({ server, onRefresh }: Props) {
             const isVoice = channel.type === 'voice';
             const liveChannel = serverDetail.channels.find((c) => c.id === channel.id);
             const overrides = liveChannel?.overrides || [];
-            const overrideDraft = overrideDrafts[channel.id] || { roleId: '', allow: 0, deny: 0 };
             const siblings = orderedChannels.filter((candidate) => channel.type === 'category'
               ? candidate.type === 'category'
               : candidate.type !== 'category' && (candidate.category_id ?? null) === (channel.category_id ?? null));
