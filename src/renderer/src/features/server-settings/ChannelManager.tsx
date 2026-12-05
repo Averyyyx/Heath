@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import './ChannelManager.css';
 import { Hash, Volume2, Save } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
