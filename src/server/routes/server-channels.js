@@ -205,7 +205,7 @@ app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req,
       return res.status(400).json({ message: 'Categories cannot be nested.' });
     }
     if (categoryId !== null) {
-      const parent = db.prepare('SELECT id, server_id, type FROM channels WHERE id = ?').get(categoryId);
+      const parent = selectChannelById.get(categoryId);
       if (!parent || parent.server_id !== serverId || parent.type !== 'category' || parent.id === channelId) {
         return res.status(400).json({ message: 'Category must belong to this space.' });
       }
