@@ -6,8 +6,8 @@ const { createMessageSerializers } = require('./message-serializers');
 
 function createSerializers() {
   const users = [
-    { id: 1, username: 'one', display_name: 'One', password_hash: 'secret' },
-    { id: 2, username: 'two', display_name: 'Two', twofa_secret: 'secret' }
+    { id: 1, username: 'one', display_name: 'One', password_hash: 'secret', conversation_role: 'owner' },
+    { id: 2, username: 'two', display_name: 'Two', twofa_secret: 'secret', conversation_role: 'member' }
   ];
   const serializers = createMessageSerializers({
     db: { prepare: (sql) => ({ get: (id) => ({ id, content: 'reply', author_id: 2, username: 'two', display_name: 'Two' }) }) },
@@ -45,4 +45,13 @@ test('conversation serialization strips private user fields', () => {
   assert.equal(result.counterpart.id, 2);
   assert.equal('password_hash' in result.participants[0], false);
   assert.equal('twofa_secret' in result.participants[1], false);
+});
+
+
+test('group conversation serialization includes participant roles and a default title', () => {
+  const serializers = createSerializers();
+  const result = serializers.serializeConversation({ id: 4, type: 'group', updated_at: 'now' }, 1);
+  assert.equal(result.title, 'Групповой чат');
+  assert.equal(result.participants[0].conversation_role, 'owner');
+  assert.equal(result.participants[1].conversation_role, 'member');
 });
