@@ -140,3 +140,27 @@ test('role managers cannot add unheld permissions to an existing role', () => {
   assert.equal(result.status, 403);
   assert.equal(updated.length, 0);
 });
+
+test('role managers can edit metadata without gaining an existing unheld permission', () => {
+  const { routes, updated } = setup({
+    roles: [{ id: 13, server_id: 3, name: 'Legacy', color: '#123456', position: 5, permissions: PERMISSIONS.MANAGE_SERVER, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '13' },
+    body: { name: 'Legacy Helpers' }
+  });
+  assert.equal(result.status, 200);
+  assert.equal(updated.length, 1);
+});
+
+test('role managers can remove permissions they do not hold from an existing role', () => {
+  const { routes, updated } = setup({
+    roles: [{ id: 14, server_id: 3, name: 'Legacy', color: '#123456', position: 5, permissions: PERMISSIONS.MANAGE_SERVER, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '14' },
+    body: { permissions: 0 }
+  });
+  assert.equal(result.status, 200);
+  assert.equal(updated[0][3], 0);
+});
