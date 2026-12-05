@@ -8,6 +8,7 @@ import { ChannelOverrideEditor } from './ChannelOverrideEditor';
 import type { Channel, Server } from '../../types';
 
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
+type MemberOption = { user: { id: number; username: string; display_name: string } };
 
 type Props = {
   server: Server;
@@ -20,6 +21,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
   const serverDetail = server;
   const refreshServers = onRefresh;
   const [channelDrafts, setChannelDrafts] = useState<Record<number, Channel>>({});
+  const [members, setMembers] = useState<MemberOption[]>([]);
   const [channelStatus, setChannelStatus] = useState<Status>({ type: 'idle' });
   const [newChannel, setNewChannel] = useState({ name: '', type: 'text' as 'text' | 'voice' | 'category', topic: '', category_id: '' as number | '', slow_mode_seconds: 0, is_nsfw: false, bitrate: 64000, user_limit: 8, soundscape: '' });
 
@@ -28,6 +30,20 @@ export function ChannelManager({ server, onRefresh }: Props) {
     server.channels.forEach((channel) => (nextChannels[channel.id] = { ...channel }));
     setChannelDrafts(nextChannels);
   }, [server]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch(`/api/servers/${server.id}/members`)
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.message || 'Не удалось загрузить участников.');
+        if (!cancelled) setMembers(payload.members || []);
+      })
+      .catch((error) => {
+        if (!cancelled) setChannelStatus({ type: 'error', message: (error as Error).message });
+      });
+    return () => { cancelled = true; };
+  }, [server.id]);
 
   function updateChannelDraft(channelId: number, patch: Partial<Channel>) {
     setChannelDrafts((prev) => ({
@@ -295,7 +311,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
                   <Save size={14} />
                   Применить
                 </button>
-                {channel.type !== 'category' && <ChannelOverrideEditor server={serverDetail} channel={channel} onRefresh={refreshServers} />}
+                {channel.type !== 'category' && <ChannelOverrideEditor server={serverDetail} channel={channel} members={members} onRefresh={refreshServers} />}
               </article>
             );
           })}
