@@ -16,7 +16,7 @@ function setup() {
   register({
     app, ensureAuthenticated: auth, ensureDeveloper: developer,
     db: { transaction: (callback) => () => callback() },
-    selectUserById: { get: (id) => id === 7 ? { id, is_developer: 1 } : id === 8 ? { id, is_developer: 0 } : null },
+    selectUserById: { get: (id) => id === 7 || id === 9 ? { id, is_developer: 1 } : id === 8 ? { id, is_developer: 0 } : null },
     selectActiveUserBan: { get: (id) => id === 8 ? { user_id: id, reason: 'spam' } : null },
     upsertUserBan: { run: () => {} },
     deleteUserBan: { run: () => {} },
@@ -46,7 +46,7 @@ function invoke(chain, query = {}) {
 
 test('admin routes require both an authenticated session and developer authorization', () => {
   const { routes, auth, developer } = setup();
-  for (const path of ['/api/admin/overview', '/api/admin/users']) {
+  for (const path of ['GET /api/admin/overview', 'GET /api/admin/users', 'PUT /api/admin/users/:userId/ban', 'DELETE /api/admin/users/:userId/ban', 'GET /api/admin/audit']) {
     assert.equal(routes.get(path)[0], auth);
     assert.equal(routes.get(path)[1], developer);
   }
@@ -74,8 +74,8 @@ test('admin user search returns only explicitly selected safe fields', () => {
 
 test('admin user pagination rejects unsafe bounds', () => {
   const { routes } = setup();
-  assert.equal(invoke(routes.get('/api/admin/users'), { limit: '1000' }).status, 400);
-  assert.equal(invoke(routes.get('/api/admin/users'), { offset: '-1' }).status, 400);
+  assert.equal(invoke(routes.get('GET /api/admin/users'), { limit: '1000' }).status, 400);
+  assert.equal(invoke(routes.get('GET /api/admin/users'), { offset: '-1' }).status, 400);
 });
 
 
@@ -99,20 +99,20 @@ test('developer can ban a regular account and the action disconnects its voice s
 
 test('developer moderation rejects self-ban, protected accounts, and missing reasons', () => {
   const { routes } = setup();
-  assert.equal(invokeWith(routes.get('/api/admin/users/:userId/ban'), {
+  assert.equal(invokeWith(routes.get('PUT /api/admin/users/:userId/ban'), {
     params: { userId: '7' }, body: { reason: 'test' }
   }).status, 400);
-  assert.equal(invokeWith(routes.get('/api/admin/users/:userId/ban'), {
-    params: { userId: '8' }, user: { id: 9 }, body: { reason: 'test' }
+  assert.equal(invokeWith(routes.get('PUT /api/admin/users/:userId/ban'), {
+    params: { userId: '9' }, user: { id: 7 }, body: { reason: 'test' }
   }).status, 403);
-  assert.equal(invokeWith(routes.get('/api/admin/users/:userId/ban'), {
+  assert.equal(invokeWith(routes.get('PUT /api/admin/users/:userId/ban'), {
     params: { userId: '8' }, body: { reason: '' }
   }).status, 400);
 });
 
 test('developer can unban an account only when an active ban exists', () => {
   const { routes } = setup();
-  const result = invokeWith(routes.get('/api/admin/users/:userId/ban'), { params: { userId: '8' } });
+  const result = invokeWith(routes.get('DELETE /api/admin/users/:userId/ban'), { params: { userId: '8' } });
   assert.equal(result.status, 200);
   assert.deepEqual(result.payload, { banned: false, user_id: 8 });
 });
