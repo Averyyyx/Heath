@@ -17,6 +17,14 @@ export function DeveloperPanel() {
         <div><p className="eyebrow">HEARTH INTERNAL</p><h2>Панель разработчика</h2><p className="muted">Сводка платформы и список учётных записей.</p></div>
         <Button variant="secondary" disabled={panel.status.type === 'loading'} onClick={() => void panel.refresh()}><RefreshCw size={14} />Обновить</Button>
       </header>
+      {panel.developerPremium && <section className="hr-developer-premium-control">
+        <div><strong>Бесплатный Hearth Plus</strong><small>Пробный переключатель подписки для проверки функций. Действует только на аккаунте разработчика.</small></div>
+        <span className={panel.developerPremium.active ? 'is-active' : ''}>{panel.developerPremium.active ? 'Активна' : 'Отключена'}</span>
+        <Button variant="secondary" disabled={panel.status.type === 'loading'}
+          onClick={() => void panel.toggleDeveloperPremium(!panel.developerPremium?.active)}>
+          {panel.developerPremium.active ? 'Отключить' : 'Включить'}
+        </Button>
+      </section>}
       {overview && <div className="hr-developer-stats">
         <article><Users size={18} /><span>Пользователи</span><strong>{overview.total_users.toLocaleString()}</strong></article>
         <article><Server size={18} /><span>Пространства</span><strong>{overview.total_servers.toLocaleString()}</strong></article>
