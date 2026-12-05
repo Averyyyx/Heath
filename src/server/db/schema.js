@@ -74,6 +74,30 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
   ensureUserColumn('twofa_secret', `twofa_secret TEXT`);
   ensureUserColumn('twofa_enabled', `twofa_enabled INTEGER DEFAULT 0`);
   ensureUserColumn('is_developer', 'is_developer INTEGER DEFAULT 0');
+
+  db.prepare(`
+    CREATE TABLE IF NOT EXISTS user_bans (
+      user_id INTEGER PRIMARY KEY,
+      reason TEXT NOT NULL,
+      banned_by INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      expires_at DATETIME,
+      FOREIGN KEY(user_id) REFERENCES users(id),
+      FOREIGN KEY(banned_by) REFERENCES users(id)
+    )
+  `).run();
+  db.prepare(`
+    CREATE TABLE IF NOT EXISTS admin_audit_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      actor_id INTEGER NOT NULL,
+      action TEXT NOT NULL,
+      target_user_id INTEGER,
+      reason TEXT DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(actor_id) REFERENCES users(id),
+      FOREIGN KEY(target_user_id) REFERENCES users(id)
+    )
+  `).run();
   
   db.prepare(`
     CREATE TABLE IF NOT EXISTS oauth_accounts (
