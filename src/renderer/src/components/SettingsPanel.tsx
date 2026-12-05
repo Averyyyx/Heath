@@ -25,6 +25,7 @@ import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permission
 import { RoleEditor } from '../features/server-settings/RoleEditor';
 import { MemberRoleManager } from '../features/server-settings/MemberRoleManager';
 import { ChannelManager } from '../features/server-settings/ChannelManager';
+import { ServerPreferences } from '../features/server-settings/ServerPreferences';
 import type { Server, ServerRole } from '../types';
 
 type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'updates';
@@ -636,6 +637,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                 </button>
                 {serverStatus.message && <p className={`status ${serverStatus.type}`}>{serverStatus.message}</p>}
               </section>}
+              {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && (
+                <ServerPreferences server={serverDetail} onRefresh={refreshServers} />
+              )}
               {renderRoles()}
               <ChannelManager server={serverDetail} onRefresh={refreshServers} />
             </>
