@@ -145,6 +145,7 @@ export type Channel = {
   is_nsfw: boolean;
   bitrate: number;
   user_limit: number;
+  canView?: boolean;
   canConnect?: boolean;
   canSpeak?: boolean;
   canStream?: boolean;
