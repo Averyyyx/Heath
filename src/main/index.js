@@ -16,7 +16,7 @@ app.setName(brand.name);
 
 let mainWindow = null;
 let splashWindow = null;
-let backgroundUpdateTimer = null;
+const startupState = { backgroundUpdateTimer: null };
 let pendingUpdateNotice = null;
 let queuedDeepLink = null;
 let notificationCount = 0;
@@ -180,102 +180,16 @@ if (!gotSingleInstanceLock) {
   app.on('open-url', (event, url) => { event.preventDefault(); dispatchDeepLink(url); });
 }
 
-// Инициализация приложения Electron
-app.whenReady().then(async () => {
-  // Migrate the previous user profile before any service or window uses userData.
-  app.setPath('userData', migrateLegacyUserData({ appDataPath: app.getPath('appData'), fs, path, logger: console }));
-
-  if (!gotSingleInstanceLock) {
-    return;
-  }
-
-  // Регистрируем hearth:// для ссылок на сообщения.
-  try { app.setAsDefaultProtocolClient('hearth'); } catch (error) { console.warn('Не удалось зарегистрировать hearth://:', error.message); }
-
-  const startupDeepLink = process.argv.find((argument) => argument.startsWith('hearth://'));
-  if (startupDeepLink) dispatchDeepLink(startupDeepLink);
-
-  // Инициализируем логирование после того, как app готов
-  setupLogging({ app, fs, path, console, process });
-  ensureDesktopShortcut();
-  
-  // Регистрируем IPC handlers
-  setupIPCHandlers();
-  
-  try {
-    console.log('=== Hearth Electron App Starting ===');
-    console.log('App path:', app.getAppPath());
-    console.log('User data:', app.getPath('userData'));
-    console.log('Is packaged:', app.isPackaged);
-    console.log('Node version:', process.version);
-    console.log('Platform:', process.platform);
-    console.log('Server URL:', SERVER_URL);
-    console.log('Server Port:', SERVER_PORT);
-    
-    // Сначала создаем splash screen
-    createSplashWindow();
-    
-    // Проверяем обновления на splash до запуска встроенного сервера.
-    const startupUpdateTask = checkForUpdates({ interactive: false, startup: true });
-
-    // Затем запускаем сервер, сохраняя последовательность старта из задания.
-    console.log('Starting embedded server...');
-    if (splashWindow) {
-      splashWindow.webContents.send('loading-status', 'Запуск сервера...');
-    }
-    serverService.startServer();
-    
-    // Ждем, пока сервер станет доступен
-    console.log('Waiting for server to be ready...');
-    if (splashWindow) {
-      splashWindow.webContents.send('loading-status', 'Ожидание сервера...');
-    }
-    await serverService.waitForServer();
-    serverService.markReady();
-    console.log('Server is ready!');
-    const startupUpdateResult = await startupUpdateTask;
-    if (startupUpdateResult?.status === 'installing' || app.isQuitting) return;
-    
-    // Создаем system tray
-    createTray();
-    
-    // Создаем главное окно только после того, как сервер готов
-    console.log('Creating main window...');
-    if (splashWindow) {
-      splashWindow.webContents.send('loading-status', 'Загрузка интерфейса...');
-    }
-    createWindow();
-    
-    // Когда главное окно готово, закрываем splash screen
-    // Окно показывает/открывает DevTools обработчик в createWindow; здесь только закрываем splash
-    mainWindow.once('ready-to-show', () => {
-      console.log('Main window ready, closing splash...');
-      if (splashWindow) splashWindow.close();
-      if (!backgroundUpdateTimer && app.isPackaged) {
-        backgroundUpdateTimer = setInterval(() => { void checkForUpdates({ interactive: false, startup: false }); }, 6 * 60 * 60 * 1000);
-        backgroundUpdateTimer.unref?.();
-      }
-    });
-    
-    console.log('=== Hearth Started Successfully ===');
-  } catch (error) {
-    console.error('=== Hearth Failed to Start ===');
-    console.error('Error:', error);
-    console.error('Error message:', error.message);
-    console.error('Error stack:', error.stack);
-    
-    createStartupErrorWindow({
-      BrowserWindow, app, serverUrl: SERVER_URL, error, setTimeout
-    });
-
-  }
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
-    }
-  });
+const { createStartupService } = require('./startup');
+const startupService = createStartupService({
+  app, fs, path, process, logger: console, migrateLegacyUserData, setupLogging,
+  ensureDesktopShortcut, setupIPCHandlers, createSplashWindow, checkForUpdates,
+  serverService, createTray, createWindow, getSplashWindow: () => splashWindow,
+  getMainWindow: () => mainWindow, createStartupErrorWindow, BrowserWindow,
+  serverUrl: SERVER_URL, gotSingleInstanceLock, state: startupState, setInterval, setTimeout
 });
+
+app.whenReady().then(() => startupService.start());
 
 app.on('window-all-closed', () => {
   // Не закрываем приложение когда все окна закрыты - оно работает в фоне
