@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { apiFetch } from '../../lib/api';
 import { Input, Select } from '../../components/ui';
 import type { Channel, Server } from '../../types';
@@ -6,6 +6,7 @@ import type { Channel, Server } from '../../types';
 type Props = {
   server: Server;
   channel: Channel;
+  members: MemberOption[];
   onRefresh: () => Promise<void>;
 };
 
@@ -23,27 +24,12 @@ const FLAGS = [
   { label: 'Приоритетный голос', value: 1 << 10 }
 ];
 
-export function ChannelOverrideEditor({ server, channel, onRefresh }: Props) {
+export function ChannelOverrideEditor({ server, channel, members, onRefresh }: Props) {
   const [draft, setDraft] = useState<{ targetType: TargetType; targetId: number | ''; allow: number; deny: number }>({
     targetType: 'role', targetId: '', allow: 0, deny: 0
   });
-  const [members, setMembers] = useState<MemberOption[]>([]);
   const [status, setStatus] = useState<Status>({ type: 'idle' });
   const overrides = channel.overrides || [];
-
-  useEffect(() => {
-    let cancelled = false;
-    apiFetch(`/api/servers/${server.id}/members`)
-      .then(async (response) => {
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload.message || 'Не удалось загрузить участников.');
-        if (!cancelled) setMembers(payload.members || []);
-      })
-      .catch((error) => {
-        if (!cancelled) setStatus({ type: 'error', message: (error as Error).message });
-      });
-    return () => { cancelled = true; };
-  }, [server.id]);
 
   async function saveOverride() {
     if (!draft.targetId) {
