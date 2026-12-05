@@ -121,11 +121,13 @@ export type Message = {
   delivery?: MessageDelivery | null;
 };
 
+export type ConversationParticipant = User & { conversation_role?: 'owner' | 'member' };
+
 export type Conversation = {
   id: number;
   type: 'dm' | 'group' | string;
   title: string | null;
-  participants: User[];
+  participants: ConversationParticipant[];
   counterpart?: User | null;
   last_message?: Message | null;
   updated_at: string;
