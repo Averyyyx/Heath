@@ -20,7 +20,8 @@ import { getHearthSoundPreferences, HEARTH_SOUND_EVENTS, playHearthSound, saveHe
 import { Avatar } from './Avatar';
 import { Field, Input, Select, Textarea, Switch, Slider, Button } from './ui';
 import type { User, UserStatus } from '../types';
-import { applyTheme, isThemeChoice } from '../lib/theme';
+import { applyPalette, applyTheme, isPaletteChoice, isThemeChoice } from '../lib/theme';
+import { ThemePalettePicker } from '../features/appearance/ThemePalettePicker';
 import { t } from '../lib/strings';
 import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
 import { RoleEditor } from '../features/server-settings/RoleEditor';
@@ -216,6 +217,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         if (!response.ok) throw new Error('Не удалось загрузить настройки');
         const payload = await response.json();
         setSettings(payload.settings);
+        applyPalette(payload.settings?.accent);
       } catch (error) {
         console.error(error);
       }
@@ -323,8 +325,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       const data = await response.json();
       setSettings(data.settings);
       const savedTheme = data.settings?.theme;
-      if (isThemeChoice(savedTheme)) {
-        applyTheme(savedTheme);
+      if (isThemeChoice(savedTheme)) applyTheme(savedTheme);
+      if (isPaletteChoice(data.settings?.accent) || data.settings?.accent === 'terracotta' || data.settings?.accent === 'violet') {
+        applyPalette(data.settings.accent);
       }
       setStatus({ type: 'success', message: t('settingsSaved') });
     } catch (error) {
@@ -464,6 +467,13 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
               </button>
             ))}
           </div>
+        </div>
+        <div className="settings-group">
+          <h3>Цветовая палитра</h3>
+          <p className="muted">У каждой палитры есть светлый и тёмный вариант. Hearth Plus открывает дополнительные спокойные цветовые схемы.</p>
+          <ThemePalettePicker value={settings.accent} hasPlus={Boolean(subscription?.active)}
+            onSelect={(accent) => void saveAppearance({ accent })}
+            onOpenPlus={() => setSection('premium')} />
         </div>
         <div className="settings-group">
           <label>
