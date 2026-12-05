@@ -94,7 +94,14 @@ function createServerProcessService({
     });
     serverProcess = child;
 
-    child.on('error', (error) => console.error('Server process error:', error));
+    let childSpawned = false;
+    child.once('spawn', () => { childSpawned = true; });
+    child.on('error', (error) => {
+      console.error('Server process error:', error);
+      // A failed spawn does not emit `exit`; release the single-process guard so
+      // readiness fails promptly instead of waiting on a dead ChildProcess.
+      if (!childSpawned && serverProcess === child) serverProcess = null;
+    });
     child.on('exit', (code, signal) => {
       console.log(`Server process exited with code ${code} and signal ${signal}`);
       if (serverProcess === child) serverProcess = null;
