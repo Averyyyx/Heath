@@ -220,7 +220,9 @@ async function waitForStableModal(page, modal) {
     await pageA.getByRole('button', { name: 'Создать группу с другом' }).click();
     const groupCreator = pageA.locator('.hr-friends-group-card');
     await groupCreator.waitFor({ state: 'visible', timeout: 10000 });
-    await expect(groupCreator.locator('input[type="checkbox"]').first()).toBeChecked();
+    const preselectedFriend = groupCreator.locator('input[type="checkbox"]').first();
+    await preselectedFriend.waitFor({ state: 'attached', timeout: 10000 });
+    await expect(preselectedFriend).toBeChecked();
     await groupCreator.locator('.hr-friends-back').click();
 
     const mediaCheck = await pageB.evaluate(async () => {
