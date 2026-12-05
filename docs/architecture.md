@@ -38,6 +38,10 @@ The desktop profile is stored under `%APPDATA%\\Hearth`. The database is `%APPDA
 
 On the first launch after the rename, the app copies the previous profile into the Hearth profile before starting the server. It retains settings, Local Storage, Session Storage, cookies, secrets, the SQLite database, and uploaded files. Only Chromium cache directories are excluded. The copied database and developer account are updated, old HTTP sessions are cleared, and the original profile is preserved as a rollback copy.
 
+## Electron process lifecycle
+
+The embedded server process is started at most once at a time. Unexpected exits after readiness use a bounded, delayed restart sequence. Application shutdown cancels a pending restart and sends `SIGTERM` to the child process; a stopped service cannot spawn the server again. This keeps tray/background lifecycle separate from explicit application shutdown.
+
 ## Updates
 
 The desktop updater checks GitHub Releases, accepts only HTTPS asset URLs from this repository's GitHub Releases, downloads the Windows setup executable within the exact published size limit, and verifies its SHA-256 digest before allowing installation. Cancellation cleans up partial files. A failed quiet installer launch falls back to the visible installer; if both launches fail, Hearth remains open and reports that manual installation is required. The installer identifier remains stable so an update can replace an existing installation.
