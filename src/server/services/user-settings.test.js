@@ -61,3 +61,34 @@ test('active Hearth Plus subscribers can save premium palettes', () => {
   assert.equal(result.accent, 'sage');
   assert.equal(writes[0][1], 'sage');
 });
+
+
+test('expired Hearth Plus subscriptions do not unlock premium palettes', () => {
+  let subscriptionQuery = '';
+  const writes = [];
+  const settings = { theme: 'system', accent: 'hearth', background_url: '', reduce_motion: 0, badges: '[]' };
+  const service = createUserSettingsService({
+    db: { prepare: (sql) => { subscriptionQuery = sql; return { get: () => null }; } },
+    insertUserSettings: { run: () => {} },
+    selectUserSettings: { get: () => settings },
+    selectUserById: { get: () => ({ id: 7, is_developer: 0 }) },
+    updateUserSettings: { run: (...args) => writes.push(args) }
+  });
+  assert.match(subscriptionQuery, /renews_at IS NULL OR renews_at > CURRENT_TIMESTAMP/);
+  assert.throws(() => service.updateUserSettingsRecord(7, { theme: 'dark', accent: 'graphite' }), { statusCode: 403 });
+  assert.equal(writes.length, 0);
+});
+
+test('subscriptions without a renewal date remain valid until cancelled', () => {
+  let subscriptionQuery = '';
+  const settings = { theme: 'system', accent: 'hearth', background_url: '', reduce_motion: 0, badges: '[]' };
+  const service = createUserSettingsService({
+    db: { prepare: (sql) => { subscriptionQuery = sql; return { get: () => ({ id: 3 }) }; } },
+    insertUserSettings: { run: () => {} },
+    selectUserSettings: { get: () => settings },
+    selectUserById: { get: () => ({ id: 7, is_developer: 0 }) },
+    updateUserSettings: { run: () => {} }
+  });
+  assert.match(subscriptionQuery, /renews_at IS NULL OR renews_at > CURRENT_TIMESTAMP/);
+  assert.equal(service.updateUserSettingsRecord(7, { accent: 'plum' }).accent, 'plum');
+});
