@@ -29,9 +29,16 @@ function createUserSettingsService({ db, insertUserSettings, selectUserSettings,
 
   function updateUserSettingsRecord(userId, payload) {
     const allowedThemes = ['light', 'dark', 'system'];
-    const allowedAccents = ['terracotta'];
+    const allowedAccents = ['hearth', 'graphite', 'sage', 'ocean', 'plum', 'sand', 'terracotta', 'violet'];
     const theme = allowedThemes.includes(payload.theme) ? payload.theme : 'system';
-    const accent = allowedAccents.includes(payload.accent) ? payload.accent : 'terracotta';
+    const requestedAccent = allowedAccents.includes(payload.accent) ? payload.accent : 'hearth';
+    const premiumAccents = ['graphite', 'sage', 'ocean', 'plum', 'sand'];
+    if (premiumAccents.includes(requestedAccent) && !selectActiveSubscription.get(userId)) {
+      const error = new Error('Эта палитра доступна в Hearth Plus.');
+      error.statusCode = 403;
+      throw error;
+    }
+    const accent = requestedAccent;
     const background = (payload.background_url || '').trim().slice(0, 512);
     const reduceMotion = payload.reduce_motion ? 1 : 0;
     const trustedBadges = JSON.stringify(getUserSettings(userId).badges);
