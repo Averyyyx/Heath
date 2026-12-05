@@ -133,3 +133,17 @@ test('a packaged app never forwards developer or sandbox switches to the embedde
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+
+test('clears a child process that fails before spawning', () => {
+  const fixture = createFixture();
+  try {
+    fixture.service.startServer();
+    const child = fixture.children[0];
+    child.emit('error', new Error('spawn failed'));
+    assert.equal(fixture.service.getProcess(), null);
+  } finally {
+    fixture.service.stop();
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
