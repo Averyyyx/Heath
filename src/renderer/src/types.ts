@@ -161,6 +161,7 @@ export type ServerRole = {
   position: number;
   permissions: number;
   is_default: boolean;
+  can_manage?: boolean;
 };
 
 export type VoiceParticipant = {
