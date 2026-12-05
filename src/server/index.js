@@ -204,6 +204,11 @@ const {
   selectPremiumBalance,
   setDeveloperByEmail,
   selectAdminOverview,
+  selectActiveUserBan,
+  upsertUserBan,
+  deleteUserBan,
+  insertAdminAuditLog,
+  listAdminAuditLog,
   listAdminUsers,
   countAdminUsers,
   selectRolesForServer,
@@ -487,7 +492,8 @@ io.use((socket, next) => {
     if (!userId) {
       return next(new Error('Unauthorized'));
     }
-    socket.user = sanitizeUser(selectUserById.get(userId));
+    const socketAccount = selectUserById.get(userId);
+    socket.user = selectActiveUserBan.get(userId) ? null : sanitizeUser(socketAccount);
     if (!socket.user) {
       return next(new Error('Unauthorized'));
     }
@@ -564,6 +570,7 @@ passport.serializeUser((user, done) => {
 passport.deserializeUser((id, done) => {
   try {
     const user = selectUserById.get(id);
+    if (user && selectActiveUserBan.get(id)) return done(null, false);
     done(null, sanitizeUser(user));
   } catch (error) {
     done(error);
@@ -589,6 +596,9 @@ passport.use(
         const isMatch = bcrypt.compareSync(password, user.password_hash);
         if (!isMatch) {
           return done(null, false, { message: 'Invalid credentials' });
+        }
+        if (selectActiveUserBan.get(user.id)) {
+          return done(null, false, { message: 'Учётная запись заблокирована.' });
         }
 
         if (user.twofa_enabled) {
@@ -722,7 +732,7 @@ const routeContext = {
   path, processDmAttachment, processServerAttachment, randomBytes, randomUUID,
   removeFileSafe, removeRoleFromMember, sanitizeUser, selectActiveSubscription, selectAttachmentById,
   selectChannelById, selectChannelReadState, selectMessageWithAuthor, selectPremiumBalance, selectPremiumPlanById,
-  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, listAdminUsers, countAdminUsers, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
+  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, selectActiveUserBan, upsertUserBan, deleteUserBan, insertAdminAuditLog, listAdminAuditLog, listAdminUsers, countAdminUsers, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
   selectServerMember, selectServerMessageWithAuthor, serializeChannel, serializeMessage, serializeServerEntity,
   serializeServerMessage, server, session, updateConversationRead, updatePremiumTransactionStatus,
   updateServerProfile, updateServerSettingsRecord, upload, uploadsDir, upsertChannelReadState,
