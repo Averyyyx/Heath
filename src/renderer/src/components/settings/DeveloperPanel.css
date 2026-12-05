@@ -30,3 +30,17 @@
 }
 
 .hr-developer-ban-reason { color: var(--danger); }
+
+.hr-developer-premium-control {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.hr-developer-premium-control > div { display: grid; gap: 4px; flex: 1; }
+.hr-developer-premium-control small { color: var(--text-muted); font-size: var(--text-xs); }
+.hr-developer-premium-control > span { color: var(--text-muted); font-size: var(--text-sm); }
+.hr-developer-premium-control > span.is-active { color: var(--success); }
