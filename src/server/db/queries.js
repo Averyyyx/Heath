@@ -179,7 +179,7 @@ function createQueries(db) {
   const selectUserSettings = db.prepare('SELECT * FROM user_settings WHERE user_id = ?');
   const insertUserSettings = db.prepare(`
     INSERT INTO user_settings (user_id, theme, accent, background_url, reduce_motion, badges)
-    VALUES (?, 'nebula', 'violet', '', 0, '[]')
+    VALUES (?, 'system', 'hearth', '', 0, '[]')
   `);
   const updateUserSettings = db.prepare(`
     UPDATE user_settings
