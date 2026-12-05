@@ -48,6 +48,7 @@ import { apiFetch } from '../lib/api';
 import { Avatar } from './Avatar';
 import { Button, Input, Textarea, Slider, Switch, Select } from './ui';
 import { getSocket } from '../lib/socket';
+import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
 import { useActiveChannelAccess } from '../features/server-channels/useActiveChannelAccess';
 import { CreateServerModal } from './messenger/CreateServerModal';
 import { CallOverlay } from './messenger/CallOverlay';
@@ -201,6 +202,8 @@ export function MessengerWorkspace({
   const [pinnedPanelOpen, setPinnedPanelOpen] = useState(false);
   const [pinnedMessages, setPinnedMessages] = useState<Array<Message | ChannelMessage>>([]);
   const [membersError, setMembersError] = useState('');
+  const [memberContext, setMemberContext] = useState<{ x: number; y: number; member: ServerMember } | null>(null);
+  const [memberActionBusy, setMemberActionBusy] = useState(false);
   const pendingIncomingSignalRef = useRef<SignalData | null>(null);
   const awaitingCallAcceptRef = useRef<number | null>(null);
   const queuedCallSignalsRef = useRef<SignalData[]>([]);
@@ -683,6 +686,29 @@ export function MessengerWorkspace({
     [activeServer, activeChannelId]
   );
   const activeChannelMessages = activeChannelId ? channelMessages[activeChannelId] || [] : [];
+
+  const canManageMembers = Boolean(activeServer && (
+    activeServer.owner_id === user.id
+    || hasServerPermission(activeServer.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER)
+  ));
+
+  async function kickServerMember(member: ServerMember) {
+    if (!activeServer || memberActionBusy) return;
+    if (!window.confirm(`Исключить @${member.user.username} из пространства «${activeServer.name}»?`)) return;
+    setMemberActionBusy(true);
+    setMembersError('');
+    try {
+      const response = await apiFetch(`/api/servers/${activeServer.id}/members/${member.user.id}/kick`, { method: 'POST' });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || 'Не удалось исключить участника.');
+      setServerMembers((current) => current.filter((item) => item.user.id !== member.user.id));
+      setMemberContext(null);
+    } catch (error) {
+      setMembersError((error as Error).message);
+    } finally {
+      setMemberActionBusy(false);
+    }
+  }
 
   useActiveChannelAccess(activeServerId, activeChannelId, activeChannel, setActiveChannelId, setChannelMessages);
 
@@ -1694,7 +1720,12 @@ export function MessengerWorkspace({
             {membersError && <p className="status error">{membersError}</p>}
             {!membersLoading && !membersError && <div className="channel-member-list">
               {serverMembers.map((member) => (
-                <article key={member.id} className="channel-member-row">
+                <article key={member.id} className={`channel-member-row ${canManageMembers && member.user.id !== user.id && member.role !== 'owner' ? 'is-manageable' : ''}`}
+                  onContextMenu={(event) => {
+                    if (!canManageMembers || member.user.id === user.id || member.role === 'owner') return;
+                    event.preventDefault();
+                    setMemberContext({ x: event.clientX, y: event.clientY, member });
+                  }}>
                   <Avatar user={member.user} size={30} />
                   <div><strong>{member.nickname || member.user.display_name || member.user.username}</strong>
                     <small>@{member.user.username}</small>
@@ -1718,6 +1749,23 @@ export function MessengerWorkspace({
       <div className="workspace-main">
         {mode === 'friends' ? renderDirectMessages() : renderServerView()}
       </div>
+
+      {memberContext && (
+        <div className="message-context-backdrop" onPointerDown={() => setMemberContext(null)}>
+          <div className="hr-context-menu hr-member-context-menu" style={{
+            left: Math.min(memberContext.x, window.innerWidth - 230),
+            top: Math.min(memberContext.y, window.innerHeight - 110)
+          }} onPointerDown={(event) => event.stopPropagation()}>
+            <div className="hr-member-context-heading">
+              <strong>{memberContext.member.nickname || memberContext.member.user.display_name || memberContext.member.user.username}</strong>
+              <small>@{memberContext.member.user.username}</small>
+            </div>
+            <button type="button" className="danger" disabled={memberActionBusy} onClick={() => void kickServerMember(memberContext.member)}>
+              {memberActionBusy ? 'Исключаем…' : 'Исключить из пространства'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {messageContext && (
         <div className="message-context-backdrop" onPointerDown={() => setMessageContext(null)}>
