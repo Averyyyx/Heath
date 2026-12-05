@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { register } = require('./server-management');
+const path = require('node:path');
 
 function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category' }, channelType = 'text', channelRows = [{ id: 7 }, { id: 8 }] } = {}) {
   const routes = new Map();
@@ -40,6 +41,13 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     },
     ensureAuthenticated: (_req, _res, next) => next(),
     ensurePermission,
+    ensureServerMembership: () => {},
+    friendActionLimiter: (_req, _res, next) => next(),
+    path,
+    uploadsDir: '/tmp/hearth-test-uploads',
+    removeFileSafe: async () => {},
+    getChannelRoom: (channelId) => `channel:${channelId}`,
+    io: { to: () => ({ emit: () => {} }) },
     ensureServerOwnership: () => { throw new Error('Channel management must use role permissions.'); },
     listChannelsForServer: { all: () => [] },
     insertChannel: { run: (...args) => { insertCalls.push({ args }); return { lastInsertRowid: 21 }; } },
