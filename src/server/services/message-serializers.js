@@ -120,7 +120,7 @@ function createMessageSerializers({
     return {
       id: conversation.id,
       type: conversation.type,
-      title: conversation.title || (counterpart?.display_name || counterpart?.username),
+      title: conversation.title || (counterpart?.display_name || counterpart?.username) || (conversation.type === 'group' ? 'Групповой чат' : null),
       participants,
       counterpart,
       last_message: serializeMessage(selectLastMessageForConversation.get(conversation.id)),
