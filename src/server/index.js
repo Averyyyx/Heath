@@ -729,7 +729,7 @@ const { registerConversationGroupRoutes } = require('./routes/conversation-group
 registerConversationGroupRoutes({ app, ensureAuthenticated, friendActionLimiter, db, selectConversationById, selectParticipant, selectUserById, ensureFriends, selectConversationMemberCount, insertParticipant, updateConversationTitle, deleteConversationParticipant, selectNextConversationOwner, updateConversationParticipantRole, updateConversationTimestamp, serializeConversation, broadcastConversationUpdate });
 
 const routeContext = {
-  PERMISSIONS, PREMIUM_BRAND, Server, app,
+  PERMISSIONS, PREMIUM_BRAND, Server, app, createServer: createServerRecord,
   assignRoleToMember, broadcastConversationUpdate, broadcastServerUpdate, broadcastVoiceState, computeBasePermissions, ensureDeveloper,
   createChannelMessage, createMessage, db, deleteMessagePin, deleteMessageReaction, deleteVoiceSessionsForUser,
   deleteOverride, deleteVoiceSession, selectVoiceSessionByUser, selectVoiceSessionByChannelAndUser, countVoiceParticipants, updateVoiceSessionState, ensureAuthenticated, ensureChannelAccess, ensureConversationAccess,
