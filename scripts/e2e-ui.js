@@ -346,7 +346,7 @@ async function waitForStableModal(page, modal) {
     ]);
     await pageA.locator('.active-call-strip').waitFor({ state: 'hidden', timeout: 10000 });
 
-    const serverHead = pageA.locator('.hr-server-rail-button.server').filter({ has: pageA.locator('[aria-label="' + serverName + '"]') }).first();
+    const serverHead = pageA.locator('.hr-server-rail-button.server[aria-label="' + serverName + '"]');
     await serverHead.waitFor({ state: 'visible', timeout: 15000 });
     await pageA.locator('.hr-server-rail-button.add').click();
     const createSpaceModal = pageA.locator('.modal-panel').filter({ hasText: 'Создать пространство' });
