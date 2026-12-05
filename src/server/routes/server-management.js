@@ -4,11 +4,11 @@ function register(context) {
   const {
     PERMISSIONS, Server, app, broadcastServerUpdate,
     db, ensureAuthenticated, ensurePermission, ensureServerMembership, ensureServerOwnership,
-    friendActionLimiter, getChannelRoom, getServerSettings, getUserRoom, insertChannel,
-    insertRole, insertServer, insertServerMember, io, listChannelsForServer,
-    listServerMembersSerialized, listServersForUser, path, removeFileSafe,
-    selectChannelById, selectServerById, selectServerMember, serializeChannel,
-    serializeServerEntity, server, updateServerProfile, updateServerSettingsRecord, uploadsDir
+    friendActionLimiter, getServerSettings, getUserRoom, insertChannel,
+    insertRole, insertServer, insertServerMember, io,
+    listServerMembersSerialized, listServersForUser,
+    selectServerById, selectServerMember, serializeServerEntity,
+    server, updateServerProfile, updateServerSettingsRecord
   } = context;
 
 app.get('/api/servers', ensureAuthenticated, (req, res) => {
@@ -410,6 +410,7 @@ app.put('/api/servers/:serverId/settings', ensureAuthenticated, (req, res) => {
   }
 });
   require('./server-roles').register(context);
+  require('./server-channels').register(context);
 }
 
 module.exports = { register };
