@@ -133,6 +133,11 @@ const {
   insertParticipant,
   selectParticipants,
   selectParticipant,
+  updateConversationTitle,
+  deleteConversationParticipant,
+  selectConversationMemberCount,
+  selectNextConversationOwner,
+  updateConversationParticipantRole,
   updateConversationRead,
   listConversationsForUser,
   insertMessageDelivery,
@@ -675,6 +680,8 @@ registerFriendRoutes({ app, ensureAuthenticated, friendActionLimiter, listFriend
 
 const { registerConversationRoutes } = require('./routes/conversations');
 registerConversationRoutes({ app, ensureAuthenticated, friendActionLimiter, db, listConversationsForUser, serializeConversation, normalizeHandle, selectUserByUsername, selectUserById, ensureFriends, selectConversationBetween, insertConversation, insertParticipant, selectConversationById, broadcastConversationUpdate });
+const { registerConversationGroupRoutes } = require('./routes/conversation-groups');
+registerConversationGroupRoutes({ app, ensureAuthenticated, friendActionLimiter, db, selectConversationById, selectParticipant, selectUserById, ensureFriends, selectConversationMemberCount, insertParticipant, updateConversationTitle, deleteConversationParticipant, selectNextConversationOwner, updateConversationParticipantRole, serializeConversation, broadcastConversationUpdate });
 
 const routeContext = {
   PERMISSIONS, PREMIUM_BALANCE_TOKEN, PREMIUM_BRAND, Server, app,
