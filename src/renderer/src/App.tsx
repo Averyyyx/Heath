@@ -556,9 +556,18 @@ const statusChoices: StatusChoice[] = [
         : tab));
     };
     const onServerUpsert = ({ server }: { server: Server }) => {
+      const availableChannelIds = new Set(server.channels.map((channel) => channel.id));
       setServers((current) => current.some((item) => item.id === server.id)
         ? current.map((item) => item.id === server.id ? server : item)
         : [server, ...current]);
+      setTabs((current) => current.filter((tab) => tab.serverId !== server.id || tab.channelId == null || availableChannelIds.has(tab.channelId)));
+      setPinnedItems((current) => current.filter((item) => item.serverId !== server.id || item.channelId == null || availableChannelIds.has(item.channelId)));
+      setActiveTabId((current) => {
+        const activeTab = tabs.find((tab) => tab.id === current);
+        return activeTab?.serverId === server.id && activeTab.channelId != null && !availableChannelIds.has(activeTab.channelId)
+          ? 'home'
+          : current;
+      });
     };
     const onChannelDeleted = ({ serverId, channelId }: { serverId: number; channelId: number }) => {
       setServers((current) => current.map((server) => server.id === serverId
