@@ -2,9 +2,9 @@
 
 function register(context) {
   const {
-    PERMISSIONS, app, broadcastServerUpdate, db, deleteOverride, ensureAuthenticated, ensurePermission,
+    PERMISSIONS, app, broadcastServerUpdate, db, deleteOverride, ensureAuthenticated, ensurePermission, insertChannelWithSettings,
     ensureServerMembership, friendActionLimiter, getChannelRoom, hasPermission, io, listChannelsForServer,
-    path, removeFileSafe, selectChannelById, selectRoleById, selectServerById, selectServerMember,
+    path, removeFileSafe, reorderChannels, selectChannelById, selectRoleById, selectServerById, selectServerMember,
     serializeChannel, serializeServerEntity, upsertOverride, uploadsDir
   } = context;
 
@@ -84,9 +84,10 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
     const bitrate = normalizedType === 'voice' ? payload.bitrate ?? 64000 : 64000;
     const userLimit = normalizedType === 'voice' ? payload.user_limit ?? 8 : 8;
     const soundscape = normalizedType === 'voice' ? payload.soundscape ?? '' : '';
-    db.prepare(
-      'INSERT INTO channels (server_id, type, name, topic, position, category_id, slow_mode_seconds, is_nsfw, bitrate, user_limit, soundscape) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).run(serverId, normalizedType, trimmedName, topic.trim(), existingCount, categoryId, slowMode, isNsfw, bitrate, userLimit, soundscape);
+    insertChannelWithSettings.run(
+      serverId, normalizedType, trimmedName, topic.trim(), existingCount, categoryId,
+      slowMode, isNsfw, bitrate, userLimit, soundscape
+    );
     broadcastServerUpdate(serverId);
     const server = selectServerById.get(serverId);
     return res.status(201).json({ server: serializeServerEntity(server, req.user.id) });
@@ -141,21 +142,13 @@ app.put('/api/servers/:serverId/channels/reorder', ensureAuthenticated, (req, re
   }
   try {
     ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
-    const channels = db.prepare(
-      'SELECT id FROM channels WHERE server_id = ? ORDER BY position ASC, id ASC'
-    ).all(serverId);
+    const channels = listChannelsForServer.all(serverId);
     const existingIds = channels.map((channel) => channel.id);
     if (existingIds.length !== channelIds.length ||
         existingIds.some((id) => !channelIds.includes(id))) {
       return res.status(400).json({ message: 'The order must include every channel in this space exactly once.' });
     }
-    const updatePosition = db.prepare(
-      'UPDATE channels SET position = ? WHERE id = ? AND server_id = ?'
-    );
-    const reorder = db.transaction(() => {
-      channelIds.forEach((channelId, position) => updatePosition.run(position, channelId, serverId));
-    });
-    reorder();
+    reorderChannels(serverId, channelIds);
     broadcastServerUpdate(serverId);
     return res.json({ reordered: true, channelIds });
   } catch (error) {
