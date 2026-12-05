@@ -1,3 +1,5 @@
+import { Check } from 'lucide-react';
+
 export type PremiumPlan = {
   id: number;
   slug: string;
