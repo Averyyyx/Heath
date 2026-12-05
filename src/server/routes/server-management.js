@@ -158,6 +158,7 @@ app.put('/api/servers/:serverId/settings', ensureAuthenticated, (req, res) => {
   }
 });
   require('./server-roles').register(context);
+  require('./server-members').register(context);
   require('./server-channels').register(context);
 }
 
