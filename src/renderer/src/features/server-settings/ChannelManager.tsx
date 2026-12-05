@@ -1,14 +1,33 @@
+import { useEffect, useState } from 'react';
 import './ChannelManager.css';
 import { Hash } from 'lucide-react';
+import { apiFetch } from '../../lib/api';
 import type { Server } from '../../types';
 import { ChannelCreationForm } from './ChannelCreationForm';
 import { ChannelSettingsCard } from './ChannelSettingsCard';
 import { useChannelManager } from './useChannelManager';
 
+type ChannelMemberOption = { user: { id: number; username: string; display_name: string } };
 type Props = { server: Server; onRefresh: () => Promise<void> };
 
 export function ChannelManager({ server, onRefresh }: Props) {
   const manager = useChannelManager(server, onRefresh);
+  const [members, setMembers] = useState<ChannelMemberOption[]>([]);
+  const [membersError, setMembersError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    setMembersError('');
+    apiFetch(`/api/servers/${server.id}/members`)
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.message || 'Не удалось загрузить участников.');
+        if (!cancelled) setMembers(Array.isArray(payload.members) ? payload.members : []);
+      })
+      .catch((error) => { if (!cancelled) setMembersError((error as Error).message); });
+    return () => { cancelled = true; };
+  }, [server.id]);
+
   if (!manager.canManage) return null;
   const categories = server.channels.filter((channel) => channel.type === 'category');
 
@@ -30,7 +49,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
             : candidate.type !== 'category' && (candidate.category_id ?? null) === (channel.category_id ?? null));
           const siblingIndex = siblings.findIndex((candidate) => candidate.id === channel.id);
           return (
-            <ChannelSettingsCard key={channel.id} server={server} channel={channel}
+            <ChannelSettingsCard key={channel.id} server={server} channel={channel} members={members}
               draft={manager.channelDrafts[channel.id] || channel} status={manager.channelStatus}
               onRefresh={onRefresh} onDraftChange={(patch) => manager.updateChannelDraft(channel.id, patch)}
               onDelete={() => void manager.deleteChannel(channel)}
@@ -40,6 +59,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
           );
         })}
       </div>
+      {membersError && <p className="status error">Список участников недоступен: {membersError}</p>}
       {manager.channelStatus.message && <p className={`status ${manager.channelStatus.type}`}>{manager.channelStatus.message}</p>}
     </section>
   );
