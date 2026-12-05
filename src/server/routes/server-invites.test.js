@@ -33,7 +33,7 @@ function setup({ banned = false, member = null, invite = null, deny = false } = 
     ensureAuthenticated: (_req, _res, next) => next(),
     ensurePermission: () => { if (deny) { const error = new Error('Forbidden'); error.statusCode = 403; throw error; } return 2; },
     friendActionLimiter: (_req, _res, next) => next(),
-    randomBytes: () => Buffer.from('0123456789abcdef0123456789abcdef'),
+    randomBytes: () => Buffer.alloc(32, 1),
     selectServerById: { get: () => ({ id: 3, owner_id: 1 }) },
     selectServerMember: { get: () => member },
     selectDefaultRole: { get: () => ({ position: 0 }) },
@@ -80,7 +80,7 @@ test('invite creation validates expiration and use limits', () => {
 test('workspace bans block invite redemption without creating membership', () => {
   const { routes, calls } = setup({ banned: true });
   const result = invoke(routes.get('POST /api/invites/:token/join').at(-1), {
-    params: { token: '0123456789abcdef0123456789abcdef' }
+    params: { token: 'A'.repeat(43) }
   });
   assert.equal(result.status, 403);
   assert.equal(calls.some((call) => call.sql.includes('INSERT INTO server_members')), false);
