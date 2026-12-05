@@ -204,6 +204,11 @@ const {
   selectPremiumBalance,
   setDeveloperByEmail,
   selectAdminOverview,
+  selectDeveloperPremiumPreference,
+  updateDeveloperPremiumPreference,
+  selectDeveloperPremiumSubscription,
+  insertDeveloperPremiumSubscription,
+  cancelDeveloperPremiumSubscriptions,
   selectActiveUserBan,
   upsertUserBan,
   deleteUserBan,
@@ -542,6 +547,15 @@ const { createServer: createServerRecord } = createServerCreationService({
   db, PERMISSIONS, insertServer, insertServerMember, insertRole, insertChannel,
   insertServerSettings, updateServerSettings
 });
+const { createDeveloperPremiumService } = require('./services/developer-premium');
+const {
+  getState: getDeveloperPremiumState,
+  setEnabled: setDeveloperPremiumEnabled
+} = createDeveloperPremiumService({
+  db, selectDeveloperPremiumPreference, updateDeveloperPremiumPreference,
+  selectDeveloperPremiumSubscription, insertDeveloperPremiumSubscription,
+  cancelDeveloperPremiumSubscriptions, selectPremiumPlanBySlug
+});
 const { createAdminModerationService } = require('./services/admin-moderation');
 const { banUser, unbanUser } = createAdminModerationService({
   db, selectUserById, selectActiveUserBan, upsertUserBan, deleteUserBan,
@@ -743,7 +757,7 @@ const routeContext = {
   path, processDmAttachment, processServerAttachment, randomBytes, randomUUID,
   removeFileSafe, removeRoleFromMember, sanitizeUser, selectActiveSubscription, selectAttachmentById,
   selectChannelById, selectChannelReadState, selectMessageWithAuthor, selectPremiumBalance, selectPremiumPlanById,
-  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, selectActiveUserBan, upsertUserBan, deleteUserBan, insertAdminAuditLog, listAdminAuditLog, listAdminUsers, countAdminUsers, banUser, unbanUser, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
+  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, selectActiveUserBan, upsertUserBan, deleteUserBan, insertAdminAuditLog, listAdminAuditLog, listAdminUsers, countAdminUsers, banUser, unbanUser, getDeveloperPremiumState, setDeveloperPremiumEnabled, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
   selectServerMember, selectServerMessageWithAuthor, selectUserById, serializeChannel, serializeMessage, serializeServerEntity,
   serializeServerMessage, server, session, updateConversationRead, updatePremiumTransactionStatus,
   updateServerProfile, updateServerSettingsRecord, upload, uploadsDir, upsertChannelReadState,
