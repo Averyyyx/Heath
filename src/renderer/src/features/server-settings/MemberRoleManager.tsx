@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Users } from 'lucide-react';
+import { Input } from '../../components/ui';
 import './MemberRoleManager.css';
 import { apiFetch } from '../../lib/api';
 import type { Server } from '../../types';
@@ -74,7 +75,7 @@ export function MemberRoleManager({ server }: Props) {
               const key = `${member.user.id}:${role.id}`;
               return (
                 <label key={role.id} style={{ color: role.color }}>
-                  <input type="checkbox" checked={assigned} disabled={Boolean(busyKey)} onChange={() => void toggleRole(member, role, assigned)} />
+                  <Input type="checkbox" checked={assigned} disabled={Boolean(busyKey)} onChange={() => void toggleRole(member, role, assigned)} />
                   {role.name}
                   {busyKey === key && <small className="muted">Сохранение…</small>}
                 </label>
