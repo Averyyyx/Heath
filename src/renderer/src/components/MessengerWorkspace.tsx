@@ -684,6 +684,16 @@ export function MessengerWorkspace({
   const activeChannelMessages = activeChannelId ? channelMessages[activeChannelId] || [] : [];
 
   useEffect(() => {
+    if (!activeChannelId || !activeServerId || activeChannel) return;
+    setActiveChannelId(null);
+    setChannelMessages((current) => {
+      const next = { ...current };
+      delete next[activeChannelId];
+      return next;
+    });
+  }, [activeChannel, activeChannelId, activeServerId]);
+
+  useEffect(() => {
     const latestMessage = activeChannelMessages[activeChannelMessages.length - 1];
     if (mode !== 'servers' || !activeServerId || !activeChannelId || !isActive || !latestMessage) return;
     const previousReadId = lastChannelReadSentRef.current[activeChannelId] || 0;
