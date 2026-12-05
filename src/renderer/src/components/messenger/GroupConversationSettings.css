@@ -1,0 +1,69 @@
+.hr-group-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.hr-group-settings section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hr-group-settings h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.hr-group-title-edit {
+  display: flex;
+  gap: 8px;
+}
+.hr-group-title-edit .hr-input {
+  flex: 1;
+  min-width: 0;
+}
+.hr-group-member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hr-group-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.hr-group-member-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hr-group-member-row small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+}
+.hr-group-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.hr-group-invite h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.hr-group-invite label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .hr-group-title-edit {
+    flex-direction: column;
+  }
+}
