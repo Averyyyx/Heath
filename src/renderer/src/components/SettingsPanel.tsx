@@ -25,7 +25,8 @@ import { t } from '../lib/strings';
 import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
 import { RoleEditor } from '../features/server-settings/RoleEditor';
 import { MemberRoleManager } from '../features/server-settings/MemberRoleManager';
-import type { Channel, Server, ServerRole } from '../types';
+import { ChannelManager } from '../features/server-settings/ChannelManager';
+import type { Server, ServerRole } from '../types';
 
 type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'updates';
 
@@ -84,13 +85,6 @@ const themeLabels: Record<(typeof themeOptions)[number], string> = {
   system: t('themeSystem')
 };
 const soundscapeThemes = ['', 'Aurora Pulse', 'Neon Drift', 'Forest Bloom', 'Retro Wave'];
-const CHANNEL_OVERRIDE_FLAGS = [
-  { label: 'Просмотр', value: 1 << 4 },
-  { label: 'Сообщения', value: 1 << 5 },
-  { label: 'Вход в голос', value: 1 << 7 },
-  { label: 'Говорить', value: 1 << 8 }
-];
-
 export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', onClose, onLogout, appVersion = '0.0.9-alpha', onCheckUpdates, onShowWhatsNew, audioInputId = '', audioOutputId = '', videoInputId = '', onVideoInputChange, onAudioInputChange, onAudioOutputChange }: SettingsPanelProps) {
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const [soundPreferences, setSoundPreferences] = useState<HearthSoundPreferences>(() => getHearthSoundPreferences());
@@ -125,21 +119,15 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   const [serverDetail, setServerDetail] = useState<Server | null>(null);
   const [profileDraft, setProfileDraft] = useState({ name: '', description: '', icon: '' });
   const [roleDrafts, setRoleDrafts] = useState<Record<number, ServerRole>>({});
-  const [channelDrafts, setChannelDrafts] = useState<Record<number, Channel>>({});
   const [serverStatus, setServerStatus] = useState<Status>({ type: 'idle' });
   const [roleStatus, setRoleStatus] = useState<Status>({ type: 'idle' });
   const [roleEditorOpen, setRoleEditorOpen] = useState(false);
-  const [channelStatus, setChannelStatus] = useState<Status>({ type: 'idle' });
-  const [newChannel, setNewChannel] = useState({ name: '', type: 'text' as 'text' | 'voice' | 'category', topic: '', category_id: '' as number | '' });
   const [premium, setPremium] = useState<PremiumResponse | null>(null);
   const [updateStatus, setUpdateStatus] = useState<Status>({ type: 'idle' });
   const [autoDownloadUpdates, setAutoDownloadUpdates] = useState(true);
   const [updateProgress, setUpdateProgress] = useState<number | null>(null);
   const [releaseNotes, setReleaseNotes] = useState('');
   const [subscription, setSubscription] = useState<PremiumStatus | null>(null);
-  const [overrideDrafts, setOverrideDrafts] = useState<
-    Record<number, { roleId: number | ''; allow: number; deny: number }>
-  >({});
 
   useEffect(() => {
     const refreshDevices = () => {
@@ -252,15 +240,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
     });
     const nextRoles: Record<number, ServerRole> = {};
     serverDetail.roles.forEach((role) => (nextRoles[role.id] = { ...role }));
-    const nextChannels: Record<number, Channel> = {};
-    serverDetail.channels.forEach((channel) => (nextChannels[channel.id] = { ...channel }));
-    setRoleDrafts(nextRoles);
-    setChannelDrafts(nextChannels);
-    const nextOverrides: Record<number, { roleId: number | ''; allow: number; deny: number }> = {};
-    serverDetail.channels.forEach((channel) => {
-      nextOverrides[channel.id] = { roleId: '', allow: 0, deny: 0 };
-    });
-    setOverrideDrafts(nextOverrides);
   }, [serverDetail]);
 
   async function refreshServers() {
@@ -435,176 +414,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
     }
   }
 
-  function updateChannelDraft(channelId: number, patch: Partial<Channel>) {
-    setChannelDrafts((prev) => ({
-      ...prev,
-      [channelId]: prev[channelId] ? { ...prev[channelId], ...patch } : prev[channelId]
-    }));
-  }
-
-  function updateOverrideDraft(channelId: number, patch: Partial<{ roleId: number | ''; allow: number; deny: number }>) {
-    setOverrideDrafts((prev) => ({
-      ...prev,
-      [channelId]: prev[channelId] ? { ...prev[channelId], ...patch } : { roleId: '', allow: 0, deny: 0, ...patch }
-    }));
-  }
-
-  async function applyOverride(channelId: number) {
-    if (!serverDetail) return;
-    const draft = overrideDrafts[channelId];
-    if (!draft || !draft.roleId) {
-      setChannelStatus({ type: 'error', message: 'Выберите роль для override.' });
-      return;
-    }
-    setChannelStatus({ type: 'loading', message: 'Обновляем права...' });
-    try {
-      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels/${channelId}/permissions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          targetType: 'role',
-          targetId: draft.roleId,
-          allow: draft.allow,
-          deny: draft.deny
-        })
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось обновить права');
-      }
-      await refreshServers();
-      updateOverrideDraft(channelId, { allow: 0, deny: 0 });
-      setChannelStatus({ type: 'success', message: 'Права обновлены' });
-    } catch (error) {
-      setChannelStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
-  async function removeOverride(channelId: number, targetId: number) {
-    if (!serverDetail) return;
-    setChannelStatus({ type: 'loading', message: 'Сбрасываем override...' });
-    try {
-      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels/${channelId}/permissions`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetType: 'role', targetId })
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось удалить override');
-      }
-      await refreshServers();
-      setChannelStatus({ type: 'success', message: 'Override удалён' });
-    } catch (error) {
-      setChannelStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
-  async function createChannel() {
-    if (!serverDetail) return;
-    const name = newChannel.name.trim();
-    if (name.length < 3 || name.length > 32) {
-      setChannelStatus({ type: 'error', message: 'Название канала должно содержать от 3 до 32 символов.' });
-      return;
-    }
-    setChannelStatus({ type: 'loading', message: 'Создаём канал…' });
-    try {
-      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, type: newChannel.type, topic: newChannel.topic, category_id: newChannel.type === 'category' ? null : newChannel.category_id || null })
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось создать канал');
-      }
-      setNewChannel({ name: '', type: 'text', topic: '', category_id: '' });
-      await refreshServers();
-      setChannelStatus({ type: 'success', message: 'Канал создан' });
-    } catch (error) {
-      setChannelStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
-  async function deleteChannel(channel: Channel) {
-    if (!serverDetail || !window.confirm(`Удалить ${channel.type === 'category' ? 'категорию' : 'канал'} «${channel.name}»? Это действие нельзя отменить.`)) return;
-    setChannelStatus({ type: 'loading', message: 'Удаляем канал…' });
-    try {
-      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels/${channel.id}`, { method: 'DELETE' });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось удалить канал');
-      }
-      await refreshServers();
-      setChannelStatus({ type: 'success', message: 'Канал удалён' });
-    } catch (error) {
-      setChannelStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
-  async function reorderChannel(channelId: number, direction: -1 | 1) {
-    if (!serverDetail) return;
-    const ordered = [...serverDetail.channels].sort((a, b) => a.position - b.position || a.id - b.id);
-    const current = ordered.find((channel) => channel.id === channelId);
-    if (!current) return;
-    const siblings = ordered.filter((channel) => current.type === 'category'
-      ? channel.type === 'category'
-      : channel.type !== 'category' && (channel.category_id ?? null) === (current.category_id ?? null));
-    const currentIndex = siblings.findIndex((channel) => channel.id === channelId);
-    const targetIndex = currentIndex + direction;
-    if (targetIndex < 0 || targetIndex >= siblings.length) return;
-    const target = siblings[targetIndex];
-    const currentOrderIndex = ordered.findIndex((channel) => channel.id === current.id);
-    const targetOrderIndex = ordered.findIndex((channel) => channel.id === target.id);
-    [ordered[currentOrderIndex], ordered[targetOrderIndex]] = [ordered[targetOrderIndex], ordered[currentOrderIndex]];
-    setChannelStatus({ type: 'loading', message: 'Меняем порядок каналов…' });
-    try {
-      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels/reorder`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channelIds: ordered.map((channel) => channel.id) })
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось изменить порядок каналов');
-      }
-      await refreshServers();
-      setChannelStatus({ type: 'success', message: 'Порядок каналов обновлён' });
-    } catch (error) {
-      setChannelStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
-  async function saveChannel(channelId: number) {
-    if (!serverDetail) return;
-    const draft = channelDrafts[channelId];
-    if (!draft) return;
-    setChannelStatus({ type: 'loading', message: 'Сохраняем канал...' });
-    try {
-      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels/${channelId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: draft.name,
-          topic: draft.topic,
-          slow_mode_seconds: draft.slow_mode_seconds,
-          is_nsfw: draft.is_nsfw,
-          bitrate: draft.bitrate,
-          user_limit: draft.user_limit,
-          soundscape: draft.soundscape,
-          category_id: draft.category_id ?? null
-        })
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.message || 'Не удалось обновить канал');
-      }
-      await refreshServers();
-      setChannelStatus({ type: 'success', message: 'Канал обновлён' });
-    } catch (error) {
-      setChannelStatus({ type: 'error', message: (error as Error).message });
-    }
-  }
-
   function renderAppearance() {
     if (!settings) {
       return <p className="muted">Загружаем…</p>;
@@ -770,238 +579,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
     </>;
   }
 
-  function renderChannels() {
-    if (!serverDetail || !hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS)) return null;
-    return (
-      <section className="manager-card">
-        <header>
-          <Hash size={18} />
-          <div>
-            <h3>Каналы</h3>
-            <p className="muted">Обновляйте slowmode, NSFW и уникальные Soundscapes.</p>
-          </div>
-        </header>
-        <div className="hr-channel-create-panel">
-          <h4>Создать канал или категорию</h4>
-          <div className="hr-channel-create-fields">
-            <label><span>Название</span><Input value={newChannel.name} maxLength={32} placeholder="например, development" onChange={(event) => setNewChannel((current) => ({ ...current, name: event.target.value }))} /></label>
-            <label><span>Тип</span><Select value={newChannel.type} onChange={(event) => setNewChannel((current) => ({ ...current, type: event.target.value as 'text' | 'voice' | 'category', category_id: event.target.value === 'category' ? '' : current.category_id }))}>
-              <option value="text">Текстовый</option><option value="voice">Голосовой</option><option value="category">Категория</option>
-            </Select></label>
-            {newChannel.type !== 'category' && <label><span>Категория</span><Select value={newChannel.category_id} onChange={(event) => setNewChannel((current) => ({ ...current, category_id: event.target.value ? Number(event.target.value) : '' }))}>
-              <option value="">Без категории</option>{serverDetail.channels.filter((item) => item.type === 'category').map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-            </Select></label>}
-            {newChannel.type !== 'category' && <label><span>Тема</span><Input value={newChannel.topic} maxLength={240} placeholder="Краткое описание канала" onChange={(event) => setNewChannel((current) => ({ ...current, topic: event.target.value }))} /></label>}
-          </div>
-          <button className="primary" type="button" onClick={() => void createChannel()} disabled={channelStatus.type === 'loading'}><Hash size={14} />Создать</button>
-        </div>
-        <div className="channel-grid">
-          {[...serverDetail.channels].sort((a, b) => a.position - b.position || a.id - b.id).map((channel, _index, orderedChannels) => {
-            const draft = channelDrafts[channel.id] || channel;
-            const isVoice = channel.type === 'voice';
-            const liveChannel = serverDetail.channels.find((c) => c.id === channel.id);
-            const overrides = liveChannel?.overrides || [];
-            const overrideDraft = overrideDrafts[channel.id] || { roleId: '', allow: 0, deny: 0 };
-            const siblings = orderedChannels.filter((candidate) => channel.type === 'category'
-              ? candidate.type === 'category'
-              : candidate.type !== 'category' && (candidate.category_id ?? null) === (channel.category_id ?? null));
-            const siblingIndex = siblings.findIndex((candidate) => candidate.id === channel.id);
-            return (
-              <article key={channel.id} className="channel-card">
-                <header>
-                  {isVoice ? <Volume2 size={16} /> : <Hash size={16} />}
-                  <div>
-                    <strong>{channel.type === 'category' ? '▤' : isVoice ? '◖' : '#'} {channel.name}</strong>
-                    <div className="hr-channel-order-controls">
-                      <button className="ghost-icon" type="button" title="Переместить выше" aria-label={`Переместить ${channel.name} выше`} disabled={siblingIndex === 0 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, -1)}>↑</button>
-                      <button className="ghost-icon" type="button" title="Переместить ниже" aria-label={`Переместить ${channel.name} ниже`} disabled={siblingIndex === siblings.length - 1 || channelStatus.type === 'loading'} onClick={() => void reorderChannel(channel.id, 1)}>↓</button>
-                      <button className="ghost danger tiny" type="button" onClick={() => void deleteChannel(channel)} disabled={channelStatus.type === 'loading'}>Удалить</button>
-                    </div>
-                    <small>{channel.type}</small>
-                  </div>
-                </header>
-                <label>
-                  <span>Название</span>
-                  <Input value={draft.name} maxLength={32} onChange={(event) => updateChannelDraft(channel.id, { name: event.target.value })} />
-                </label>
-                <label>
-                  <span>Topic</span>
-                  <Input
-                    value={draft.topic || ''}
-                    onChange={(event) => updateChannelDraft(channel.id, { topic: event.target.value })}
-                  />
-                </label>
-                {channel.type !== 'category' && (
-                  <label>
-                    <span>Категория</span>
-                    <Select
-                      value={draft.category_id ?? ''}
-                      onChange={(event) => updateChannelDraft(channel.id, {
-                        category_id: event.target.value ? Number(event.target.value) : null
-                      })}
-                    >
-                      <option value="">Без категории</option>
-                      {serverDetail.channels.filter((item) => item.type === 'category' && item.id !== channel.id).map((category) => (
-                        <option key={category.id} value={category.id}>{category.name}</option>
-                      ))}
-                    </Select>
-                  </label>
-                )}
-                {!isVoice && (
-                  <>
-                    <label>
-                      <span>Slow mode (сек)</span>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={21600}
-                        value={draft.slow_mode_seconds}
-                        onChange={(event) =>
-                          updateChannelDraft(channel.id, { slow_mode_seconds: Number(event.target.value) })
-                        }
-                      />
-                    </label>
-                    <label className="toggle">
-                      <Input
-                        type="checkbox"
-                        checked={draft.is_nsfw}
-                        onChange={(event) => updateChannelDraft(channel.id, { is_nsfw: event.target.checked })}
-                      />
-                      NSFW
-                    </label>
-                  </>
-                )}
-                {isVoice && (
-                  <>
-                    <label>
-                      <span>Bitrate</span>
-                      <Input
-                        type="number"
-                        min={8000}
-                        max={384000}
-                        value={draft.bitrate}
-                        onChange={(event) => updateChannelDraft(channel.id, { bitrate: Number(event.target.value) })}
-                      />
-                    </label>
-                    <label>
-                      <span>Лимит пользователей</span>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={99}
-                        value={draft.user_limit}
-                        onChange={(event) => updateChannelDraft(channel.id, { user_limit: Number(event.target.value) })}
-                      />
-                    </label>
-                  </>
-                )}
-                <label>
-                  <span>Soundscape</span>
-                  <Select
-                    value={draft.soundscape || ''}
-                    onChange={(event) => updateChannelDraft(channel.id, { soundscape: event.target.value })}
-                  >
-                    {soundscapeThemes.map((theme) => (
-                      <option key={theme} value={theme}>
-                        {theme || 'Выключено'}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <button className="ghost" onClick={() => saveChannel(channel.id)}>
-                  <Save size={14} />
-                  Применить
-                </button>
-                <div className="override-section">
-                  <strong>Переопределения</strong>
-                  {overrides.length === 0 && <p className="muted small">Пока нет кастомных прав.</p>}
-                  {overrides
-                    .filter((override) => override.target_type === 'role')
-                    .map((override) => {
-                      const role = serverDetail.roles.find((role) => role.id === override.target_id);
-                      const allowLabels = CHANNEL_OVERRIDE_FLAGS.filter((flag) => override.allow & flag.value).map(
-                        (flag) => flag.label
-                      );
-                      const denyLabels = CHANNEL_OVERRIDE_FLAGS.filter((flag) => override.deny & flag.value).map(
-                        (flag) => flag.label
-                      );
-                      return (
-                        <div key={`${channel.id}-${override.target_id}`} className="override-row">
-                          <div>
-                            <strong>{role?.name || `Role ${override.target_id}`}</strong>
-                            <small>
-                              Allow: {allowLabels.length ? allowLabels.join(', ') : '—'} · Deny:{' '}
-                              {denyLabels.length ? denyLabels.join(', ') : '—'}
-                            </small>
-                          </div>
-                          <button className="ghost-icon" onClick={() => removeOverride(channel.id, override.target_id)}>
-                            ✕
-                          </button>
-                        </div>
-                      );
-                    })}
-                  <div className="override-form">
-                    <Select
-                      value={overrideDraft.roleId || ''}
-                      onChange={(event) =>
-                        updateOverrideDraft(channel.id, {
-                          roleId: event.target.value ? Number(event.target.value) : ''
-                        })
-                      }
-                    >
-                      <option value="">Роль…</option>
-                      {serverDetail.roles.map((role) => (
-                        <option key={role.id} value={role.id}>
-                          {role.name}
-                        </option>
-                      ))}
-                    </Select>
-                    <div className="override-flag-grid">
-                      {CHANNEL_OVERRIDE_FLAGS.map((flag) => (
-                        <div key={`${channel.id}-allow-${flag.value}`}>
-                          <label>
-                            <Input
-                              type="checkbox"
-                              checked={Boolean(overrideDraft.allow & flag.value)}
-                              onChange={() =>
-                                updateOverrideDraft(channel.id, {
-                                  allow: overrideDraft.allow ^ flag.value,
-                                  deny: overrideDraft.deny & ~flag.value
-                                })
-                              }
-                            />
-                            Allow {flag.label}
-                          </label>
-                          <label>
-                            <Input
-                              type="checkbox"
-                              checked={Boolean(overrideDraft.deny & flag.value)}
-                              onChange={() =>
-                                updateOverrideDraft(channel.id, {
-                                  deny: overrideDraft.deny ^ flag.value,
-                                  allow: overrideDraft.allow & ~flag.value
-                                })
-                              }
-                            />
-                            Deny {flag.label}
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-                    <button className="ghost tiny" onClick={() => applyOverride(channel.id)}>
-                      Сохранить override
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-        {channelStatus.message && <p className={`status ${channelStatus.type}`}>{channelStatus.message}</p>}
-      </section>
-    );
-  }
-
   function renderServerManager() {
     if (!servers.length) {
       return <p className="muted">Вы ещё не управляете пространствами. Создайте пространство и настройте его здесь.</p>;
@@ -1061,7 +638,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                 {serverStatus.message && <p className={`status ${serverStatus.type}`}>{serverStatus.message}</p>}
               </section>}
               {renderRoles()}
-              {renderChannels()}
+              <ChannelManager server={serverDetail} onRefresh={refreshServers} />
             </>
           )}
         </div>
