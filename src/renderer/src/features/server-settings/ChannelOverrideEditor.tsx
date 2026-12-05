@@ -8,7 +8,10 @@ const flags = [
   { label: 'Просмотр', value: 1 << 4 },
   { label: 'Сообщения', value: 1 << 5 },
   { label: 'Вход в голос', value: 1 << 7 },
-  { label: 'Говорить', value: 1 << 8 }
+  { label: 'Говорить', value: 1 << 8 },
+  { label: 'Трансляция', value: 1 << 9 },
+  { label: 'Приоритетный голос', value: 1 << 10 },
+  { label: 'Управление сообщениями', value: 1 << 6 }
 ];
 
 export function ChannelOverrideEditor({ server, channel, members, membersLoading, onRefresh }: Props) {
