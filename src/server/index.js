@@ -46,7 +46,7 @@ const {
   REQUIRE_HTTPS,
   isProduction,
   PREMIUM_BRAND,
-  PREMIUM_BALANCE_TOKEN,
+  HEARTH_DEVELOPER_EMAIL,
   useMemorySession,
   useSQLiteSession
 } = createServerConfig(process.env, __dirname);
@@ -202,6 +202,10 @@ const {
   updatePremiumTransactionStatus,
   insertPremiumSubscription,
   selectPremiumBalance,
+  setDeveloperByEmail,
+  selectAdminOverview,
+  listAdminUsers,
+  countAdminUsers,
   selectRolesForServer,
   selectRoleById,
   insertRole,
@@ -225,6 +229,16 @@ const {
   deleteVoiceSessionsForUser,
   PERMISSIONS
 } = createQueries(db);
+
+if (HEARTH_DEVELOPER_EMAIL) {
+  if (!isValidEmail(HEARTH_DEVELOPER_EMAIL)) {
+    console.warn('HEARTH_DEVELOPER_EMAIL is not a valid email address; developer access was not changed.');
+  } else if (selectUserByEmail.get(HEARTH_DEVELOPER_EMAIL)) {
+    setDeveloperByEmail.run(HEARTH_DEVELOPER_EMAIL);
+  } else {
+    console.warn('HEARTH_DEVELOPER_EMAIL does not match an existing account; create the account before enabling developer access.');
+  }
+}
 
 const { createIdentityService } = require('./services/identity');
 const {
@@ -489,6 +503,11 @@ const { sanitizeUser } = require('./utils/users');
 
 
 const { ensureAuthenticated } = require('./middleware/auth');
+const ensureDeveloper = (req, res, next) => {
+  const account = selectUserById.get(req.user.id);
+  if (!account?.is_developer) return res.status(403).json({ message: 'Доступ разрешён только защищённой учётной записи разработчика.' });
+  return next();
+};
 
 const { createServerDomainServices } = require('./services/server-domain');
 const {
@@ -692,8 +711,8 @@ const { registerConversationGroupRoutes } = require('./routes/conversation-group
 registerConversationGroupRoutes({ app, ensureAuthenticated, friendActionLimiter, db, selectConversationById, selectParticipant, selectUserById, ensureFriends, selectConversationMemberCount, insertParticipant, updateConversationTitle, deleteConversationParticipant, selectNextConversationOwner, updateConversationParticipantRole, updateConversationTimestamp, serializeConversation, broadcastConversationUpdate });
 
 const routeContext = {
-  PERMISSIONS, PREMIUM_BALANCE_TOKEN, PREMIUM_BRAND, Server, app,
-  assignRoleToMember, broadcastConversationUpdate, broadcastServerUpdate, broadcastVoiceState, computeBasePermissions,
+  PERMISSIONS, PREMIUM_BRAND, Server, app,
+  assignRoleToMember, broadcastConversationUpdate, broadcastServerUpdate, broadcastVoiceState, computeBasePermissions, ensureDeveloper,
   createChannelMessage, createMessage, db, deleteMessagePin, deleteMessageReaction,
   deleteOverride, deleteVoiceSession, selectVoiceSessionByUser, selectVoiceSessionByChannelAndUser, countVoiceParticipants, updateVoiceSessionState, ensureAuthenticated, ensureChannelAccess, ensureConversationAccess,
   ensurePermission, ensureServerMembership, ensureServerOwnership, friendActionLimiter, fs,
@@ -706,7 +725,7 @@ const routeContext = {
   path, processDmAttachment, processServerAttachment, randomBytes, randomUUID,
   removeFileSafe, removeRoleFromMember, sanitizeUser, selectActiveSubscription, selectAttachmentById,
   selectChannelById, selectChannelReadState, selectMessageWithAuthor, selectPremiumBalance, selectPremiumPlanById,
-  selectPremiumPlans, selectPremiumTransactionById, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
+  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, listAdminUsers, countAdminUsers, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
   selectServerMember, selectServerMessageWithAuthor, serializeChannel, serializeMessage, serializeServerEntity,
   serializeServerMessage, server, session, updateConversationRead, updatePremiumTransactionStatus,
   updateServerProfile, updateServerSettingsRecord, upload, uploadsDir, upsertChannelReadState,
@@ -717,6 +736,7 @@ require('./routes/server-management').register(routeContext);
 require('./routes/server-messages').register(routeContext);
 require('./routes/server-voice').register(routeContext);
 require('./routes/premium').register(routeContext);
+require('./routes/admin').register(routeContext);
 require('./routes/server-message-moderation').register(routeContext);
 require('./routes/conversation-messages').register(routeContext);
 require('./routes/auth-session').register(routeContext);
