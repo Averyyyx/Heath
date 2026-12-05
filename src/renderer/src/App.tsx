@@ -757,7 +757,6 @@ export default function App() {
   }
 
   function selectServer(server: Server) {
-    setExpandedServers((current) => current.includes(server.id) ? current : [...current, server.id]);
     const firstTextChannel = server.channels.find((channel) => channel.type === 'text');
     if (firstTextChannel) openChannelTab(server, firstTextChannel.id);
     else setCreateChannelServerId(server.id);
@@ -887,7 +886,6 @@ export default function App() {
       if (!response.ok) throw new Error(payload.message || 'Не удалось создать канал.');
       const nextServer = payload.server as Server;
       setServers((current) => current.map((server) => server.id === nextServer.id ? nextServer : server));
-      setExpandedServers((current) => current.includes(nextServer.id) ? current : [...current, nextServer.id]);
       const createdChannel = nextServer.channels.find((channel) => !servers.find((server) => server.id === nextServer.id)?.channels.some((old) => old.id === channel.id));
       setCreateChannelServerId(null);
       if (createdChannel?.type === 'text') openChannelTab(nextServer, createdChannel.id);
@@ -1306,8 +1304,6 @@ export default function App() {
                           onClick={() => openSettingsTab('account')}><Settings size={17} /></button>
                       </div>
                     </div>                  </div>
-                </>
-              )}
                 </WorkspaceNavigation>
               )}
               <div className="sidebar-resizer" onMouseDown={beginResize} onDoubleClick={() => { setSidebarWidth(320); if (user) localStorage.setItem(sidebarStorageKey(user.id), '320'); }} data-tooltip="Перетащите, чтобы изменить ширину" />
