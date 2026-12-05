@@ -28,6 +28,7 @@ import {
 import type { SidebarPin, PaletteEntry } from './components/AppChrome';
 
 import { FriendsPanel } from './components/FriendsPanel';
+import { CreateServerModal, type CreateServerInput } from './features/servers/CreateServerModal';
 import { SettingsPanel } from './components/SettingsPanel';
 import { Avatar } from './components/Avatar';
 import { DefaultAvatar } from './components/DefaultAvatar';
@@ -91,9 +92,6 @@ const statusChoices: StatusChoice[] = [
   const [paletteMode, setPaletteMode] = useState<'all' | 'new-message'>('all');
   const [contextMenu, setContextMenu] = useState<ContextState>(null);
   const [createSpaceOpen, setCreateSpaceOpen] = useState(false);
-  const [createSpaceName, setCreateSpaceName] = useState('');
-  const [createSpaceDescription, setCreateSpaceDescription] = useState('');
-  const [createSpaceStatus, setCreateSpaceStatus] = useState('');
   const [createChannelServerId, setCreateChannelServerId] = useState<number | null>(null);
   const [createChannelName, setCreateChannelName] = useState('');
   const [createChannelTopic, setCreateChannelTopic] = useState('');
@@ -846,29 +844,19 @@ const statusChoices: StatusChoice[] = [
     setPaletteOpen(true);
   }
 
-  async function createSpace() {
-    if (createSpaceName.trim().length < 3) {
-      setCreateSpaceStatus('Название должно содержать минимум 3 символа.');
-      return;
-    }
-    setCreateSpaceStatus('Создаём пространство…');
-    try {
-      const response = await apiFetch('/api/servers', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: createSpaceName.trim(), description: createSpaceDescription.trim() })
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || 'Не удалось создать пространство.');
-      const nextServer = payload.server as Server;
-      setServers((current) => [nextServer, ...current]);
-      setExpandedServers((current) => [...current, nextServer.id]);
-      setCreateSpaceOpen(false);
-      setCreateSpaceName('');
-      setCreateSpaceDescription('');
-      setCreateSpaceStatus('');
-      const firstChannel = nextServer.channels.find((channel) => channel.type === 'text');
-      if (firstChannel) openChannelTab(nextServer, firstChannel.id);
-    } catch (error) { setCreateSpaceStatus((error as Error).message); }
+  async function createSpace(input: CreateServerInput) {
+    const response = await apiFetch('/api/servers', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.message || 'Не удалось создать пространство.');
+    const nextServer = payload.server as Server;
+    setServers((current) => [nextServer, ...current]);
+    setExpandedServers((current) => [...current, nextServer.id]);
+    setCreateSpaceOpen(false);
+    const firstChannel = nextServer.channels.find((channel) => channel.type === 'text');
+    if (firstChannel) openChannelTab(nextServer, firstChannel.id);
   }
 
   function openCreateChannel(server: Server) {
@@ -1464,14 +1452,7 @@ const statusChoices: StatusChoice[] = [
           {contextMenu.server.role !== 'owner' && <MenuAction icon={<LogOut size={14} />} label="Покинуть пространство" onClick={() => void leaveServer(contextMenu.server!)} />}
         </>}
       </ContextMenu>}
-      {createSpaceOpen && <div className="modal-backdrop"><motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void createSpace(); }}
-        initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .98 }}>
-        <header><h2>Новое пространство</h2><button type="button" className="ghost-icon" onClick={() => setCreateSpaceOpen(false)} aria-label="Закрыть"><X size={17} /></button></header>
-        <Field label="Название"><Input value={createSpaceName} onChange={(event) => setCreateSpaceName(event.target.value)} minLength={3} maxLength={48} required /></Field>
-        <Field label="Описание"><Textarea value={createSpaceDescription} onChange={(event) => setCreateSpaceDescription(event.target.value)} maxLength={240} rows={3} /></Field>
-        {createSpaceStatus && <p className="status error">{createSpaceStatus}</p>}
-        <button className="primary" type="submit">Создать пространство</button>
-      </motion.form></div>}
+      {createSpaceOpen && <CreateServerModal onClose={() => setCreateSpaceOpen(false)} onCreate={createSpace} />}
 
       {createChannelServerId !== null && <div className="modal-backdrop"><motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void createChannel(); }}
         initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
