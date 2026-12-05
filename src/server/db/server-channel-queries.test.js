@@ -33,6 +33,14 @@ test('channel creation persists all channel-specific defaults and settings', () 
   assert.deepEqual(calls[0].args, [3, 'voice', 'voice-room', '', 2, null, 0, 0, 96000, 0, 'Forest Bloom']);
 });
 
+test('channel updates persist validated settings and category assignment', () => {
+  const { queries, calls } = setup();
+  queries.updateChannelSettings.run('dev-room', 'Build updates', 15, 0, 64000, 0, '', 12, 7);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /SET name = \?, topic = \?, slow_mode_seconds = \?, is_nsfw = \?, bitrate = \?, user_limit = \?, soundscape = \?, category_id = \?/);
+  assert.deepEqual(calls[0].args, ['dev-room', 'Build updates', 15, 0, 64000, 0, '', 12, 7]);
+});
+
 test('channel ordering runs all position updates in one transaction', () => {
   const { queries, calls } = setup();
   queries.reorderChannels(3, [8, 7]);
