@@ -1225,6 +1225,8 @@ export default function App() {
                 <WorkspaceNavigation
                   servers={servers}
                   friends={friends}
+                  conversations={conversations}
+                  userId={user.id}
                   currentServerId={activeTab.serverId}
                   activeTabId={activeTabId}
                   activeTabKind={activeTab.kind}
@@ -1241,6 +1243,7 @@ export default function App() {
                     if (firstTextChannel) openChannelTab(server, firstTextChannel.id);
                   }}
                   onOpenFriend={(username) => { void handleOpenFriend(username); }}
+                  onOpenConversation={(conversation) => openDmTab(conversation)}
                   onServerContextMenu={(event, server) => setContextMenu({ x: event.clientX, y: event.clientY, server })}
                   onFriendContextMenu={(event, friend) => setContextMenu({ x: event.clientX, y: event.clientY, friend })}
                   onCreateChannel={(targetServer, categoryId) => {
