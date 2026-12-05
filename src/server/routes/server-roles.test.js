@@ -164,3 +164,15 @@ test('role managers can remove permissions they do not hold from an existing rol
   assert.equal(result.status, 200);
   assert.equal(updated[0][3], 0);
 });
+
+test('default role cannot be manually assigned or removed from a member', () => {
+  const { routes, assigned } = setup({
+    roles: [{ id: 1, server_id: 3, name: 'Community', color: '#123456', position: 0, permissions: 0, is_default: 1 }]
+  });
+  const result = invoke(routes.get('POST /api/servers/:serverId/members/:memberId/roles').at(-1), {
+    params: { serverId: '3', memberId: '12' },
+    body: { roleId: 1, action: 'remove' }
+  });
+  assert.equal(result.status, 400);
+  assert.equal(assigned.length, 0);
+});
