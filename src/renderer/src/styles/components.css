@@ -965,7 +965,7 @@
 
 
 /* Server channel creation controls */
-.channel-create-panel {
+.hr-channel-create-panel {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -976,18 +976,18 @@
   background: var(--bg-secondary);
 }
 
-.channel-create-panel h4 {
+.hr-channel-create-panel h4 {
   margin: 0;
   font-size: var(--text-md);
 }
 
-.channel-create-fields {
+.hr-channel-create-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
 
-.channel-create-fields label {
+.hr-channel-create-fields label {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1006,20 +1006,20 @@
 }
 
 @media (max-width: 640px) {
-  .channel-create-fields {
+  .hr-channel-create-fields {
     grid-template-columns: 1fr;
   }
 }
 
 
-.channel-order-controls {
+.hr-channel-order-controls {
   display: flex;
   align-items: center;
   gap: 4px;
   margin-left: auto;
 }
 
-.channel-order-controls button:disabled {
+.hr-channel-order-controls button:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
