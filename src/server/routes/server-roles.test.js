@@ -246,3 +246,42 @@ test('role managers may remove a lower role even when they do not hold its permi
   assert.equal(result.status, 200);
   assert.deepEqual(assigned, [['remove', 3, 23, 12]]);
 });
+
+test('role managers cannot move a lower role to their own hierarchy level', () => {
+  const { routes, updated } = setup({
+    roles: [{ id: 24, server_id: 3, name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '24' },
+    body: { position: 10 }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(updated.length, 0);
+});
+
+test('role managers cannot add administrator permission while editing a lower role', () => {
+  const { routes, updated } = setup({
+    roles: [{ id: 25, server_id: 3, name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '25' },
+    body: { permissions: PERMISSIONS.ADMIN }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(updated.length, 0);
+});
+
+test('administrators may move and edit roles across the ordinary hierarchy ceiling', () => {
+  const { routes, updated } = setup({
+    actorPermissions: PERMISSIONS.ADMIN,
+    roles: [{ id: 26, server_id: 3, name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '26' },
+    body: { position: 900, permissions: PERMISSIONS.MANAGE_SERVER }
+  });
+  assert.equal(result.status, 200);
+  assert.equal(updated.length, 1);
+  assert.equal(updated[0][2], 900);
+  assert.equal(updated[0][3], PERMISSIONS.MANAGE_SERVER);
+});
