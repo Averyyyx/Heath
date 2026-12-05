@@ -24,6 +24,11 @@ test('Hearth Plus checkout cannot be self-confirmed without a payment provider',
     selectPremiumPlans: { all: () => [] }
   });
 
+  const balanceRoute = routes.get('GET /api/admin/premium/balance');
+  assert.equal(balanceRoute[0], ensureAuthenticated);
+  assert.equal(balanceRoute[1], ensureDeveloper);
+
+
   for (const path of ['/api/premium/checkout', '/api/premium/confirm']) {
     await t.test(path, () => {
       const handlers = routes.get(`POST ${path}`);
