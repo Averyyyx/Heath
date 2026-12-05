@@ -70,7 +70,7 @@ export function MemberRoleManager({ server }: Props) {
             <small className="muted">@{member.user.username}</small>
           </div>
           <div className="hr-member-role-options">
-            {server.roles.filter((role) => !role.is_default).map((role) => {
+            {server.roles.filter((role) => !role.is_default && role.can_manage !== false).map((role) => {
               const assigned = member.roles.some((item) => item.id === role.id);
               const key = `${member.user.id}:${role.id}`;
               return (
