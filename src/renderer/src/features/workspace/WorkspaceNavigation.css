@@ -16,9 +16,7 @@
   padding: 10px 7px;
   border-right: 1px solid var(--border);
   background: var(--bg-secondary);
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: thin;
+  overflow: hidden;
 }
 
 .hr-server-rail-button {
@@ -86,7 +84,9 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  overflow: visible;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .hr-server-rail-badge {
