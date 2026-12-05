@@ -537,6 +537,12 @@ const {
   selectUserSettings, selectVoiceSessionsByChannel, serializeAttachment, server,
   session, updateConversationTimestamp, updateServerSettings, updateUserSettings
 });
+const { createAdminModerationService } = require('./services/admin-moderation');
+const { banUser, unbanUser } = createAdminModerationService({
+  db, selectUserById, selectActiveUserBan, upsertUserBan, deleteUserBan,
+  insertAdminAuditLog, deleteVoiceSessionsForUser, io, getUserRoom
+});
+
 const { createDevAccountSeeder } = require('./services/dev-account');
 const { seedDevAccount } = createDevAccountSeeder({
   process, path, fs, dataDir, REQUIRE_HTTPS, isDesktop,
