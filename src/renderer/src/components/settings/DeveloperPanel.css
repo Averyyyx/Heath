@@ -44,3 +44,31 @@
 .hr-developer-premium-control small { color: var(--text-muted); font-size: var(--text-xs); }
 .hr-developer-premium-control > span { color: var(--text-muted); font-size: var(--text-sm); }
 .hr-developer-premium-control > span.is-active { color: var(--success); }
+
+.hr-developer-account-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.hr-developer-account-control > div:first-child { display: grid; gap: 4px; }
+.hr-developer-account-control small { color: var(--text-muted); font-size: var(--text-xs); }
+.hr-developer-one-time-password {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 7px;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+.hr-developer-one-time-password code {
+  user-select: all;
+  overflow-wrap: anywhere;
+  font-size: var(--text-md);
+  color: var(--text);
+}
