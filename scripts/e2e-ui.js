@@ -216,6 +216,13 @@ async function waitForStableModal(page, modal) {
     ]);
     await verifyWhatsNew(pageA, screenshotDir);
 
+    await pageA.locator('.hr-navigation-friend').filter({ hasText: userB.display_name || userB.username }).first().click({ button: 'right' });
+    await pageA.getByRole('button', { name: 'Создать группу с другом' }).click();
+    const groupCreator = pageA.locator('.hr-friends-group-card');
+    await groupCreator.waitFor({ state: 'visible', timeout: 10000 });
+    await expect(groupCreator.locator('input[type="checkbox"]').first()).toBeChecked();
+    await groupCreator.locator('.hr-friends-back').click();
+
     const mediaCheck = await pageB.evaluate(async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
