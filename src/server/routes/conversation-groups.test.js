@@ -103,7 +103,7 @@ test('group owner can remove a member but regular members cannot remove others',
   const removed = invoke(owner.routes.get(key), { conversationId: '42', userId: '10' });
   assert.equal(removed.status, 200);
   assert.deepEqual(owner.calls.find((call) => call[0] === 'remove'), ['remove', 42, 10]);
-  const member = setup({ members: [10] });
+  const member = setup({ members: [10, 11] });
   const denied = invoke(member.routes.get(key), { conversationId: '42', userId: '11' }, {}, { id: 10 });
   assert.equal(denied.status, 404);
 });
