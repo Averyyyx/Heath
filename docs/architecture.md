@@ -4,7 +4,7 @@ Hearth is a Windows desktop messenger for developers. The application keeps its 
 
 ## Runtime
 
-- **Electron main process** — `src/main/index.js` owns the application lifecycle, native windows, system tray, IPC, deep links, server process, and updater.
+- **Electron main process** — `src/main/index.js` owns the application lifecycle, native windows (including `windows/error-window.js` for startup failures), system tray, IPC, deep links, server process, and updater.
 - **Preload** — `src/preload/preload.js` exposes the restricted `window.hearthAPI` bridge. The splash window uses `src/preload/splash-preload.js`.
 - **Renderer** — `src/renderer/src` contains the React application, feature components, shared client utilities, and CSS layers. The Hearth Plus page is isolated in `features/premium/HearthPlusSettings.tsx`; checkout remains disabled until a payment provider and verified webhook are configured. The appearance feature is composed from `features/appearance/AppearanceSettings.tsx` and `ThemePalettePicker.tsx`; the former owns the account appearance controls and the latter selects the account palette; `styles/theme-palettes.css` defines light/dark palette tokens, while `lib/theme.ts` applies the stored mode and palette. The dedicated `styles/window-controls.css` layer owns the branded Windows title-bar controls.
 - **Embedded server** — `src/server/index.js` starts Express and Socket.IO on `127.0.0.1:4000`. It handles HTTP API requests, account data, message delivery, presence, and call signalling.
