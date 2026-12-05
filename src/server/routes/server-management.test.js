@@ -60,6 +60,8 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     io: { to: () => ({ emit: () => {} }) },
     ensureServerOwnership: () => { throw new Error('Channel management must use role permissions.'); },
     listChannelsForServer: { all: () => channelRows },
+    deleteChannelData: (channelId, serverId) => { insertCalls.push({ deletedChannel: [channelId, serverId] }); return []; },
+    updateChannelSettings: { run: (...args) => { insertCalls.push({ sql: 'UPDATE channels SET name', args }); } },
     insertChannelWithSettings: { run: (...args) => { insertCalls.push({ sql: 'INSERT INTO channels with settings', args }); return { lastInsertRowid: 21 }; } },
     reorderChannels: (serverId, channelIds) => channelIds.forEach((id, position) => insertCalls.push({ sql: 'UPDATE channels SET position', args: [position, id, serverId] })),
     insertChannel: { run: (...args) => { insertCalls.push({ args }); return { lastInsertRowid: 21 }; } },
