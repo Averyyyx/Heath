@@ -71,8 +71,9 @@ function createDevAccountSeeder({
     user = selectUserById.get(user.id);
     db.prepare('UPDATE users SET is_developer = 1 WHERE id = ?').run(user.id);
 
+    const premiumPreference = db.prepare('SELECT developer_premium_enabled FROM users WHERE id = ?').get(user.id);
     const plan = selectPremiumPlanBySlug.get('pulse-monthly');
-    if (plan) {
+    if (plan && premiumPreference?.developer_premium_enabled !== 0) {
       const hasDevSubscription = db
         .prepare("SELECT id FROM premium_subscriptions WHERE user_id = ? AND status = 'active' AND metadata LIKE '%\"dev\":true%'")
         .get(user.id);
