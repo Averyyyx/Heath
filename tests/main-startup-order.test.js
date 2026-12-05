@@ -8,21 +8,22 @@ const path = require('node:path');
 test('Electron migrates user data, checks updates and waits for server readiness before the main window', () => {
   const mainDirectory = path.join(__dirname, '..', 'src', 'main');
   const mainSource = fs.readFileSync(path.join(mainDirectory, 'index.js'), 'utf8');
+  const startupSource = fs.readFileSync(path.join(mainDirectory, 'startup.js'), 'utf8');
   const serviceSource = fs.readFileSync(path.join(mainDirectory, 'server-process.js'), 'utf8');
-  const ready = mainSource.indexOf('app.whenReady().then(async () => {');
-  const wait = mainSource.indexOf('await serverService.waitForServer();');
+  const ready = mainSource.indexOf('app.whenReady().then(() => startupService.start());');
+  const wait = startupSource.indexOf('await serverService.waitForServer();');
   const positions = [
     mainSource.indexOf('const SERVER_PORT ='),
     mainSource.indexOf('const SERVER_URL ='),
     mainSource.indexOf('const serverService = createServerProcessService('),
     ready,
-    mainSource.indexOf("app.setPath('userData', migrateLegacyUserData(", ready),
-    mainSource.indexOf('createSplashWindow();', ready),
-    mainSource.indexOf('const startupUpdateTask = checkForUpdates(', ready),
-    mainSource.indexOf('serverService.startServer();', ready),
-    wait,
-    mainSource.indexOf('serverService.markReady();', wait),
-    mainSource.indexOf('    createWindow();', wait)
+    startupSource.indexOf("app.setPath('userData', migrateLegacyUserData(", 0),
+    startupSource.indexOf('createSplashWindow();'),
+    startupSource.indexOf('const startupUpdateTask = checkForUpdates('),
+    startupSource.indexOf('serverService.startServer();'),
+    startupSource.indexOf('await serverService.waitForServer();'),
+    startupSource.indexOf('serverService.markReady();'),
+    startupSource.indexOf('      createWindow();')
   ];
   assert.ok(positions.every((position) => position >= 0), 'all startup stages must be present');
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b),
