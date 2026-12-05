@@ -288,6 +288,11 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       if (!response.ok) throw new Error('Не удалось загрузить пространство');
       const payload = await response.json();
       setServerDetail(payload.server);
+      setProfileDraft({
+        name: payload.server.name || '',
+        description: payload.server.description || '',
+        icon: payload.server.icon || ''
+      });
     } catch (error) {
       console.error(error);
       setServerDetail(null);
@@ -334,6 +339,15 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
         throw new Error(payload.message || 'Не удалось обновить профиль');
+      }
+      const payload = await response.json();
+      if (payload.server) {
+        setServerDetail(payload.server);
+        setProfileDraft({
+          name: payload.server.name || '',
+          description: payload.server.description || '',
+          icon: payload.server.icon || ''
+        });
       }
       await refreshServers();
       setServerStatus({ type: 'success', message: 'Профиль обновлён' });
