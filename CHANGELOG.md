@@ -1,7 +1,7 @@
-- Developer moderation now supports protected global account bans, unbans, session/socket rejection, and an audit log.
 - Developer moderation now supports protected global account bans, unbans, session/socket rejection, and an audit log.\n# Changelog
 
 ## 0.1.0 — в разработке
+- В панели разработчика добавлены глобальная блокировка и разблокировка аккаунтов, отключение активных голосовых сессий и журнал действий модерации.
 
 ### Hearth Plus и безопасность оплаты
 - Обновлена страница Hearth Plus с описанием подписки и доступных преимуществ.
