@@ -67,3 +67,10 @@ test('kick rejects malformed ids and members who already left', () => {
   const missing = setup({ targetExists: false });
   assert.equal(invoke(missing.routes.get('POST /api/servers/:serverId/members/:memberId/kick').at(-1)).status, 404);
 });
+
+test('the space owner can remove a lower-ranked member', () => {
+  const owner = setup({ ownerId: 8, actorPosition: 0, targetPosition: 100 });
+  const result = invoke(owner.routes.get('POST /api/servers/:serverId/members/:memberId/kick').at(-1));
+  assert.equal(result.status, 200);
+  assert.equal(result.payload.kicked, true);
+});
