@@ -4,8 +4,7 @@ function register(context) {
   const {
     PERMISSIONS, Server, app, broadcastServerUpdate,
     db, ensureAuthenticated, ensurePermission, ensureServerMembership, ensureServerOwnership,
-    friendActionLimiter, getChannelRoom, getServerSettings, getUserRoom, insertChannel, insertRole, insertServer,
-    insertServerMember, io, listChannelsForServer, listServerMembersSerialized, listServersForUser,
+    friendActionLimiter, getChannelRoom, getServerSettings, getUserRoom, io, createServer, listChannelsForServer, listServerMembersSerialized, listServersForUser,
     selectServerById, selectServerMember, serializeServerEntity,
     server, updateServerProfile, updateServerSettingsRecord
   } = context;
@@ -17,31 +16,16 @@ app.get('/api/servers', ensureAuthenticated, (req, res) => {
 });
 
 app.post('/api/servers', ensureAuthenticated, (req, res) => {
-  const { name, description } = req.body || {};
-  const trimmedName = (name || '').trim();
-  if (trimmedName.length < 3 || trimmedName.length > 48) {
-    return res.status(400).json({ message: 'Server name must be between 3 and 48 characters.' });
-  }
-  const safeDescription = (description || '').trim().slice(0, 240);
   try {
-    const result = insertServer.run(req.user.id, trimmedName, '', safeDescription);
-    insertServerMember.run(result.lastInsertRowid, req.user.id, 'owner', '');
-    insertRole.run(result.lastInsertRowid, 'Owner', '#f97316', 1000, PERMISSIONS.ADMIN, 0);
-    insertRole.run(
-      result.lastInsertRowid,
-      'Community',
-      '#a78bfa',
-      0,
-      PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.SEND_MESSAGES | PERMISSIONS.CONNECT_VOICE | PERMISSIONS.SPEAK_VOICE | PERMISSIONS.STREAM,
-      1
-    );
-    insertChannel.run(result.lastInsertRowid, 'text', 'general', 'Добро пожаловать в пространство', 0);
-    const server = selectServerById.get(result.lastInsertRowid);
+    const serverId = createServer(req.user.id, req.body || {});
+    const server = selectServerById.get(serverId);
     const payload = serializeServerEntity(server, req.user.id);
-    broadcastServerUpdate(server.id);
+    broadcastServerUpdate(serverId);
     return res.status(201).json({ server: payload });
   } catch (error) {
-    return res.status(500).json({ message: 'Failed to create server.', error: error.message });
+    return res.status(error.statusCode || 500).json({
+      message: error.statusCode ? error.message : 'Не удалось создать пространство.'
+    });
   }
 });
 
