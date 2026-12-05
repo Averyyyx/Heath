@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { register } = require('./server-roles');
 
-const PERMISSIONS = { ADMIN: 1, MANAGE_ROLES: 1 << 2 };
+const PERMISSIONS = { ADMIN: 1, MANAGE_SERVER: 1 << 1, MANAGE_ROLES: 1 << 2 };
 
 function setup({ actorPermissions = PERMISSIONS.MANAGE_ROLES, roles = [] } = {}) {
   const routes = new Map();
@@ -118,4 +118,25 @@ test('role managers cannot change roles for a member at or above their hierarchy
   });
   assert.equal(result.status, 403);
   assert.equal(assigned.length, 0);
+});
+
+test('role managers cannot grant permissions they do not have', () => {
+  const { routes, inserted } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/roles').at(-1), {
+    body: { name: 'Server Admin', color: '#123456', permissions: PERMISSIONS.MANAGE_SERVER }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(inserted.length, 0);
+});
+
+test('role managers cannot add unheld permissions to an existing role', () => {
+  const { routes, updated } = setup({
+    roles: [{ id: 12, server_id: 3, name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '12' },
+    body: { permissions: PERMISSIONS.MANAGE_SERVER }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(updated.length, 0);
 });
