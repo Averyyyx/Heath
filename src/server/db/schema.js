@@ -171,6 +171,36 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
   `).run();
   
   db.prepare(`
+    CREATE TABLE IF NOT EXISTS server_invites (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      server_id INTEGER NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      created_by INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      expires_at DATETIME NOT NULL,
+      max_uses INTEGER NOT NULL DEFAULT 0,
+      uses INTEGER NOT NULL DEFAULT 0,
+      revoked_at DATETIME,
+      FOREIGN KEY(server_id) REFERENCES servers(id),
+      FOREIGN KEY(created_by) REFERENCES users(id)
+    )
+  `).run();
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_server_invites_server ON server_invites(server_id, revoked_at, expires_at)').run();
+  db.prepare(`
+    CREATE TABLE IF NOT EXISTS server_bans (
+      server_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      banned_by INTEGER NOT NULL,
+      reason TEXT NOT NULL DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY(server_id, user_id),
+      FOREIGN KEY(server_id) REFERENCES servers(id),
+      FOREIGN KEY(user_id) REFERENCES users(id),
+      FOREIGN KEY(banned_by) REFERENCES users(id)
+    )
+  `).run();
+  
+  db.prepare(`
     CREATE TABLE IF NOT EXISTS channels (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       server_id INTEGER NOT NULL,
