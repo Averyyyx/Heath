@@ -121,6 +121,21 @@ test('category creation stores a category channel without a parent', () => {
   assert.deepEqual(insertCalls[0].args, [3, 'category', 'engineering', '', 0, null]);
 });
 
+test('channel creation rejects unknown types and malformed topics', () => {
+  const { routes, insertCalls } = setup();
+  const handler = routes.get('POST /api/servers/:serverId/channels').at(-1);
+  const unknownType = invoke(handler, { name: 'dev-room', type: 'forum' });
+  const invalidName = invoke(handler, { name: 123, type: 'text' });
+  const invalidTopic = invoke(handler, { name: 'dev-room', type: 'text', topic: {} });
+  const longTopic = invoke(handler, { name: 'dev-room', type: 'text', topic: 'x'.repeat(241) });
+
+  assert.equal(unknownType.status, 400);
+  assert.equal(invalidName.status, 400);
+  assert.equal(invalidTopic.status, 400);
+  assert.equal(longTopic.status, 400);
+  assert.equal(insertCalls.length, 0);
+});
+
 test('channel creation accepts only a category from the same server', () => {
   const { routes } = setup({ parent: { id: 12, server_id: 99, type: 'category' } });
   const result = invoke(routes.get('POST /api/servers/:serverId/channels').at(-1), {
