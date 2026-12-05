@@ -56,7 +56,7 @@ function ServerAccessManagement({ server }: { server: Server }) {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось создать приглашение');
       setNewToken(payload.invite.token);
-      setNotice('Приглашение создано. Скопируйте ссылку сейчас — позже её нельзя будет восстановить.');
+      setNotice('Приглашение создано. Скопируйте код сейчас — позже его нельзя будет восстановить.');
       await load();
     } catch (cause) {
       setError((cause as Error).message);
@@ -90,7 +90,7 @@ function ServerAccessManagement({ server }: { server: Server }) {
   async function copyInvite() {
     try {
       await navigator.clipboard.writeText(newToken);
-      setNotice('Ссылка скопирована в буфер обмена.');
+      setNotice('Код приглашения скопирован.');
     } catch {
       setError('Не удалось скопировать автоматически. Выделите ссылку и скопируйте её вручную.');
     }
@@ -106,7 +106,7 @@ function ServerAccessManagement({ server }: { server: Server }) {
         <label><span>Максимум использований</span><Input type="number" min={0} max={1000} value={maxUses} disabled={busy} onChange={(event) => setMaxUses(Math.max(0, Math.min(1000, Number(event.target.value) || 0)))} /></label>
         <button className="primary" type="button" disabled={busy} onClick={() => void createInvite()}>Создать приглашение</button>
       </div>
-      {newToken && <div className="hr-new-invite"><div><strong>Новая ссылка</strong><code>{`hearth://invite/${newToken}`}</code></div><button className="ghost" type="button" onClick={() => void copyInvite()}><Copy size={14} />Копировать</button></div>}
+      {newToken && <div className="hr-new-invite"><div><strong>Код приглашения</strong><code>{`${newToken}`}</code></div><button className="ghost" type="button" onClick={() => void copyInvite()}><Copy size={14} />Копировать</button></div>}
       <div className="hr-access-list-block"><h4>Активные приглашения</h4>
         {loading ? <p className="muted">Загружаем…</p> : invites.length ? invites.map((invite) => <div className="hr-access-row" key={invite.id}>
           <div><strong>{invite.max_uses ? `${invite.uses} / ${invite.max_uses} использований` : `${invite.uses} использований · без лимита`}</strong><small>Истекает: {new Date(invite.expires_at).toLocaleString('ru-RU')}</small></div>
