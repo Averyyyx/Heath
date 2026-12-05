@@ -3,7 +3,8 @@
 function register(context) {
   const {
     app, db, ensureAuthenticated, ensureDeveloper, selectAdminOverview,
-    listAdminUsers, countAdminUsers, listAdminAuditLog, banUser, unbanUser
+    listAdminUsers, countAdminUsers, listAdminAuditLog, banUser, unbanUser,
+    getDeveloperPremiumState, setDeveloperPremiumEnabled
   } = context;
 
   app.get('/api/admin/overview', ensureAuthenticated, ensureDeveloper, (_req, res) => {
@@ -68,6 +69,20 @@ function register(context) {
     } catch (error) {
       return res.status(error.statusCode || 500).json({
         message: error.statusCode ? error.message : 'Не удалось снять блокировку.'
+      });
+    }
+  });
+
+  app.get('/api/admin/developer-premium', ensureAuthenticated, ensureDeveloper, (req, res) => {
+    return res.json(getDeveloperPremiumState(req.user.id));
+  });
+
+  app.put('/api/admin/developer-premium', ensureAuthenticated, ensureDeveloper, (req, res) => {
+    try {
+      return res.json(setDeveloperPremiumEnabled(req.user.id, req.body?.active));
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({
+        message: error.statusCode ? error.message : 'Не удалось изменить бесплатную подписку разработчика.'
       });
     }
   });
