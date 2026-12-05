@@ -26,8 +26,8 @@ export function ChannelOverrideEditor({ server, channel, onRefresh }: Props) {
         return (
           <div key={`${channel.id}-${override.target_id}`} className="override-row">
             <div>
-              <strong>{role?.name || `Role ${override.target_id}`}</strong>
-              <small>Allow: {allow.length ? allow.join(', ') : '—'} · Deny: {deny.length ? deny.join(', ') : '—'}</small>
+              <strong>{role?.name || `Роль ${override.target_id}`}</strong>
+              <small>Разрешено: {allow.length ? allow.join(', ') : '—'} · Запрещено: {deny.length ? deny.join(', ') : '—'}</small>
             </div>
             <button className="ghost-icon" type="button" disabled={disabled} onClick={() => void editor.removeOverride(override.target_id)}>✕</button>
           </div>
@@ -41,8 +41,8 @@ export function ChannelOverrideEditor({ server, channel, onRefresh }: Props) {
         <div className="override-flag-grid">
           {flags.map((flag) => (
             <div key={`${channel.id}-${flag.value}`}>
-              <label><Input type="checkbox" disabled={disabled} checked={Boolean(editor.draft.allow & flag.value)} onChange={() => editor.toggleAllow(flag.value)} />Allow {flag.label}</label>
-              <label><Input type="checkbox" disabled={disabled} checked={Boolean(editor.draft.deny & flag.value)} onChange={() => editor.toggleDeny(flag.value)} />Deny {flag.label}</label>
+              <label><Input type="checkbox" disabled={disabled} checked={Boolean(editor.draft.allow & flag.value)} onChange={() => editor.toggleAllow(flag.value)} />Разрешить: {flag.label}</label>
+              <label><Input type="checkbox" disabled={disabled} checked={Boolean(editor.draft.deny & flag.value)} onChange={() => editor.toggleDeny(flag.value)} />Запретить: {flag.label}</label>
             </div>
           ))}
         </div>
