@@ -484,7 +484,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         </aside>}
         <div className="server-config">
           {serverStatus.message && <p className={`status ${serverStatus.type}`}>{serverStatus.message}</p>}
-          {!serverDetail && <p className="muted">{initialServerId ? 'Загружаем настройки пространства…' : 'Выберите пространство слева, чтобы настроить его.'}</p>}
+          {!serverDetail && !serverStatus.message && <p className="muted">{initialServerId ? 'Загружаем настройки пространства…' : 'Выберите пространство слева, чтобы настроить его.'}</p>}
           {serverDetail && (
             <>
               {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && <section className="manager-card">
