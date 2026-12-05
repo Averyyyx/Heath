@@ -3,6 +3,21 @@
 function createServerAdminQueries(db) {
   return {
     setDeveloperByEmail: db.prepare('UPDATE users SET is_developer = CASE WHEN LOWER(email) = LOWER(?) THEN 1 ELSE 0 END'),
+    selectDeveloperPremiumPreference: db.prepare('SELECT developer_premium_enabled FROM users WHERE id = ?'),
+    updateDeveloperPremiumPreference: db.prepare('UPDATE users SET developer_premium_enabled = ? WHERE id = ?'),
+    selectDeveloperPremiumSubscription: db.prepare(`
+      SELECT id FROM premium_subscriptions
+      WHERE user_id = ? AND status = 'active' AND metadata LIKE '%"dev":true%'
+      LIMIT 1
+    `),
+    insertDeveloperPremiumSubscription: db.prepare(`
+      INSERT INTO premium_subscriptions (user_id, plan_id, status, started_at, renews_at, metadata)
+      VALUES (?, ?, 'active', CURRENT_TIMESTAMP, DATETIME('now', '+100 years'), ?)
+    `),
+    cancelDeveloperPremiumSubscriptions: db.prepare(`
+      UPDATE premium_subscriptions SET status = 'cancelled', renews_at = CURRENT_TIMESTAMP
+      WHERE user_id = ? AND status = 'active' AND metadata LIKE '%"dev":true%'
+    `),
     selectActiveUserBan: db.prepare(`
       SELECT user_id, reason, banned_by, created_at, expires_at
       FROM user_bans
