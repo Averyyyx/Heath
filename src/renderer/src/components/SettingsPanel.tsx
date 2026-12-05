@@ -245,6 +245,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   async function refreshServers() {
     const requestId = ++serverLoadRequestRef.current;
     setServersLoaded(false);
+    setServerStatus({ type: 'loading', message: 'Загружаем настройки пространства…' });
     try {
       const response = await apiFetch('/api/servers');
       if (!response.ok) throw new Error('Не удалось загрузить пространства');
@@ -273,6 +274,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   async function loadServer(serverId: number) {
     const requestId = ++serverLoadRequestRef.current;
     setServerDetail(null);
+    setServerStatus({ type: 'loading', message: 'Загружаем настройки пространства…' });
     setProfileDraft({ name: '', description: '', icon: '' });
     try {
       const response = await apiFetch(`/api/servers/${serverId}`);
@@ -285,10 +287,12 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         description: payload.server.description || '',
         icon: payload.server.icon || ''
       });
+      setServerStatus({ type: 'idle' });
     } catch (error) {
       if (requestId !== serverLoadRequestRef.current) return;
       console.error(error);
       setServerDetail(null);
+      setServerStatus({ type: 'error', message: (error as Error).message || 'Не удалось загрузить настройки пространства.' });
     }
   }
 
@@ -479,6 +483,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           ))}
         </aside>}
         <div className="server-config">
+          {serverStatus.message && <p className={`status ${serverStatus.type}`}>{serverStatus.message}</p>}
           {!serverDetail && <p className="muted">{initialServerId ? 'Загружаем настройки пространства…' : 'Выберите пространство слева, чтобы настроить его.'}</p>}
           {serverDetail && (
             <>
@@ -510,7 +515,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                   <Save size={14} />
                   Сохранить профиль
                 </button>
-                {serverStatus.message && <p className={`status ${serverStatus.type}`}>{serverStatus.message}</p>}
               </section>}
               {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.ADMIN) && (
                 <ServerPreferences server={serverDetail} onRefresh={refreshServers} />
