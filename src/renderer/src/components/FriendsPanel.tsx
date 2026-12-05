@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, MouseEvent, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Copy, UserPlus, X, MessageCircle, Search, Users } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { getSocket } from '../lib/socket';
 import { Avatar } from './Avatar';
 import { Input } from './ui';
+import { ContextMenu, MenuAction } from './AppChrome';
 import type { Conversation, FriendPayload, FriendRecord, User } from '../types';
 
 type FriendsPanelProps = {
@@ -27,6 +28,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
   const [view, setView] = useState<FriendsView>('online');
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>([]);
   const [groupTitle, setGroupTitle] = useState('');
+  const [friendContextMenu, setFriendContextMenu] = useState<{ x: number; y: number; record: FriendRecord } | null>(null);
 
   useEffect(() => {
     void refreshFriends();
@@ -250,24 +252,34 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
                 </div>
               )}
               {shownFriends.map((record) => <FriendRow key={record.id} record={record}
-                onContextMenu={() => startGroupCreate(record.user.id)}
+                onContextMenu={(event) => setFriendContextMenu({ x: event.clientX, y: event.clientY, record })}
                 actions={<button type="button" className="friend-message" data-tooltip="Написать" aria-label="Написать сообщение"
                   onClick={() => onOpenConversation?.({ username: record.user.username })}><MessageCircle size={17} /></button>} />)}
             </motion.section>
           )}
         </AnimatePresence>
+        {friendContextMenu && <ContextMenu x={friendContextMenu.x} y={friendContextMenu.y} onClose={() => setFriendContextMenu(null)}>
+          <MenuAction icon={<Users size={15} />} label="Создать группу с другом" onClick={() => {
+            startGroupCreate(friendContextMenu.record.user.id);
+            setFriendContextMenu(null);
+          }} />
+          <MenuAction icon={<MessageCircle size={15} />} label="Написать сообщение" onClick={() => {
+            onOpenConversation?.({ username: friendContextMenu.record.user.username });
+            setFriendContextMenu(null);
+          }} />
+        </ContextMenu>}
       </main>
     </div>
   );
 }
 
-function FriendRow({ record, actions, meta, onContextMenu }: { record: FriendRecord; actions?: ReactNode; meta?: string; onContextMenu?: () => void }) {
+function FriendRow({ record, actions, meta, onContextMenu }: { record: FriendRecord; actions?: ReactNode; meta?: string; onContextMenu?: (event: MouseEvent<HTMLElement>) => void }) {
   const name = record.user.display_name || record.user.username;
   const statusText = meta || record.user.custom_status || (record.user.status === 'online' ? 'В сети' : record.user.status === 'idle' ? 'Неактивен' : record.user.status === 'dnd' ? 'Не беспокоить' : 'Не в сети');
   return (
     <motion.article className={`hr-friend-row ${record.user.status}`} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} layout
       title={onContextMenu ? 'Щёлкните правой кнопкой, чтобы создать группу' : undefined}
-      onContextMenu={onContextMenu ? (event) => { event.preventDefault(); onContextMenu(); } : undefined}>
+      onContextMenu={onContextMenu ? (event) => { event.preventDefault(); onContextMenu(event); } : undefined}>
       <Avatar user={record.user} size={40} showStatus />
       <div className="hr-friend-identity"><strong>{name}</strong><small>@{record.user.username} · {statusText}</small></div>
       {actions && <div className="hr-friend-actions">{actions}</div>}
