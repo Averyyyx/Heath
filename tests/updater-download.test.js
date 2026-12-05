@@ -38,7 +38,7 @@ function responseFor(buffer, contentLength = String(buffer.length)) {
   };
 }
 
-function assetFor(buffer, url = 'https://downloads.example.test/Hearth-Setup.exe') {
+function assetFor(buffer, url = 'https://github.com/Averyyyx/Heath/releases/download/v0.1.0/Hearth-Setup.exe') {
   return { name: 'Hearth-Setup.exe', size: buffer.length, browser_download_url: url };
 }
 
@@ -92,6 +92,20 @@ test('refuses non-HTTPS installer URLs before making a request', async () => {
     await assert.rejects(
       harness.downloader.downloadAndVerifyUpdate(assetFor(Buffer.alloc(4096), 'http://example.test/setup.exe'), 'a'.repeat(64), '0.1.0'),
       /HTTPS/
+    );
+    assert.equal(requested, false);
+  } finally {
+    harness.cleanup();
+  }
+});
+
+test('refuses HTTPS assets hosted outside this repository', async () => {
+  let requested = false;
+  const harness = createHarness({ fetch: async () => { requested = true; } });
+  try {
+    await assert.rejects(
+      harness.downloader.downloadAndVerifyUpdate(assetFor(Buffer.alloc(4096), 'https://attacker.example/setup.exe'), 'a'.repeat(64), '0.1.0'),
+      /GitHub Releases/
     );
     assert.equal(requested, false);
   } finally {
