@@ -64,7 +64,9 @@ type DeepLinkPayload = { type: 'dm'; conversationId: number; messageId?: number 
 type ActiveCallInfo = { conversationId: number; title: string; startedAt: number; group?: boolean };
 
 const tabHome: WorkspaceTab = { id: 'home', kind: 'home', title: 'Главная', pinned: true };
-const [theme, setTheme] = useState<ThemeChoice>('system');
+
+export default function App() {
+  const [theme, setTheme] = useState<ThemeChoice>('system');
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
