@@ -262,6 +262,7 @@ const {
 const { serializeAttachment, normalizeBadges } = require('./utils/serialization');
 const { createPermissionService } = require('./services/permissions');
 const { computeBasePermissions, hasPermission } = createPermissionService({
+  selectServerById,
   selectServerMember,
   selectMemberRoles,
   selectDefaultRole,
