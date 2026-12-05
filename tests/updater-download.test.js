@@ -42,6 +42,45 @@ function assetFor(buffer, url = 'https://github.com/Averyyyx/Heath/releases/down
   return { name: 'Hearth-Setup.exe', size: buffer.length, browser_download_url: url };
 }
 
+test('uses GitHub release digest metadata without a second request', async () => {
+  const digest = 'b'.repeat(64);
+  let requested = false;
+  const harness = createHarness({ fetch: async () => { requested = true; } });
+  try {
+    const result = await harness.downloader.readExpectedSha256(
+      { assets: [] },
+      { name: 'Hearth-Setup.exe', digest: `sha256:${digest}` }
+    );
+    assert.equal(result, digest);
+    assert.equal(requested, false);
+  } finally {
+    harness.cleanup();
+  }
+});
+
+test('reads a checksum sidecar only from this project release', async () => {
+  const digest = 'c'.repeat(64);
+  let requestedUrl = null;
+  const harness = createHarness({
+    fetch: async (url) => {
+      requestedUrl = url;
+      return { ok: true, text: async () => `${digest}  Hearth-Setup.exe\n` };
+    }
+  });
+  try {
+    const result = await harness.downloader.readExpectedSha256({
+      assets: [{
+        name: 'Hearth-Setup.exe.sha256',
+        browser_download_url: 'https://github.com/Averyyyx/Heath/releases/download/v0.1.0/Hearth-Setup.exe.sha256'
+      }]
+    }, { name: 'Hearth-Setup.exe' });
+    assert.equal(result, digest);
+    assert.equal(requestedUrl, 'https://github.com/Averyyyx/Heath/releases/download/v0.1.0/Hearth-Setup.exe.sha256');
+  } finally {
+    harness.cleanup();
+  }
+});
+
 test('downloads an installer only after its exact size and SHA-256 are verified', async () => {
   const bytes = Buffer.alloc(4096, 7);
   const expectedHash = crypto.createHash('sha256').update(bytes).digest('hex');
