@@ -359,6 +359,12 @@ async function waitForStableModal(page, modal) {
     await createSpaceModal.locator('button[aria-label="Закрыть"]').click();
     await serverHead.click();
     await serverHead.click({ button: 'right' });
+    await pageA.locator('.hr-context-menu').getByRole('button', { name: 'Настройки пространства' }).click();
+    await pageA.locator('.settings-shell.server-context').waitFor({ state: 'visible', timeout: 10000 });
+    await pageA.locator('.server-manager-context').waitFor({ state: 'visible', timeout: 10000 });
+    await pageA.locator('.hr-server-settings-context-header .settings-close').click();
+    await serverHead.waitFor({ state: 'visible', timeout: 10000 });
+    await serverHead.click({ button: 'right' });
     await pageA.locator('.hr-context-menu').getByRole('button', { name: 'Создать канал' }).click();
     const createChannelModal = pageA.locator('.modal-panel').filter({ hasText: 'Создать канал' });
     await waitForStableModal(pageA, createChannelModal);
