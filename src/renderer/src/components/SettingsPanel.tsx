@@ -130,6 +130,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   const [roleStatus, setRoleStatus] = useState<Status>({ type: 'idle' });
   const [roleEditorOpen, setRoleEditorOpen] = useState(false);
   const [channelStatus, setChannelStatus] = useState<Status>({ type: 'idle' });
+  const [newChannel, setNewChannel] = useState({ name: '', type: 'text' as 'text' | 'voice' | 'category', topic: '', category_id: '' as number | '' });
   const [premium, setPremium] = useState<PremiumResponse | null>(null);
   const [updateStatus, setUpdateStatus] = useState<Status>({ type: 'idle' });
   const [autoDownloadUpdates, setAutoDownloadUpdates] = useState(true);
@@ -499,6 +500,47 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
     }
   }
 
+  async function createChannel() {
+    if (!serverDetail) return;
+    const name = newChannel.name.trim();
+    if (name.length < 3 || name.length > 32) {
+      setChannelStatus({ type: 'error', message: 'Название канала должно содержать от 3 до 32 символов.' });
+      return;
+    }
+    setChannelStatus({ type: 'loading', message: 'Создаём канал…' });
+    try {
+      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, type: newChannel.type, topic: newChannel.topic, category_id: newChannel.type === 'category' ? null : newChannel.category_id || null })
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.message || 'Не удалось создать канал');
+      }
+      setNewChannel({ name: '', type: 'text', topic: '', category_id: '' });
+      await refreshServers();
+      setChannelStatus({ type: 'success', message: 'Канал создан' });
+    } catch (error) {
+      setChannelStatus({ type: 'error', message: (error as Error).message });
+    }
+  }
+
+  async function deleteChannel(channel: Channel) {
+    if (!serverDetail || !window.confirm(`Удалить ${channel.type === 'category' ? 'категорию' : 'канал'} «${channel.name}»? Это действие нельзя отменить.`)) return;
+    setChannelStatus({ type: 'loading', message: 'Удаляем канал…' });
+    try {
+      const response = await apiFetch(`/api/servers/${serverDetail.id}/channels/${channel.id}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.message || 'Не удалось удалить канал');
+      }
+      await refreshServers();
+      setChannelStatus({ type: 'success', message: 'Канал удалён' });
+    } catch (error) {
+      setChannelStatus({ type: 'error', message: (error as Error).message });
+    }
+  }
+
   async function saveChannel(channelId: number) {
     if (!serverDetail) return;
     const draft = channelDrafts[channelId];
@@ -705,6 +747,20 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
             <p className="muted">Обновляйте slowmode, NSFW и уникальные Soundscapes.</p>
           </div>
         </header>
+        <div className="channel-create-panel">
+          <h4>Создать канал или категорию</h4>
+          <div className="channel-create-fields">
+            <label><span>Название</span><Input value={newChannel.name} maxLength={32} placeholder="например, development" onChange={(event) => setNewChannel((current) => ({ ...current, name: event.target.value }))} /></label>
+            <label><span>Тип</span><Select value={newChannel.type} onChange={(event) => setNewChannel((current) => ({ ...current, type: event.target.value as 'text' | 'voice' | 'category', category_id: event.target.value === 'category' ? '' : current.category_id }))}>
+              <option value="text">Текстовый</option><option value="voice">Голосовой</option><option value="category">Категория</option>
+            </Select></label>
+            {newChannel.type !== 'category' && <label><span>Категория</span><Select value={newChannel.category_id} onChange={(event) => setNewChannel((current) => ({ ...current, category_id: event.target.value ? Number(event.target.value) : '' }))}>
+              <option value="">Без категории</option>{serverDetail.channels.filter((item) => item.type === 'category').map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </Select></label>}
+            {newChannel.type !== 'category' && <label><span>Тема</span><Input value={newChannel.topic} maxLength={240} placeholder="Краткое описание канала" onChange={(event) => setNewChannel((current) => ({ ...current, topic: event.target.value }))} /></label>}
+          </div>
+          <button className="primary" type="button" onClick={() => void createChannel()} disabled={channelStatus.type === 'loading'}><Hash size={14} />Создать</button>
+        </div>
         <div className="channel-grid">
           {serverDetail.channels.map((channel) => {
             const draft = channelDrafts[channel.id] || channel;
@@ -717,10 +773,15 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                 <header>
                   {isVoice ? <Volume2 size={16} /> : <Hash size={16} />}
                   <div>
-                    <strong>#{channel.name}</strong>
+                    <strong>{channel.type === 'category' ? '▤' : isVoice ? '◖' : '#'} {channel.name}</strong>
+                    <button className="ghost danger tiny" type="button" onClick={() => void deleteChannel(channel)} disabled={channelStatus.type === 'loading'}>Удалить</button>
                     <small>{channel.type}</small>
                   </div>
                 </header>
+                <label>
+                  <span>Название</span>
+                  <Input value={draft.name} maxLength={32} onChange={(event) => updateChannelDraft(channel.id, { name: event.target.value })} />
+                </label>
                 <label>
                   <span>Topic</span>
                   <Input
