@@ -157,6 +157,7 @@ app.put('/api/servers/:serverId/settings', ensureAuthenticated, (req, res) => {
     return res.status(error.statusCode || 500).json({ message: error.message });
   }
 });
+  require('./server-invites').register(context);
   require('./server-roles').register(context);
   require('./server-members').register(context);
   require('./server-channels').register(context);
