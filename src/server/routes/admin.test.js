@@ -15,6 +15,8 @@ function setup() {
   };
   register({
     app, ensureAuthenticated: auth, ensureDeveloper: developer,
+    getDeveloperPremiumState: () => ({ enabled: true, active: true }),
+    setDeveloperPremiumEnabled: (_userId, active) => ({ enabled: active, active }),
     banUser: ({ actorId, targetId, reason }) => {
       if (targetId === actorId) { const error = new Error('self'); error.statusCode = 400; throw error; }
       if (targetId === 9) { const error = new Error('developer'); error.statusCode = 403; throw error; }
@@ -43,7 +45,7 @@ function invoke(chain, query = {}) {
 
 test('admin routes require both an authenticated session and developer authorization', () => {
   const { routes, auth, developer } = setup();
-  for (const path of ['GET /api/admin/overview', 'GET /api/admin/users', 'PUT /api/admin/users/:userId/ban', 'DELETE /api/admin/users/:userId/ban', 'GET /api/admin/audit']) {
+  for (const path of ['GET /api/admin/overview', 'GET /api/admin/users', 'PUT /api/admin/users/:userId/ban', 'DELETE /api/admin/users/:userId/ban', 'GET /api/admin/developer-premium', 'PUT /api/admin/developer-premium', 'GET /api/admin/audit']) {
     assert.equal(routes.get(path)[0], auth);
     assert.equal(routes.get(path)[1], developer);
   }
@@ -112,4 +114,13 @@ test('developer can unban an account only when an active ban exists', () => {
   const result = invokeWith(routes.get('DELETE /api/admin/users/:userId/ban'), { params: { userId: '8' } });
   assert.equal(result.status, 200);
   assert.deepEqual(result.payload, { banned: false, user_id: 8 });
+});
+
+
+test('developer Plus controls are limited to the authenticated developer account', () => {
+  const { routes } = setup();
+  const current = invokeWith(routes.get('GET /api/admin/developer-premium'));
+  const disabled = invokeWith(routes.get('PUT /api/admin/developer-premium'), { body: { active: false } });
+  assert.deepEqual(current.payload, { enabled: true, active: true });
+  assert.deepEqual(disabled.payload, { enabled: false, active: false });
 });
