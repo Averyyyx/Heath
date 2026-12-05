@@ -107,7 +107,7 @@ function ensurePermission(serverId, userId, required) {
   return permissions;
 }
 
-function ensureChannelAccess(serverId, channelId, userId) {
+function ensureChannelAccess(serverId, channelId, userId, cachedMemberRoles = null) {
   const channel = selectChannelById.get(channelId);
   if (!channel || channel.server_id !== serverId) {
     const error = new Error('Channel not found');
@@ -115,7 +115,7 @@ function ensureChannelAccess(serverId, channelId, userId) {
     throw error;
   }
   const { server, membership } = ensureServerMembership(serverId, userId);
-  const memberRoles = selectMemberRoles.all(server.id, userId);
+  const memberRoles = cachedMemberRoles ?? selectMemberRoles.all(server.id, userId);
   const basePermissions = computeBasePermissions(server.id, userId, memberRoles);
   const overrides = selectOverridesForChannel.all(channel.id);
   let permissions = basePermissions;
@@ -133,22 +133,23 @@ function ensureChannelAccess(serverId, channelId, userId) {
     }
   });
 
-  return { server, membership, channel, permissions };
+  return { server, membership, channel, permissions, overrides };
 }
 
-function serializeChannel(channel, currentUserId = null) {
+function serializeChannel(channel, currentUserId = null, cachedMemberRoles = null) {
   if (!channel) return null;
-  const overrides = selectOverridesForChannel.all(channel.id).map((override) => ({
+  let access = null;
+  if (Number.isInteger(currentUserId)) {
+    try { access = ensureChannelAccess(channel.server_id, channel.id, currentUserId, cachedMemberRoles); }
+    catch { access = null; }
+  }
+  const overrides = (access?.overrides ?? selectOverridesForChannel.all(channel.id)).map((override) => ({
     target_type: override.target_type,
     target_id: override.target_id,
     allow: override.allow,
     deny: override.deny
   }));
-  let channelPermissions = null;
-  if (Number.isInteger(currentUserId)) {
-    try { channelPermissions = ensureChannelAccess(channel.server_id, channel.id, currentUserId).permissions; }
-    catch { channelPermissions = 0; }
-  }
+  const channelPermissions = access?.permissions ?? 0;
   return {
     id: channel.id,
     server_id: channel.server_id,
@@ -177,8 +178,9 @@ function serializeChannel(channel, currentUserId = null) {
 
 function serializeServerEntity(server, currentUserId) {
   if (!server) return null;
-  const serializedChannels = listChannelsForServer.all(server.id).map((channel) => serializeChannel(channel, currentUserId));
-  const currentPermissions = computeBasePermissions(server.id, currentUserId);
+  const memberRoles = selectMemberRoles.all(server.id, currentUserId);
+  const currentPermissions = computeBasePermissions(server.id, currentUserId, memberRoles);
+  const serializedChannels = listChannelsForServer.all(server.id).map((channel) => serializeChannel(channel, currentUserId, memberRoles));
   const canManageChannels = hasPermission(currentPermissions, PERMISSIONS.MANAGE_CHANNELS);
   const visibleChannelIds = new Set(serializedChannels
     .filter((channel) => channel.type !== 'category' && (canManageChannels || channel.canView !== false))
