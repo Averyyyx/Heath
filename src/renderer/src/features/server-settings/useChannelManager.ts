@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../lib/api';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
 import type { Channel, Server } from '../../types';
@@ -26,17 +26,38 @@ function sortChannels(channels: Channel[]) {
 }
 
 export function useChannelManager(server: Server, onRefresh: () => Promise<void>) {
-  const [channelDrafts, setChannelDrafts] = useState<Record<number, Channel>>({});
+  const [channelDrafts, setChannelDrafts] = useState<Record<number, Channel>>(() =>
+    Object.fromEntries(server.channels.map((channel) => [channel.id, { ...channel }]))
+  );
+  const channelDraftsRef = useRef(channelDrafts);
+  const previousServerChannelsRef = useRef<Record<number, Channel>>(
+    Object.fromEntries(server.channels.map((channel) => [channel.id, { ...channel }]))
+  );
+  channelDraftsRef.current = channelDrafts;
   const [channelStatus, setChannelStatus] = useState<ChannelManagerStatus>({ type: 'idle' });
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [newChannel, setNewChannel] = useState<NewChannelDraft>(emptyNewChannel);
 
   useEffect(() => {
+    const currentDrafts = channelDraftsRef.current;
     const next: Record<number, Channel> = {};
-    server.channels.forEach((channel) => (next[channel.id] = { ...channel }));
+    server.channels.forEach((channel) => {
+      const draft = currentDrafts[channel.id];
+      const previous = previousServerChannelsRef.current[channel.id];
+      if (!draft || !previous) {
+        next[channel.id] = { ...channel };
+        return;
+      }
+      const merged = { ...draft };
+      (Object.keys(channel) as (keyof Channel)[]).forEach((key) => {
+        if (Object.is(draft[key], previous[key])) merged[key] = channel[key];
+      });
+      next[channel.id] = merged;
+    });
+    previousServerChannelsRef.current = Object.fromEntries(server.channels.map((channel) => [channel.id, { ...channel }]));
     setChannelDrafts(next);
     setDeleteConfirmId(null);
-  }, [server]);
+  }, [server.channels]);
 
   function updateChannelDraft(channelId: number, patch: Partial<Channel>) {
     setChannelDrafts((current) => ({
