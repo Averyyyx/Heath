@@ -1323,7 +1323,7 @@ export default function App() {
                     onRefresh={() => {
                       void apiFetch('/api/friends').then(async (response) => {
                         if (response.ok) setFriends(await response.json());
-                      });
+                      }).catch((error) => console.warn('Could not refresh the workspace friend list:', error));
                     }}
                     initialGroupFriendId={groupSeedFriendId}
                     onInitialGroupHandled={() => setGroupSeedFriendId(null)}
