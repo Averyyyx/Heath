@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { register } = require('./server-management');
 const path = require('node:path');
 
-function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category' }, roleTarget = { id: 12, server_id: 3 }, memberTarget = { user_id: 9 }, channelType = 'text', channelRows = [{ id: 7 }, { id: 8 }] } = {}) {
+function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category' }, roleTarget = { id: 12, server_id: 3, position: 1 }, memberTarget = { user_id: 9 }, actorRoles = [{ position: 10 }], targetRoles = [{ position: 1 }], ownerId = 1, channelType = 'text', channelRows = [{ id: 7 }, { id: 8 }] } = {}) {
   const routes = new Map();
   const permissionCalls = [];
   const insertCalls = [];
@@ -66,7 +66,9 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     reorderChannels: (serverId, channelIds) => channelIds.forEach((id, position) => insertCalls.push({ sql: 'UPDATE channels SET position', args: [position, id, serverId] })),
     insertChannel: { run: (...args) => { insertCalls.push({ args }); return { lastInsertRowid: 21 }; } },
     updateServerProfile: { run: (...args) => { insertCalls.push({ profile: args }); } },
-    selectServerById: { get: (id) => ({ id }) },
+    selectServerById: { get: (id) => ({ id, owner_id: ownerId }) },
+    selectMemberRoles: { all: (_serverId, userId) => userId === 8 ? actorRoles : targetRoles },
+    selectDefaultRole: { get: () => ({ position: 0 }) },
     selectChannelById: { get: (id) => id === 7 ? { id, server_id: 3, type: channelType, name: 'general', topic: '', slow_mode_seconds: 0, is_nsfw: 0, bitrate: 64000, user_limit: 0, soundscape: '', category_id: null } : id === parent.id ? parent : null },
     serializeChannel: (channel) => channel,
     serializeServerEntity: (server) => ({ ...server, channels: [] }),
@@ -141,6 +143,27 @@ test('channel permission overrides support a member target', () => {
   });
   assert.equal(result.status, 200);
   assert.deepEqual(insertCalls.find((call) => call.override).override, [7, 'member', 9, 1 << 4, 0]);
+});
+
+test('channel permission overrides respect role hierarchy and protect the space owner', () => {
+  const highRole = setup({ roleTarget: { id: 12, server_id: 3, position: 20 } });
+  const highRoleResult = invoke(highRole.routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
+    targetType: 'role', targetId: 12, allow: 1 << 4, deny: 0
+  });
+  const highMember = setup({ targetRoles: [{ position: 10 }] });
+  const highMemberResult = invoke(highMember.routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
+    targetType: 'member', targetId: 9, allow: 1 << 4, deny: 0
+  });
+  const owner = setup({ memberTarget: { user_id: 1 }, ownerId: 1 });
+  const ownerResult = invoke(owner.routes.get('POST /api/servers/:serverId/channels/:channelId/permissions').at(-1), {
+    targetType: 'member', targetId: 1, allow: 1 << 4, deny: 0
+  });
+  assert.equal(highRoleResult.status, 403);
+  assert.equal(highMemberResult.status, 403);
+  assert.equal(ownerResult.status, 403);
+  assert.equal(highRole.insertCalls.some((call) => call.override), false);
+  assert.equal(highMember.insertCalls.some((call) => call.override), false);
+  assert.equal(owner.insertCalls.some((call) => call.override), false);
 });
 
 test('channel permission overrides reject cross-space targets and unauthorized grants', () => {
