@@ -52,7 +52,7 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
   }
   const allowedSoundscapes = ['', 'Aurora Pulse', 'Neon Drift', 'Forest Bloom', 'Retro Wave'];
   if (payload.soundscape !== undefined &&
-      (typeof payload.soundscape !== 'string' || payload.soundscape.length > 120 || (!allowedSoundscapes.includes(payload.soundscape) && payload.soundscape !== channel.soundscape))) {
+      (typeof payload.soundscape !== 'string' || !allowedSoundscapes.includes(payload.soundscape))) {
     return res.status(400).json({ message: 'Unknown soundscape.' });
   }
   const normalizedType = type;
@@ -199,7 +199,7 @@ app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req,
     }
     const allowedSoundscapes = ['', 'Aurora Pulse', 'Neon Drift', 'Forest Bloom', 'Retro Wave'];
     if (payload.soundscape !== undefined &&
-        (typeof payload.soundscape !== 'string' || !allowedSoundscapes.includes(payload.soundscape))) {
+        (typeof payload.soundscape !== 'string' || payload.soundscape.length > 120 || (!allowedSoundscapes.includes(payload.soundscape) && payload.soundscape !== channel.soundscape))) {
       return res.status(400).json({ message: 'Unknown soundscape.' });
     }
     const slowMode = payload.slow_mode_seconds === undefined ? channel.slow_mode_seconds || 0 : payload.slow_mode_seconds;
