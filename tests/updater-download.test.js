@@ -1,0 +1,122 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { Readable, Transform } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
+const { createUpdateDownloader } = require('../src/main/updater/download');
+
+function createHarness({ fetch, skipRequested = () => false } = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hearth-update-download-'));
+  const statuses = [];
+  const downloader = createUpdateDownloader({
+    app: { getPath: () => root },
+    brand: { userAgent: 'Hearth-Test' },
+    fs,
+    path,
+    crypto,
+    fetch: fetch || (async () => { throw new Error('Unexpected network request'); }),
+    Readable,
+    Transform,
+    pipeline,
+    isSkipUpdateRequested: skipRequested,
+    sendUpdateStatus: (...args) => statuses.push(args)
+  });
+  return { root, statuses, downloader, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
+}
+
+function responseFor(buffer, contentLength = String(buffer.length)) {
+  return {
+    ok: true,
+    status: 200,
+    headers: { get: (name) => name === 'content-length' ? contentLength : null },
+    body: Readable.toWeb(Readable.from([buffer]))
+  };
+}
+
+function assetFor(buffer, url = 'https://downloads.example.test/Hearth-Setup.exe') {
+  return { name: 'Hearth-Setup.exe', size: buffer.length, browser_download_url: url };
+}
+
+test('downloads an installer only after its exact size and SHA-256 are verified', async () => {
+  const bytes = Buffer.alloc(4096, 7);
+  const expectedHash = crypto.createHash('sha256').update(bytes).digest('hex');
+  const harness = createHarness({ fetch: async () => responseFor(bytes) });
+  try {
+    const installerPath = await harness.downloader.downloadAndVerifyUpdate(assetFor(bytes), expectedHash, '0.1.0');
+    assert.equal(fs.readFileSync(installerPath).equals(bytes), true);
+    assert.equal(harness.statuses.at(-1)[0], 'downloaded');
+    assert.equal(harness.statuses.at(-1)[3], 100);
+  } finally {
+    harness.cleanup();
+  }
+});
+
+test('rejects an oversized response and removes the partial installer', async () => {
+  const bytes = Buffer.alloc(4097, 9);
+  const expectedHash = crypto.createHash('sha256').update(bytes).digest('hex');
+  const harness = createHarness({ fetch: async () => responseFor(bytes, null) });
+  try {
+    await assert.rejects(
+      harness.downloader.downloadAndVerifyUpdate(assetFor(Buffer.alloc(4096)), expectedHash, '0.1.0'),
+      /больше данных/
+    );
+    assert.equal(fs.existsSync(path.join(harness.root, 'updates', 'Hearth-0.1.0-Setup.exe')), false);
+  } finally {
+    harness.cleanup();
+  }
+});
+
+test('rejects a checksum mismatch and removes the downloaded installer', async () => {
+  const bytes = Buffer.alloc(4096, 3);
+  const harness = createHarness({ fetch: async () => responseFor(bytes) });
+  try {
+    await assert.rejects(
+      harness.downloader.downloadAndVerifyUpdate(assetFor(bytes), '0'.repeat(64), '0.1.0'),
+      /Контрольная сумма/
+    );
+    assert.equal(fs.existsSync(path.join(harness.root, 'updates', 'Hearth-0.1.0-Setup.exe')), false);
+  } finally {
+    harness.cleanup();
+  }
+});
+
+test('refuses non-HTTPS installer URLs before making a request', async () => {
+  let requested = false;
+  const harness = createHarness({ fetch: async () => { requested = true; } });
+  try {
+    await assert.rejects(
+      harness.downloader.downloadAndVerifyUpdate(assetFor(Buffer.alloc(4096), 'http://example.test/setup.exe'), 'a'.repeat(64), '0.1.0'),
+      /HTTPS/
+    );
+    assert.equal(requested, false);
+  } finally {
+    harness.cleanup();
+  }
+});
+
+test('a user cancellation during the HTTP request is handled as a skipped update', async () => {
+  let requestStarted = false;
+  const harness = createHarness({
+    fetch: (_url, options) => new Promise((_resolve, reject) => {
+      requestStarted = true;
+      options.signal.addEventListener('abort', () => {
+        reject(new DOMException('Aborted', 'AbortError'));
+      }, { once: true });
+    }),
+    skipRequested: () => true
+  });
+  try {
+    const pending = harness.downloader.downloadAndVerifyUpdate(assetFor(Buffer.alloc(4096)), 'a'.repeat(64), '0.1.0');
+    assert.equal(requestStarted, true);
+    harness.downloader.abortDownload();
+    assert.equal(await pending, null);
+    assert.equal(harness.statuses.at(-1)[0], 'skipped');
+  } finally {
+    harness.cleanup();
+  }
+});
