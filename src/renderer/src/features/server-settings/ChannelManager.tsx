@@ -291,7 +291,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
                     </Select>
                   </label>
                 )}
-                <button className="ghost" onClick={() => saveChannel(channel.id)}>
+                <button className="ghost" type="button" disabled={channelStatus.type === 'loading'} onClick={() => void saveChannel(channel.id)}>
                   <Save size={14} />
                   Применить
                 </button>
