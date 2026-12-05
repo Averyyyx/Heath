@@ -14,7 +14,7 @@ function registerConversationGroupRoutes(context) {
     app, ensureAuthenticated, friendActionLimiter, db, selectConversationById, selectParticipant,
     selectUserById, ensureFriends, selectConversationMemberCount, insertParticipant,
     updateConversationTitle, deleteConversationParticipant, selectNextConversationOwner,
-    updateConversationParticipantRole, serializeConversation, broadcastConversationUpdate
+    updateConversationParticipantRole, updateConversationTimestamp, serializeConversation, broadcastConversationUpdate
   } = context;
 
   app.patch('/api/conversations/:conversationId', ensureAuthenticated, friendActionLimiter, (req, res) => {
@@ -68,6 +68,7 @@ function registerConversationGroupRoutes(context) {
     } catch {
       return res.status(500).json({ message: 'Could not add group participants.' });
     }
+    updateConversationTimestamp.run(conversationId);
     broadcastConversationUpdate(conversationId);
     return res.status(201).json({ conversation: serializeConversation(selectConversationById.get(conversationId), req.user.id) });
   });
@@ -103,6 +104,7 @@ function registerConversationGroupRoutes(context) {
       deleteConversationParticipant.run(conversationId, targetUserId);
     }
 
+    updateConversationTimestamp.run(conversationId);
     broadcastConversationUpdate(conversationId);
     if (isLeaving) return res.json({ left: true });
     return res.json({ conversation: serializeConversation(selectConversationById.get(conversationId), req.user.id) });
