@@ -551,6 +551,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          name: draft.name,
           topic: draft.topic,
           slow_mode_seconds: draft.slow_mode_seconds,
           is_nsfw: draft.is_nsfw,
