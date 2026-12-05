@@ -9,7 +9,7 @@ function createServerAdminQueries(db) {
         (SELECT COUNT(*) FROM servers) AS total_servers,
         (SELECT COUNT(*) FROM conversations) AS total_conversations,
         (SELECT COUNT(*) FROM voice_sessions) AS active_voice_sessions,
-        (SELECT COUNT(*) FROM premium_subscriptions WHERE status = 'active') AS active_subscriptions
+        (SELECT COUNT(*) FROM premium_subscriptions WHERE status = 'active' AND (renews_at IS NULL OR renews_at > CURRENT_TIMESTAMP)) AS active_subscriptions
     `),
     listAdminUsers: db.prepare(`
       SELECT id, username, display_name, email, is_developer, created_at
