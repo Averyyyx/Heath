@@ -38,6 +38,7 @@ type SettingsPanelProps = {
   user: User;
   onUserUpdate?: (user: User) => void;
   initialSection?: SettingsSection;
+  initialServerId?: number;
   onClose: () => void;
   onLogout?: () => void;
   appVersion?: string;
@@ -63,8 +64,9 @@ type UserSettings = {
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
 
 const soundscapeThemes = ['', 'Aurora Pulse', 'Neon Drift', 'Forest Bloom', 'Retro Wave'];
-export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', onClose, onLogout, appVersion = '0.0.9-alpha', onCheckUpdates, onShowWhatsNew, audioInputId = '', audioOutputId = '', videoInputId = '', onVideoInputChange, onAudioInputChange, onAudioOutputChange }: SettingsPanelProps) {
+export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', initialServerId, onClose, onLogout, appVersion = '0.0.9-alpha', onCheckUpdates, onShowWhatsNew, audioInputId = '', audioOutputId = '', videoInputId = '', onVideoInputChange, onAudioInputChange, onAudioOutputChange }: SettingsPanelProps) {
   const [section, setSection] = useState<SettingsSection>(initialSection);
+  useEffect(() => setSection(initialSection), [initialSection]);
   const [soundPreferences, setSoundPreferences] = useState<HearthSoundPreferences>(() => getHearthSoundPreferences());
   const [audioInputs, setAudioInputs] = useState<MediaDeviceInfo[]>([]);
   const [audioOutputs, setAudioOutputs] = useState<MediaDeviceInfo[]>([]);
@@ -93,7 +95,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<Status>({ type: 'idle' });
   const [servers, setServers] = useState<Server[]>([]);
-  const [activeServerId, setActiveServerId] = useState<number | null>(null);
+  const [activeServerId, setActiveServerId] = useState<number | null>(initialServerId ?? null);
   const [serverDetail, setServerDetail] = useState<Server | null>(null);
   const serverLoadRequestRef = useRef(0);
   const [profileDraft, setProfileDraft] = useState({ name: '', description: '', icon: '' });
@@ -248,12 +250,13 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       if (requestId !== serverLoadRequestRef.current) return;
       const items = (payload.servers || []) as Server[];
       setServers(items);
-      if (!items.length) {
+      if (!items.length || (initialServerId && !items.some((server) => server.id === initialServerId))) {
         setServerDetail(null);
         setActiveServerId(null);
+        setServerStatus({ type: 'error', message: initialServerId ? 'Нет доступа к настройкам этого пространства.' : 'Пространства не найдены.' });
         return;
       }
-      const id = items.some((server) => server.id === activeServerId) ? activeServerId! : items[0].id;
+      const id = initialServerId ?? (items.some((server) => server.id === activeServerId) ? activeServerId! : items[0].id);
       setActiveServerId(id);
       await loadServer(id);
     } catch (error) {
@@ -282,6 +285,13 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       setServerDetail(null);
     }
   }
+
+  useEffect(() => {
+    if (!initialServerId || initialServerId === activeServerId) return;
+    setRoleEditorOpen(false);
+    setActiveServerId(initialServerId);
+    if (section === 'servers') void loadServer(initialServerId);
+  }, [initialServerId, activeServerId, section]);
 
   async function saveAppearance(next: Partial<UserSettings>) {
     if (!settings) return;
@@ -441,12 +451,12 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   }
 
   function renderServerManager() {
-    if (!servers.length) {
-      return <p className="muted">Вы ещё не управляете пространствами. Создайте пространство и настройте его здесь.</p>;
+    if (!servers.length || (initialServerId && !servers.some((server) => server.id === initialServerId))) {
+      return <p className="muted">{initialServerId ? 'Пространство недоступно или у вас нет прав на его просмотр.' : 'Вы ещё не управляете пространствами.'}</p>;
     }
     return (
-      <div className="server-manager">
-        <aside>
+      <div className={`server-manager ${initialServerId ? 'server-manager-context' : ''}`}>
+        {!initialServerId && <aside>
           {servers.map((server) => (
             <button
               key={server.id}
@@ -463,9 +473,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
               </div>
             </button>
           ))}
-        </aside>
+        </aside>}
         <div className="server-config">
-          {!serverDetail && <p className="muted">Выберите пространство слева, чтобы настроить его.</p>}
+          {!serverDetail && <p className="muted">{initialServerId ? 'Загружаем настройки пространства…' : 'Выберите пространство слева, чтобы настроить его.'}</p>}
           {serverDetail && (
             <>
               {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && <section className="manager-card">
@@ -1019,8 +1029,8 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   }
 
   return (
-    <div className="settings-shell">
-      <motion.aside className="settings-nav" initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>
+    <div className={`settings-shell ${initialServerId ? 'server-context' : ''}`}>
+      {!initialServerId && <motion.aside className="settings-nav" initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>
         <header>
           <h1>Настройки</h1>
           <p className="muted">Управляйте аккаунтом и внешним видом</p>
@@ -1049,10 +1059,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
             <Star size={16} />
             Hearth Plus
           </button>
-          <button className={section === 'servers' ? 'active' : ''} onClick={() => setSection('servers')}>
-            <Users size={16} />
-            Пространства
-          </button>
           {user.badges?.includes('dev') && <button className={section === 'developer' ? 'active' : ''} onClick={() => setSection('developer')}>
             <ShieldCheck size={16} />Панель разработчика
           </button>}
@@ -1065,8 +1071,12 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           {onLogout && <button className="settings-logout" onClick={onLogout}><LogOut size={16} />Выйти из аккаунта</button>}
           <button className="settings-close" onClick={onClose}><X size={16} />Закрыть</button>
         </div>
-      </motion.aside>
+      </motion.aside>}
       <motion.section className="settings-content" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+        {initialServerId && <header className="hr-server-settings-context-header">
+          <div><span>ПРОСТРАНСТВО</span><h1>{serverDetail?.name || 'Настройки пространства'}</h1></div>
+          <button type="button" className="settings-close" onClick={onClose}><X size={16} />Вернуться</button>
+        </header>}
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={section} initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .16 }}>
             {renderSection()}
