@@ -15,11 +15,11 @@ test('every Hearth Plus palette is selectable in both light and dark modes', () 
   const palettes = ['graphite', 'sage', 'ocean', 'plum', 'sand'];
 
   for (const palette of palettes) {
-    assert.match(theme, new RegExp(`'\${palette}'`), `theme registry is missing ${palette}`);
-    assert.match(picker, new RegExp(`id: '\${palette}'`), `picker is missing ${palette}`);
-    assert.match(css, new RegExp(`:root\\[data-theme='light'\\]\\[data-palette='\${palette}'\\]`), `light tokens are missing ${palette}`);
-    assert.match(css, new RegExp(`:root\\[data-theme='dark'\\]\\[data-palette='\${palette}'\\]`), `dark tokens are missing ${palette}`);
-    assert.match(css, new RegExp(`:root\\[data-theme='system'\\]\\[data-palette='\${palette}'\\]`), `system dark tokens are missing ${palette}`);
+    assert.match(theme, new RegExp(`'${palette}'`), `theme registry is missing ${palette}`);
+    assert.match(picker, new RegExp(`id: '${palette}'`), `picker is missing ${palette}`);
+    assert.match(css, new RegExp(`:root\\[data-theme='light'\\]\\[data-palette='${palette}'\\]`), `light tokens are missing ${palette}`);
+    assert.match(css, new RegExp(`:root\\[data-theme='dark'\\]\\[data-palette='${palette}'\\]`), `dark tokens are missing ${palette}`);
+    assert.match(css, new RegExp(`:root\\[data-theme='system'\\]\\[data-palette='${palette}'\\]`), `system dark tokens are missing ${palette}`);
   }
 });
 
