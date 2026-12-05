@@ -2,10 +2,12 @@
 
 const { createServerChannelQueries } = require('./server-channel-queries');
 const { createConversationManagementQueries } = require('./conversation-management-queries');
+const { createServerVoiceQueries } = require('./server-voice-queries');
 
 function createQueries(db) {
   const channelQueries = createServerChannelQueries(db);
   const conversationManagementQueries = createConversationManagementQueries(db);
+  const serverVoiceQueries = createServerVoiceQueries(db);
   const selectUserByEmail = db.prepare('SELECT * FROM users WHERE email = ?');
   const selectUserById = db.prepare('SELECT * FROM users WHERE id = ?');
   const insertUser = db.prepare('INSERT INTO users (email, username, password_hash, avatar_url, email_verified, twofa_enabled, twofa_secret) VALUES (?, ?, ?, ?, ?, ?, ?)');
@@ -378,7 +380,8 @@ function createQueries(db) {
     deleteVoiceSessionsForUser,
     PERMISSIONS,
     ...channelQueries,
-    ...conversationManagementQueries
+    ...conversationManagementQueries,
+    ...serverVoiceQueries
   };
 }
 
