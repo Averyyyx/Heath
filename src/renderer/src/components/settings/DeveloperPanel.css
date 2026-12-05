@@ -72,3 +72,106 @@
   font-size: var(--text-md);
   color: var(--text);
 }
+
+.hr-developer-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.hr-developer-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.hr-developer-stats article {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.hr-developer-stats article span {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.hr-developer-stats article strong {
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+}
+.hr-developer-search {
+  display: flex;
+  gap: 8px;
+}
+.hr-developer-search .hr-input {
+  flex: 1;
+  min-width: 0;
+}
+.hr-developer-user-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hr-developer-user-heading,
+.hr-developer-user {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hr-developer-user-heading {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.hr-developer-user-heading span,
+.hr-developer-user small {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.hr-developer-user {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.hr-developer-user > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.hr-developer-user > div:nth-child(2) {
+  text-align: right;
+}
+.hr-developer-user > div span {
+  overflow-wrap: anywhere;
+}
+.hr-developer-badge {
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.hr-developer-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hr-developer-pagination span {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+@media (max-width: 700px) {
+  .hr-developer-user {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .hr-developer-user > div:nth-child(2) {
+    text-align: left;
+    width: 100%;
+  }
+}
