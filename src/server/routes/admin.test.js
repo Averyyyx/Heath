@@ -9,9 +9,9 @@ function setup() {
   const auth = () => {};
   const developer = () => {};
   const app = {
-    get(path, ...handlers) { routes.set(path, handlers); },
-    put(path, ...handlers) { routes.set(path, handlers); },
-    delete(path, ...handlers) { routes.set(path, handlers); }
+    get(path, ...handlers) { routes.set(`GET ${path}`, handlers); },
+    put(path, ...handlers) { routes.set(`PUT ${path}`, handlers); },
+    delete(path, ...handlers) { routes.set(`DELETE ${path}`, handlers); }
   };
   register({
     app, ensureAuthenticated: auth, ensureDeveloper: developer,
@@ -54,7 +54,7 @@ test('admin routes require both an authenticated session and developer authoriza
 
 test('admin overview returns aggregate platform metrics', () => {
   const { routes } = setup();
-  const result = invoke(routes.get('/api/admin/overview'));
+  const result = invoke(routes.get('GET /api/admin/overview'));
   assert.equal(result.status, 200);
   assert.deepEqual(result.payload.overview, {
     total_users: 12, total_servers: 4, total_conversations: 8, active_voice_sessions: 2, active_subscriptions: 1
@@ -63,7 +63,7 @@ test('admin overview returns aggregate platform metrics', () => {
 
 test('admin user search returns only explicitly selected safe fields', () => {
   const { routes } = setup();
-  const result = invoke(routes.get('/api/admin/users'), { q: 'yun' });
+  const result = invoke(routes.get('GET /api/admin/users'), { q: 'yun' });
   assert.equal(result.status, 200);
   assert.equal(result.payload.total, 1);
   assert.deepEqual(result.payload.users[0], {
@@ -90,7 +90,7 @@ function invokeWith(chain, request = {}) {
 
 test('developer can ban a regular account and the action disconnects its voice session', () => {
   const { routes } = setup();
-  const result = invokeWith(routes.get('/api/admin/users/:userId/ban'), {
+  const result = invokeWith(routes.get('PUT /api/admin/users/:userId/ban'), {
     params: { userId: '8' }, body: { reason: 'Repeated abuse' }
   });
   assert.equal(result.status, 200);
