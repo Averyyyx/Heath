@@ -316,12 +316,41 @@ app.delete('/api/servers/:serverId/channels/:channelId/permissions', ensureAuthe
     return res.status(404).json({ message: 'Channel not found.' });
   }
   try {
-    ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
+    const actorPermissions = ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
     const target = targetType === 'role'
       ? selectRoleById.get(targetId)
       : selectServerMember.get(serverId, targetId);
     if (!target || (targetType === 'role' && target.server_id !== serverId)) {
       return res.status(404).json({ message: 'Permission target was not found in this space.' });
+    }
+    if (!hasPermission(actorPermissions, PERMISSIONS.ADMIN)) {
+      const actorRoles = selectMemberRoles.all(serverId, req.user.id);
+      const actorPositions = actorRoles.map((role) => Number(role.position)).filter(Number.isFinite);
+      if (!actorPositions.length) {
+        const defaultRole = selectDefaultRole.get(serverId);
+        if (defaultRole && Number.isFinite(Number(defaultRole.position))) actorPositions.push(Number(defaultRole.position));
+      }
+      const actorCeiling = actorPositions.length ? Math.max(...actorPositions) : -Infinity;
+      if (targetType === 'role') {
+        if (Number(target.position) >= actorCeiling) {
+          return res.status(403).json({ message: 'You cannot edit channel permissions for a role at or above your highest role.' });
+        }
+      } else {
+        const targetServer = selectServerById.get(serverId);
+        if (targetId === targetServer?.owner_id) {
+          return res.status(403).json({ message: 'You cannot edit channel permissions for the space owner.' });
+        }
+        const targetRoles = selectMemberRoles.all(serverId, targetId);
+        const targetPositions = targetRoles.map((role) => Number(role.position)).filter(Number.isFinite);
+        if (!targetPositions.length) {
+          const defaultRole = selectDefaultRole.get(serverId);
+          if (defaultRole && Number.isFinite(Number(defaultRole.position))) targetPositions.push(Number(defaultRole.position));
+        }
+        const targetCeiling = targetPositions.length ? Math.max(...targetPositions) : -Infinity;
+        if (targetCeiling >= actorCeiling) {
+          return res.status(403).json({ message: 'You cannot edit channel permissions for a member at or above your highest role.' });
+        }
+      }
     }
     deleteOverride.run(channelId, targetType, targetId);
     broadcastServerUpdate(serverId);
