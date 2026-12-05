@@ -720,7 +720,7 @@ registerConversationGroupRoutes({ app, ensureAuthenticated, friendActionLimiter,
 const routeContext = {
   PERMISSIONS, PREMIUM_BRAND, Server, app,
   assignRoleToMember, broadcastConversationUpdate, broadcastServerUpdate, broadcastVoiceState, computeBasePermissions, ensureDeveloper,
-  createChannelMessage, createMessage, db, deleteMessagePin, deleteMessageReaction,
+  createChannelMessage, createMessage, db, deleteMessagePin, deleteMessageReaction, deleteVoiceSessionsForUser,
   deleteOverride, deleteVoiceSession, selectVoiceSessionByUser, selectVoiceSessionByChannelAndUser, countVoiceParticipants, updateVoiceSessionState, ensureAuthenticated, ensureChannelAccess, ensureConversationAccess,
   ensurePermission, ensureServerMembership, ensureServerOwnership, friendActionLimiter, fs,
   getChannelRoom, getConversationRoom, getMessageDelivery, getMessagePin, getMessageReactions,
