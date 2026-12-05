@@ -4,8 +4,8 @@ function register(context) {
   const {
     PERMISSIONS, Server, app, broadcastServerUpdate,
     db, ensureAuthenticated, ensurePermission, ensureServerMembership, ensureServerOwnership,
-    friendActionLimiter, getServerSettings, getUserRoom, insertChannel, insertRole, insertServer,
-    insertServerMember, io, listServerMembersSerialized, listServersForUser,
+    friendActionLimiter, getChannelRoom, getServerSettings, getUserRoom, insertChannel, insertRole, insertServer,
+    insertServerMember, io, listChannelsForServer, listServerMembersSerialized, listServersForUser,
     selectServerById, selectServerMember, serializeServerEntity,
     server, updateServerProfile, updateServerSettingsRecord
   } = context;
@@ -134,7 +134,11 @@ app.post('/api/servers/:serverId/leave', ensureAuthenticated, friendActionLimite
       db.prepare('DELETE FROM server_members WHERE server_id = ? AND user_id = ?').run(serverId, req.user.id);
     });
     leaveTransaction();
-    io.to(getUserRoom(req.user.id)).emit('server:leave', { serverId });
+    const userRoom = getUserRoom(req.user.id);
+    listChannelsForServer.all(serverId).forEach((channel) => {
+      io.in?.(userRoom)?.socketsLeave?.(getChannelRoom(channel.id));
+    });
+    io.to(userRoom).emit('server:leave', { serverId });
     broadcastServerUpdate(serverId);
     return res.json({ left: true, serverId });
   } catch (error) {
