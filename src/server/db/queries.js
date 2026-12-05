@@ -1,9 +1,11 @@
 'use strict';
 
 const { createServerChannelQueries } = require('./server-channel-queries');
+const { createConversationManagementQueries } = require('./conversation-management-queries');
 
 function createQueries(db) {
   const channelQueries = createServerChannelQueries(db);
+  const conversationManagementQueries = createConversationManagementQueries(db);
   const selectUserByEmail = db.prepare('SELECT * FROM users WHERE email = ?');
   const selectUserById = db.prepare('SELECT * FROM users WHERE id = ?');
   const insertUser = db.prepare('INSERT INTO users (email, username, password_hash, avatar_url, email_verified, twofa_enabled, twofa_secret) VALUES (?, ?, ?, ?, ?, ?, ?)');
@@ -36,7 +38,7 @@ function createQueries(db) {
   `);
   const insertParticipant = db.prepare('INSERT INTO conversation_participants (conversation_id, user_id, role) VALUES (?, ?, ?)');
   const selectParticipants = db.prepare(`
-    SELECT u.*, cp.last_read_message_id
+    SELECT u.*, cp.last_read_message_id, cp.role AS conversation_role
     FROM conversation_participants cp
     JOIN users u ON u.id = cp.user_id
     WHERE cp.conversation_id = ?
@@ -375,7 +377,8 @@ function createQueries(db) {
     deleteVoiceSession,
     deleteVoiceSessionsForUser,
     PERMISSIONS,
-    ...channelQueries
+    ...channelQueries,
+    ...conversationManagementQueries
   };
 }
 
