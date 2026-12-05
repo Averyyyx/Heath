@@ -50,7 +50,7 @@ export function useChannelManager(server: Server, onRefresh: () => Promise<void>
       }
       const merged = { ...draft };
       (Object.keys(channel) as (keyof Channel)[]).forEach((key) => {
-        if (Object.is(draft[key], previous[key])) merged[key] = channel[key];
+        if (Object.is(draft[key], previous[key])) Object.assign(merged, { [key]: channel[key] });
       });
       next[channel.id] = merged;
     });
