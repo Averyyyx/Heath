@@ -74,6 +74,7 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
   ensureUserColumn('twofa_secret', `twofa_secret TEXT`);
   ensureUserColumn('twofa_enabled', `twofa_enabled INTEGER DEFAULT 0`);
   ensureUserColumn('is_developer', 'is_developer INTEGER DEFAULT 0');
+  ensureUserColumn('developer_premium_enabled', 'developer_premium_enabled INTEGER DEFAULT 1');
 
   db.prepare(`
     CREATE TABLE IF NOT EXISTS user_bans (
