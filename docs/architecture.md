@@ -40,7 +40,7 @@ On the first launch after the rename, the app copies the previous profile into t
 
 ## Electron process lifecycle
 
-The embedded server process is started at most once at a time. Unexpected exits after readiness use a bounded, delayed restart sequence. Application shutdown cancels a pending restart and sends `SIGTERM` to the child process; a stopped service cannot spawn the server again. This keeps tray/background lifecycle separate from explicit application shutdown.
+The embedded server process is started at most once at a time. Unexpected exits after readiness use a bounded, delayed restart sequence. Failed child-process creation releases the process guard, and readiness requires a successful HTTP health response rather than any response status. Application shutdown cancels a pending restart and sends `SIGTERM` to the child process; a stopped service cannot spawn the server again. This keeps tray/background lifecycle separate from explicit application shutdown.
 
 ## Updates
 
