@@ -19,6 +19,7 @@ export function ChannelManager({ server, onRefresh }: Props) {
   useEffect(() => {
     let cancelled = false;
     setMembersError('');
+    setMembers([]);
     setMembersLoading(true);
     apiFetch(`/api/servers/${server.id}/members`)
       .then(async (response) => {
