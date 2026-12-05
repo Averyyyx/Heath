@@ -98,6 +98,18 @@ test('role updates cannot target a role at or above the caller position', () => 
   assert.equal(updated.length, 0);
 });
 
+test('role updates reject string positions instead of coercing them', () => {
+  const { routes, updated } = setup({
+    roles: [{ id: 8, server_id: 3, name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '8' },
+    body: { position: '4' }
+  });
+  assert.equal(result.status, 400);
+  assert.equal(updated.length, 0);
+});
+
 test('default roles cannot be deleted', () => {
   const { routes, deleted } = setup({ roles: [{ id: 1, server_id: 3, name: 'Community', color: '#123456', position: 0, permissions: 0, is_default: 1 }] });
   const result = invoke(routes.get('DELETE /api/servers/:serverId/roles/:roleId').at(-1), {
