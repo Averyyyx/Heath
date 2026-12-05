@@ -28,3 +28,5 @@
 .hr-developer-audit time {
   color: var(--text-muted);
 }
+
+.hr-developer-ban-reason { color: var(--danger); }
