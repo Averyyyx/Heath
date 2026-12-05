@@ -263,7 +263,8 @@ app.post('/api/servers/:serverId/channels/:channelId/permissions', ensureAuthent
       !Number.isSafeInteger(targetId) || targetId <= 0) {
     return res.status(400).json({ message: 'Choose a valid role or member target.' });
   }
-  const permissionMask = (1 << 11) - 1;
+  const permissionMask = PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.SEND_MESSAGES | PERMISSIONS.MANAGE_MESSAGES |
+    PERMISSIONS.CONNECT_VOICE | PERMISSIONS.SPEAK_VOICE | PERMISSIONS.STREAM | PERMISSIONS.PRIORITY_SPEAKER;
   if (!Number.isSafeInteger(allow) || allow < 0 || (allow & ~permissionMask) !== 0 ||
       !Number.isSafeInteger(deny) || deny < 0 || (deny & ~permissionMask) !== 0 ||
       (allow & deny) !== 0) {
