@@ -54,6 +54,7 @@ const { createUpdaterService } = require('./updater');
 const { createDeepLinkService } = require('./deeplink');
 const { createSplashWindow: buildSplashWindow } = require('./windows/splash-window');
 const { createMainWindow: buildMainWindow } = require('./windows/main-window');
+const { createStartupErrorWindow } = require('./windows/error-window');
 const { createIpcService } = require('./ipc');
 const { createTrayService } = require('./tray');
 const { createIconService } = require('./lib/icons');
@@ -263,36 +264,10 @@ app.whenReady().then(async () => {
     console.error('Error message:', error.message);
     console.error('Error stack:', error.stack);
     
-    // Показываем ошибку пользователю
-    const errorHtml = `
-      <html>
-        <head><title>Hearth Error</title></head>
-        <body style="background: #1e1e1e; color: white; font-family: sans-serif; padding: 40px;">
-          <h1 style="color: #ff6b6b;">Hearth Failed to Start</h1>
-          <p><strong>Error:</strong> ${String(error.message).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
-          <p><strong>Server URL:</strong> ${SERVER_URL}</p>
-          <p><strong>Is Packaged:</strong> ${app.isPackaged}</p>
-          <p>Please check the console logs for more details.</p>
-          <p>The application will close in 10 seconds.</p>
-        </body>
-      </html>
-    `;
-    
-    const errorWindow = new BrowserWindow({
-      width: 600,
-      height: 400,
-      show: true,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true
-      }
+    createStartupErrorWindow({
+      BrowserWindow, app, serverUrl: SERVER_URL, error, setTimeout
     });
-    
-    errorWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(errorHtml));
-    
-    setTimeout(() => {
-      app.quit();
-    }, 10000);
+
   }
 
   app.on('activate', () => {
