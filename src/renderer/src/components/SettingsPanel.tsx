@@ -796,7 +796,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           <button className="primary" type="button" onClick={() => void createChannel()} disabled={channelStatus.type === 'loading'}><Hash size={14} />Создать</button>
         </div>
         <div className="channel-grid">
-          {[...serverDetail.channels].sort((a, b) => a.position - b.position || a.id - b.id).map((channel, channelIndex, orderedChannels) => {
+          {[...serverDetail.channels].sort((a, b) => a.position - b.position || a.id - b.id).map((channel, _index, orderedChannels) => {
             const draft = channelDrafts[channel.id] || channel;
             const isVoice = channel.type === 'voice';
             const liveChannel = serverDetail.channels.find((c) => c.id === channel.id);
