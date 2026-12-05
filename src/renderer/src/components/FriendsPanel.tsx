@@ -196,7 +196,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
                 <div className="hr-friends-group-picker">
                   {friends.friends.map((record) => (
                     <label key={record.user.id} className="hr-friends-group-option">
-                      <input type="checkbox" checked={selectedGroupIds.includes(record.user.id)}
+                      <Input type="checkbox" checked={selectedGroupIds.includes(record.user.id)}
                         onChange={(event) => setSelectedGroupIds((current) => event.target.checked
                           ? [...current, record.user.id]
                           : current.filter((id) => id !== record.user.id))} />
