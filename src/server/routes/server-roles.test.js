@@ -206,3 +206,43 @@ test('default role cannot be manually assigned or removed from a member', () => 
   assert.equal(result.status, 400);
   assert.equal(assigned.length, 0);
 });
+
+
+test('role managers cannot assign a role that grants permissions they do not hold', () => {
+  const { routes, assigned } = setup({
+    actorPermissions: PERMISSIONS.MANAGE_ROLES,
+    roles: [{ id: 21, server_id: 3, name: 'Server Managers', color: '#123456', position: 5, permissions: PERMISSIONS.MANAGE_SERVER, is_default: 0 }]
+  });
+  const result = invoke(routes.get('POST /api/servers/:serverId/members/:memberId/roles').at(-1), {
+    params: { serverId: '3', memberId: '12' },
+    body: { roleId: 21, action: 'assign' }
+  });
+  assert.equal(result.status, 403);
+  assert.equal(assigned.length, 0);
+});
+
+test('administrators can assign a role with permissions beyond their ordinary role mask', () => {
+  const { routes, assigned } = setup({
+    actorPermissions: PERMISSIONS.ADMIN,
+    roles: [{ id: 22, server_id: 3, name: 'Server Managers', color: '#123456', position: 5, permissions: PERMISSIONS.MANAGE_SERVER, is_default: 0 }]
+  });
+  const result = invoke(routes.get('POST /api/servers/:serverId/members/:memberId/roles').at(-1), {
+    params: { serverId: '3', memberId: '12' },
+    body: { roleId: 22, action: 'assign' }
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(assigned, [['assign', 3, 22, 12]]);
+});
+
+test('role managers may remove a lower role even when they do not hold its permissions', () => {
+  const { routes, assigned } = setup({
+    actorPermissions: PERMISSIONS.MANAGE_ROLES,
+    roles: [{ id: 23, server_id: 3, name: 'Legacy Managers', color: '#123456', position: 5, permissions: PERMISSIONS.MANAGE_SERVER, is_default: 0 }]
+  });
+  const result = invoke(routes.get('POST /api/servers/:serverId/members/:memberId/roles').at(-1), {
+    params: { serverId: '3', memberId: '12' },
+    body: { roleId: 23, action: 'remove' }
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(assigned, [['remove', 3, 23, 12]]);
+});
