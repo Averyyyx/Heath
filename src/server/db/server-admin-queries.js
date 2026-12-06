@@ -64,8 +64,7 @@ function createServerAdminQueries(db) {
       SELECT COUNT(*) AS count
       FROM users
       WHERE (? = '' OR LOWER(username) LIKE LOWER(?) OR LOWER(display_name) LIKE LOWER(?) OR LOWER(email) LIKE LOWER(?))
-    `)
-,
+    `),
     listAdminServers: db.prepare(`
       SELECT s.id, s.name, s.description, s.created_at, s.owner_id,
         owner.username AS owner_username, owner.display_name AS owner_display_name,
