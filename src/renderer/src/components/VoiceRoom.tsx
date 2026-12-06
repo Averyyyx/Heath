@@ -55,6 +55,8 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
   const screenRef = useRef<MediaStream | null>(null);
   const cameraRef = useRef<MediaStream | null>(null);
   const joinedRef = useRef(false);
+  const hasJoinedOnceRef = useRef(false);
+  const reconnectInFlightRef = useRef(false);
   const audioRefs = useRef<Record<number, HTMLAudioElement | null>>({});
   const analyserFrame = useRef<number | null>(null);
   const peerLatency = useVoicePeerLatency(peers, joinedAt !== null);
@@ -246,6 +248,45 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
     const onLeft = ({ channelId, userId }: { channelId: number; userId: number }) => {
       if (channelId === channel.id) { if (userId === user.id) window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId, action: 'leave' } })); else closePeer(userId); }
     };
+    const onSocketDisconnect = () => {
+      if (!joinedRef.current || disposed) return;
+      peers.current.forEach((peer) => {
+        peer.removeAllListeners();
+        peer.destroy();
+      });
+      peers.current.clear();
+      setRemoteStreams({});
+      setBusy(true);
+      setError('Соединение потеряно. Восстанавливаем голосовой канал…');
+    };
+    const onSocketConnect = () => {
+      if (disposed || !joinedRef.current || !hasJoinedOnceRef.current || reconnectInFlightRef.current) return;
+      reconnectInFlightRef.current = true;
+      void (async () => {
+        try {
+          const response = await apiFetch(`/api/servers/${server.id}/channels/${channel.id}/voice/join`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ muted: micMuted, deafened })
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(payload.message || 'Не удалось восстановить голосовое подключение.');
+          if (disposed || !joinedRef.current) return;
+          setParticipants(payload.participants || []);
+          setError('');
+          socket.emit('channel:join', { serverId: server.id, channelId: channel.id });
+        } catch (reason) {
+          if (!disposed && joinedRef.current) {
+            setError((reason as Error).message || 'Не удалось восстановить голосовое подключение.');
+          }
+        } finally {
+          reconnectInFlightRef.current = false;
+          if (!disposed) setBusy(false);
+        }
+      })();
+    };
+    socket.on('disconnect', onSocketDisconnect);
+    socket.on('connect', onSocketConnect);
     socket.on('voice:peers', onPeers);
     socket.on('voice:signal', onSignal);
     socket.on('voice:state', onState);
@@ -279,8 +320,11 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
         joinedRef.current = true;
         setJoinedAt(Date.now());
         setParticipants(payload.participants || []);
+        hasJoinedOnceRef.current = true;
         playHearthSound('voice-join');
-        socket.emit('channel:join', { serverId: server.id, channelId: channel.id });
+        // Do not buffer a stale room join while offline: reconnect performs a fresh
+        // authenticated HTTP join before asking the socket for the peer snapshot.
+        if (socket.connected) socket.emit('channel:join', { serverId: server.id, channelId: channel.id });
         window.dispatchEvent(new CustomEvent('hearth-voice-state', { detail: {
           active: true, serverId: server.id, channelId: channel.id, serverName: server.name,
           channelName: channel.name, joinedAt: Date.now()
@@ -303,6 +347,8 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
 
     return () => {
       disposed = true;
+      socket.off('disconnect', onSocketDisconnect);
+      socket.off('connect', onSocketConnect);
       socket.off('voice:peers', onPeers);
       socket.off('voice:signal', onSignal);
       socket.off('voice:state', onState);
