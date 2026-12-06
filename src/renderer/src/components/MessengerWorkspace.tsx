@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { type SignalData } from 'simple-peer';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { Socket } from 'socket.io-client';
 import type { ChannelMessage, Conversation, Message, Server, User } from '../types';
 import { useMessengerSocketEvents, type CallState, type IncomingCall } from '../features/messenger/useMessengerSocketEvents';
@@ -19,6 +20,7 @@ import { useMessengerNavigationEffects } from '../features/messenger/useMessenge
 import { MessageContextMenu, type MessageContext } from '../features/messenger/MessageContextMenu';
 import { IncomingCallModal } from '../features/messenger/IncomingCallModal';
 import { CreateServerModal } from './messenger/CreateServerModal';
+import { motionTransition } from '../lib/motion';
 
 type WorkspaceMode = 'servers' | 'friends';
 
@@ -326,16 +328,20 @@ export function MessengerWorkspace({
         onReject={rejectIncomingCall}
         onAccept={acceptIncomingCall}
       />
+      <AnimatePresence>
       {showCreateServer && (
-        <CreateServerModal
-          status={serverModalStatus}
-          onClose={() => {
-            setShowCreateServer(false);
-            setServerModalStatus({ type: 'idle' });
-          }}
-          onSubmit={handleCreateServer}
-        />
+        <motion.div key="create-server-dialog" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
+          <CreateServerModal
+            status={serverModalStatus}
+            onClose={() => {
+              setShowCreateServer(false);
+              setServerModalStatus({ type: 'idle' });
+            }}
+            onSubmit={handleCreateServer}
+          />
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }
