@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Hash, Plus, Settings, Volume2, Copy, ChevronDown, ChevronRight, Lock } from 'lucide-react';
+import { Hash, Plus, Settings, Volume2, Copy, ChevronDown, ChevronRight, Lock, BadgeCheck, Handshake } from 'lucide-react';
 import type { ChannelMessage, Message, MessageReaction, MessageReply, Server } from '../../types';
 import { Avatar } from '../Avatar';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
@@ -156,7 +156,7 @@ export function MessageReactions({ reactions, userId, onToggle }: {
 export function MessageReplyPreview({ replyTo, onClick }: { replyTo: MessageReply; onClick: () => void }) {
   return (
     <button type="button" className="message-reply-preview" onClick={onClick} data-tooltip="Перейти к исходному сообщению">
-      <span className="message-reply-author">{replyTo.author.display_name || replyTo.author.username}{replyTo.author.is_banned && <small className="message-author-restricted">Заблокирован</small>}</span>
+      <span className="message-reply-author">{replyTo.author.display_name || replyTo.author.username}{replyTo.author.is_banned && <small className="message-author-restricted">Заблокирован</small>}{replyTo.author.badges?.includes('dev') && <BadgeCheck size={13} aria-label="Разработчик Hearth" />}{replyTo.author.badges?.includes('confirmed') && <BadgeCheck size={13} aria-label="Подтверждённый аккаунт" />}{replyTo.author.badges?.includes('partner') && <Handshake size={13} aria-label="Партнёр Hearth" />}</span>
       <span className="message-reply-content">{replyTo.content || 'Сообщение без текста'}</span>
     </button>
   );
