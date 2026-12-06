@@ -59,7 +59,7 @@ function createServerConfig(env = process.env, baseDir = __dirname) {
       throw new Error('Hosted production requires a valid HTTPS CLIENT_ORIGIN.');
     }
     if (clientUrl.protocol !== 'https:' || clientUrl.pathname !== '/' || clientUrl.search || clientUrl.hash || clientUrl.username || clientUrl.password) {
-      throw new Error('Hosted production CLIENT_ORIGIN must be an HTTPS origin without a path or credentials.');
+      throw new Error('Hosted production requires an HTTPS CLIENT_ORIGIN origin without a path or credentials.');
     }
     if (!Number.isInteger(trustProxy) || trustProxy < 1) {
       throw new Error('Hosted production requires TRUST_PROXY to match the number of trusted reverse-proxy hops.');
