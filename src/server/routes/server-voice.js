@@ -47,7 +47,7 @@ function registerVoiceJoinRoute(context) {
     try {
       const { channel, permissions } = ensureChannelAccess(ids.serverId, ids.channelId, req.user.id);
       if (channel.type !== 'voice') return res.status(400).json({ message: 'Канал не является голосовым.' });
-      if (!hasPermission(permissions, PERMISSIONS.CONNECT_VOICE)) return res.status(403).json({ message: 'Нет права подключаться к этому голосовому каналу.' });
+      if (!hasPermission(permissions, PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.CONNECT_VOICE)) return res.status(403).json({ message: 'Нет права просматривать и подключаться к этому голосовому каналу.' });
       const currentSession = selectVoiceSessionByUser.get(req.user.id);
       if (currentSession && currentSession.channel_id !== ids.channelId) return res.status(409).json({ message: 'Вы уже подключены к другому голосовому каналу. Сначала выйдите из него.' });
       const participantCount = countVoiceParticipants.get(ids.channelId)?.count || 0;
