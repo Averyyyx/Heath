@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { createUpdateInstaller } = require('./install');
 
-function createInstaller({ stopResult = { stopped: true }, updateState = null } = {}) {
+function createInstaller({ stopResult = { stopped: true }, updateState = null, failFirstLaunch = false } = {}) {
   const events = [];
   let quitCount = 0;
   let spawnCount = 0;
@@ -15,7 +15,8 @@ function createInstaller({ stopResult = { stopped: true }, updateState = null } 
       spawnCount += 1;
       events.push('spawn');
       const child = new EventEmitter();
-      queueMicrotask(() => child.emit('spawn'));
+      if (failFirstLaunch && spawnCount === 1) queueMicrotask(() => child.emit('error', new Error('spawn failed')));
+      else queueMicrotask(() => child.emit('spawn'));
       return child;
     },
     dialog: { showMessageBox: async () => ({ response: 0 }) },
@@ -93,4 +94,23 @@ test('installer does not launch when the update journal cannot be written', asyn
   assert.equal(result.status, 'error');
   assert.equal(state.getSpawnCount(), 0);
   assert.equal(state.getQuitCount(), 0);
+});
+
+test('failed quiet launch is journaled before the visible installer fallback', async () => {
+  const state = createInstaller({
+    failFirstLaunch: true,
+    updateState: {
+      markLaunching() {},
+      markFailed() {}
+    }
+  });
+  const result = await state.installer.installUpdate('/tmp/Hearth-0.2.0-Setup.exe', '0.2.0', { silent: true });
+
+  assert.equal(result.status, 'installing');
+  assert.equal(state.getSpawnCount(), 2);
+  assert.deepEqual(
+    state.events.filter((event) => ['stop-server', 'journal', 'spawn', 'journal-failed', 'install-fallback'].includes(event)),
+    ['stop-server', 'journal', 'spawn', 'journal-failed', 'install-fallback', 'journal', 'spawn']
+  );
+  assert.equal(state.getQuitCount(), 1);
 });
