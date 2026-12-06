@@ -17,7 +17,7 @@ function createRoleHelpers(context) {
     const server = selectServerById.get(serverId);
     if (!server) reject(404, 'Space not found.');
     const permissions = ensurePermission(serverId, userId, PERMISSIONS.MANAGE_ROLES);
-    if (server.owner_id === userId || hasPermission(permissions, PERMISSIONS.ADMIN)) {
+    if (Number(server.owner_id) === Number(userId) || hasPermission(permissions, PERMISSIONS.ADMIN)) {
       return { server, permissions, admin: true, ceiling: Infinity };
     }
     const roles = selectMemberRoles.all(serverId, userId);
@@ -96,7 +96,7 @@ function registerUpdateRoleRoute(context, helpers) {
     const serverId = Number(req.params.serverId), roleId = Number(req.params.roleId);
     if (!Number.isSafeInteger(serverId) || serverId <= 0 || !Number.isSafeInteger(roleId) || roleId <= 0) return res.status(400).json({ message: 'Invalid identifiers.' });
     const role = selectRoleById.get(roleId);
-    if (!role || role.server_id !== serverId) return res.status(404).json({ message: 'Role not found.' });
+    if (!role || Number(role.server_id) !== serverId) return res.status(404).json({ message: 'Role not found.' });
     try {
       const authority = getAuthority(serverId, req.user.id);
       requireRoleBelow(role, authority);
@@ -120,7 +120,7 @@ function registerDeleteRoleRoute(context, helpers) {
     const serverId = Number(req.params.serverId), roleId = Number(req.params.roleId);
     if (!Number.isSafeInteger(serverId) || serverId <= 0 || !Number.isSafeInteger(roleId) || roleId <= 0) return res.status(400).json({ message: 'Invalid identifiers.' });
     const role = selectRoleById.get(roleId);
-    if (!role || role.server_id !== serverId) return res.status(404).json({ message: 'Role not found.' });
+    if (!role || Number(role.server_id) !== serverId) return res.status(404).json({ message: 'Role not found.' });
     if (role.is_default) return res.status(400).json({ message: 'The default role cannot be deleted.' });
     try {
       const authority = getAuthority(serverId, req.user.id);
@@ -159,7 +159,7 @@ function registerMemberRoleRoute(context, helpers) {
       const authority = getAuthority(serverId, req.user.id);
       requireRoleBelow(role, authority);
       const server = selectServerById.get(serverId);
-      if (!authority.admin && (server.owner_id === memberId || getMemberCeiling(serverId, memberId) >= authority.ceiling)) {
+      if (!authority.admin && (Number(server.owner_id) === memberId || getMemberCeiling(serverId, memberId) >= authority.ceiling)) {
         reject(403, 'You cannot change roles for a member at or above your role.');
       }
       if (action === 'assign') {
