@@ -77,6 +77,10 @@ test('hosted production rejects invalid Redis schemes and non-origin client URLs
     () => createServerConfig(hostedEnv({ CLIENT_ORIGIN: 'https://hearth.example.invalid/app' }), '/app/src/server'),
     /without a path or credentials/
   );
+  assert.throws(
+    () => createServerConfig(hostedEnv({ CLIENT_ORIGIN: 'https://hearth.example.invalid/' }), '/app/src/server'),
+    /without a path or credentials/
+  );
 });
 
 test('valid hosted production config uses the shared session backend and persistent paths', () => {
