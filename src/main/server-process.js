@@ -195,6 +195,9 @@ function createServerProcessService({
 
       if (!exited) {
         console.error('Embedded server did not exit before the shutdown deadline.');
+        // Allow a later user-initiated quit to retry termination. The service
+        // remains stopped (no restarts), but a failed attempt must not be cached.
+        stoppingPromise = null;
       }
       return { stopped: exited, forced };
     })();
