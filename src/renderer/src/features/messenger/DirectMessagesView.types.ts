@@ -36,7 +36,7 @@ export type DirectMessagesViewProps = {
   loadingMessages: boolean;
   hasMoreMessages: boolean;
   loadingOlderMessages: boolean;
-  onLoadOlderMessages: () => void;
+  onLoadOlderMessages: () => Promise<boolean>;
   activeMessages: Message[];
   animatedMessageIds: string[];
   openMessageMenu: (event: ReactMouseEvent, message: Message, kind: 'dm' | 'channel') => void;
