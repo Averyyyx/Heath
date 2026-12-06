@@ -20,6 +20,9 @@ function createService(state) {
     selectMemberRoles: { all: (serverId, userId) => state.memberRoles?.get(serverId + ':' + userId) || [] },
     selectDefaultRole: { get: () => state.defaultRole || null },
     selectOverridesForChannel: { all: (channelId) => state.overrides?.get(channelId) || [] },
+    selectVoiceSessionByChannelAndUser: { get: (channelId, userId) => state.voiceSessions?.get(channelId + ':' + userId) || null },
+    selectVoiceSessionsByChannel: { all: (channelId) => [...(state.voiceSessions?.values() || [])].filter((session) => session.channel_id === channelId) },
+    deleteVoiceSession: { run: (channelId, userId) => state.voiceSessions?.delete(channelId + ':' + userId) },
     selectRolesForServer: { all: () => state.serverRoles || [] },
     selectServerById: { get: (id) => state.servers.get(id) || null },
     selectServerMember: { get: (serverId, userId) => state.members.get(serverId + ':' + userId) || null },
@@ -318,4 +321,32 @@ test('default-role channel overrides are not added when a member has assigned ro
   const service = createService(state);
   const access = service.ensureChannelAccess(7, 11, 3);
   assert.equal(access.permissions & (1 << 4), 0);
+});
+
+
+test('permission refresh removes active voice sessions when connect access is revoked', () => {
+  const server = { id: 7, owner_id: 99 };
+  const voiceSession = {
+    id: 41, server_id: 7, channel_id: 11, user_id: 3,
+    muted: 0, deafened: 0, username: 'member', display_name: 'Member'
+  };
+  const state = {
+    servers: new Map([[7, server]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }]]),
+    conversations: new Map(), participants: new Map(),
+    channels: new Map([[11, { id: 11, server_id: 7, type: 'voice', name: 'lounge', position: 0, user_limit: 8 }]]),
+    serverMembers: [{ user_id: 3 }],
+    permissionsByUser: new Map([[3, (1 << 4)]]),
+    memberRoles: new Map([['7:3', []]]),
+    voiceSessions: new Map([['11:3', voiceSession]])
+  };
+  const service = createService(state);
+  service.broadcastServerUpdate(7);
+
+  assert.equal(state.voiceSessions.size, 0);
+  assert.deepEqual(state.leftRooms, [['user:3', 'channel:11']]);
+  assert.equal(state.emitted.some((event) => event.event === 'voice:left' && event.room === 'user:3'), true);
+  assert.equal(state.emitted.some((event) => event.event === 'voice:left' && event.room === 'channel:11'), true);
+  const voiceState = state.emitted.find((event) => event.event === 'voice:state');
+  assert.deepEqual(voiceState.payload.participants, []);
 });
