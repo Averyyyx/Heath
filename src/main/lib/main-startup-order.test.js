@@ -22,6 +22,11 @@ test('Electron constructs the server service after its URL and waits for readine
   assert.ok(positions.every((position) => position >= 0), 'all server startup stages must exist');
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b),
     'the server URL and service must exist before the startup coordinator runs');
+  const lockCheck = startupSource.indexOf('if (!gotSingleInstanceLock) return;');
+  const migration = startupSource.indexOf("app.setPath('userData', migrateLegacyUserData(");
+  assert.ok(lockCheck >= 0 && lockCheck < migration, 'secondary instances must not migrate the shared profile');
+  const activatePosition = startupSource.indexOf("app.on('activate'");
+  assert.ok(activatePosition > startupSource.indexOf('      createWindow();'), 'activation is registered after the main window starts');
   const coordinator = [
     startupSource.indexOf('serverService.startServer();'),
     startupSource.indexOf('await serverService.waitForServer();'),
