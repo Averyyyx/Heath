@@ -53,7 +53,7 @@ test('checksum lookup rejects encoded path traversal and credential URLs', async
 
   for (const url of [
     'https://github.com/Averyyyx/Heath/releases/download/v0.2.0/%2e%2e',
-    'https://github.com/Averyyyx/Heath/releases/download/v0.2.0/Hearth%5c%5c..%5c%5cSetup.exe',
+    'https://github.com/Averyyyx/Heath/releases/download/v0.2.0/Hearth%5c..%5cSetup.exe',
     'https://user@github.com/Averyyyx/Heath/releases/download/v0.2.0/checksum'
   ]) {
     await assert.rejects(
