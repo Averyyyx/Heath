@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
 import { MessageCircle, Search, Pin, Phone, Monitor, X, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
 import { Button, Input, Textarea } from '../../components/ui';
@@ -45,6 +45,13 @@ export function DirectMessagesView({
       previousScrollHeightRef.current = stream.scrollHeight;
       onLoadOlderMessages();
     }
+
+    useEffect(() => {
+      const stream = messageStreamRef.current;
+      if (!stream || stream.scrollHeight > stream.clientHeight + 80 || !hasMoreMessages || loadingOlderMessages || loadingMessages) return;
+      previousScrollHeightRef.current = stream.scrollHeight;
+      onLoadOlderMessages();
+    }, [activeMessages.length, hasMoreMessages, loadingOlderMessages, loadingMessages, onLoadOlderMessages]);
 
     return (
       <div className={'workspace-grid ' + (showConversationList ? '' : 'embedded-dm')}>
