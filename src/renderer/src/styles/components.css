@@ -57,7 +57,7 @@
   font-size: var(--text-md);
   cursor: pointer;
   text-align: left;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .channel:hover {
@@ -372,7 +372,7 @@
   font-size: var(--text-md);
   cursor: pointer;
   text-align: left;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .settings-nav button:hover {
@@ -434,7 +434,7 @@
   align-items: stretch;
   cursor: pointer;
   text-align: left;
-  transition: border-color 120ms ease;
+  transition: border-color var(--motion-fast) var(--ease-standard);
 }
 
 .option-card:hover {
