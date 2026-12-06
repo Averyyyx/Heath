@@ -40,6 +40,9 @@ function createServerConfig(env = process.env, baseDir = __dirname) {
     if (env.SESSION_SECRET === env.JWT_SECRET) {
       throw new Error('Hosted production requires different SESSION_SECRET and JWT_SECRET values.');
     }
+    if (!env.REDIS_URL) {
+      throw new Error('Hosted production requires REDIS_URL for shared session storage.');
+    }
     let redisUrl;
     try {
       redisUrl = new URL(env.REDIS_URL);
