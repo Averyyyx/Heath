@@ -12,7 +12,7 @@ test('every Hearth Plus palette is selectable in both light and dark modes', () 
   const theme = read('src/renderer/src/lib/theme.ts');
   const picker = read('src/renderer/src/features/appearance/ThemePalettePicker.tsx');
   const css = read('src/renderer/src/styles/theme-palettes.css');
-  const palettes = ['graphite', 'sage', 'ocean', 'plum', 'sand'];
+  const palettes = ['graphite', 'sage', 'ocean', 'plum', 'sand', 'ember-gradient', 'coast-gradient'];
 
   for (const palette of palettes) {
     assert.match(theme, new RegExp(`'${palette}'`), `theme registry is missing ${palette}`);
