@@ -38,7 +38,7 @@ function register(context) {
       display_name: account.display_name,
       email: account.email,
       created_at: account.created_at,
-      badges: account.is_developer ? ['dev'] : [],
+      badges: normalizeUserBadges(account.badges, account.is_developer),
       is_banned: Boolean(account.is_banned),
       ban_reason: account.is_banned ? account.ban_reason : ''
     }));
