@@ -115,7 +115,8 @@ export function useMessengerWorkspaceData({
 
   async function loadOlderMessages(conversationId: number): Promise<boolean> {
     const page = messagePagesRef.current[conversationId];
-    if (!page?.hasMore || !page.nextBeforeId || loadingDmOlderRef.current.has(conversationId)) return false;
+    if (!page?.hasMore || !page.nextBeforeId) return false;
+    if (loadingDmOlderRef.current.has(conversationId)) return true;
     loadingDmOlderRef.current.add(conversationId);
     updateMessagePage(conversationId, { ...page, loadingOlder: true });
     try {
@@ -141,7 +142,7 @@ export function useMessengerWorkspaceData({
           body: JSON.stringify({ messageIds: incomingIds })
         }).catch(() => {});
       }
-      return true;
+      return older.length > 0;
     } catch (error) {
       console.error(error);
       updateMessagePage(conversationId, { ...page, loadingOlder: false });
@@ -173,7 +174,8 @@ export function useMessengerWorkspaceData({
 
   async function loadOlderChannelMessages(serverId: number, channelId: number): Promise<boolean> {
     const page = channelPagesRef.current[channelId];
-    if (!page?.hasMore || !page.nextBeforeId || loadingChannelOlderRef.current.has(channelId)) return false;
+    if (!page?.hasMore || !page.nextBeforeId) return false;
+    if (loadingChannelOlderRef.current.has(channelId)) return true;
     loadingChannelOlderRef.current.add(channelId);
     updateChannelPage(channelId, { ...page, loadingOlder: true });
     try {
@@ -191,7 +193,7 @@ export function useMessengerWorkspaceData({
         nextBeforeId: Number.isSafeInteger(data.nextBeforeId) ? data.nextBeforeId : older[0]?.id ?? null,
         loadingOlder: false
       });
-      return true;
+      return older.length > 0;
     } catch (error) {
       console.error(error);
       updateChannelPage(channelId, { ...page, loadingOlder: false });
