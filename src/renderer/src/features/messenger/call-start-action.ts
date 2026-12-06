@@ -1,5 +1,6 @@
 import SimplePeer, { type SignalData } from 'simple-peer';
 import type { MessengerCallsOptions } from './useMessengerCalls';
+import type { CallState } from './useMessengerSocketEvents';
 
 type Options = Pick<MessengerCallsOptions,
   'user' | 'conversations' | 'socketRef' | 'callStateRef' | 'setCallState' |
