@@ -11,9 +11,7 @@ async function leaveActiveVoiceChannel(): Promise<boolean> {
   if (document.documentElement.dataset.hearthVoiceActive !== 'true') return true;
   if (!window.confirm('Выйти из голосового канала и начать личный звонок?')) return false;
   const channelId = Number(document.documentElement.dataset.hearthVoiceChannelId);
-  if (Number.isInteger(channelId)) {
-    window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId, action: 'leave' } }));
-  }
+  if (Number.isInteger(channelId)) window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId, action: 'leave' } }));
   await new Promise((resolve) => window.setTimeout(resolve, 180));
   return true;
 }
@@ -35,11 +33,8 @@ export async function startCallAction(
   const { user, conversations, socketRef, callStateRef, setCallState,
     setCallError, awaitingCallAcceptRef, queuedCallSignalsRef, micMuted = false,
     audioInputId, videoInputId } = dependencies;
-        if (!window.confirm('Выйти из голосового канала и начать личный звонок?')) return false;
-        const channelId = Number(document.documentElement.dataset.hearthVoiceChannelId);
-        if (Number.isInteger(channelId)) window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId, action: 'leave' } }));
-        await new Promise((resolve) => window.setTimeout(resolve, 180));
-      }
+      if (!socketRef.current) return false;
+      if (!(await leaveActiveVoiceChannel())) return false;
       setCallError('');
       let mediaStream: MediaStream | null = null;
       try {
@@ -95,20 +90,13 @@ export async function startCallAction(
           console.error(error);
           endCall();
         });
-        if (callOptions?.initialSignal) peer.signal(options.initialSignal);
+        if (callOptions?.initialSignal) peer.signal(callOptions.initialSignal);
         return true;
       } catch (error) {
         mediaStream?.getTracks().forEach((track) => track.stop());
-        const mediaError = error as DOMException;
-        const message = mediaError?.name === 'NotAllowedError'
-          ? 'Разрешите Hearth доступ к микрофону и камере в настройках Windows.'
-          : mediaError?.name === 'NotFoundError'
-            ? 'Не найдено подходящее аудиоустройство. Проверьте подключение микрофона.'
-            : mediaError?.name === 'NotReadableError'
-              ? 'Устройство уже используется другим приложением.'
-              : (mediaError?.message || 'Не удалось начать звонок.');
-        setCallError(message);
+        setCallError(getCallStartErrorMessage(error));
         console.error('Failed to start call', error);
         return false;
       }
+    }
 }
