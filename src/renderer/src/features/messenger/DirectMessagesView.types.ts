@@ -11,6 +11,7 @@ export type DirectMessagesViewProps = {
   conversations: Conversation[];
   activeConversationId: number | null;
   openMessageId: number | null;
+  messageHistoryReady: boolean;
   setActiveConversationId: (id: number | null) => void;
   activeConversation: Conversation | null;
   user: User;
