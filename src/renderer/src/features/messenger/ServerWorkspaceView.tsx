@@ -125,6 +125,10 @@ export function ServerWorkspaceView({
     }, [activeServer?.id, activeChannelId, virtualMessages.scrollToIndex]);
 
     useEffect(() => {
+      processedOpenMessageRef.current = null;
+    }, [activeServer?.id, activeChannelId]);
+
+    useEffect(() => {
       if (!openMessageId) {
         processedOpenMessageRef.current = null;
         return;
