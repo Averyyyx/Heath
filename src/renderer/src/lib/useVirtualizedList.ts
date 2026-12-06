@@ -10,6 +10,7 @@ type VirtualListResult = {
   bottomPadding: number;
   getRowRef: (key: number | string) => (node: HTMLDivElement | null) => void;
   syncScroll: () => void;
+  scrollToIndex: (index: number) => void;
 };
 
 export function useVirtualizedList<T>(
@@ -95,6 +96,14 @@ export function useVirtualizedList<T>(
     setViewportHeight((current) => current === nextHeight ? current : nextHeight);
     updateRangeFromContainer();
   }, [containerRef, estimatedHeight, updateRangeFromContainer]);
+
+  const scrollToIndex = useCallback((index: number) => {
+    const container = containerRef.current;
+    if (!container || !itemsLengthRef.current) return;
+    const safeIndex = Math.max(0, Math.min(index, itemsLengthRef.current - 1));
+    container.scrollTop = offsetsRef.current[safeIndex] || 0;
+    syncScroll();
+  }, [containerRef, syncScroll]);
 
   const getRowRef = useCallback((key: number | string) => {
     const id = String(key);
@@ -183,6 +192,7 @@ export function useVirtualizedList<T>(
     topPadding: offsets[startIndex] || 0,
     bottomPadding: Math.max(0, offsets[items.length] - (offsets[endIndex] || 0)),
     getRowRef,
-    syncScroll
+    syncScroll,
+    scrollToIndex
   };
 }
