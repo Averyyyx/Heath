@@ -12,7 +12,7 @@ function createStartupService(dependencies) {
   async function start() {
     // A secondary instance must never touch the shared profile while the
     // primary process may be migrating or using its database.
-    if (!gotSingleInstanceLock) return;
+    if (!gotSingleInstanceLock || app.isQuitting) return;
 
     try {
       app.setPath('userData', migrateLegacyUserData({
@@ -26,6 +26,8 @@ function createStartupService(dependencies) {
       createStartupErrorWindow({ BrowserWindow, app, serverUrl, error, setTimeout });
       return;
     }
+
+    if (app.isQuitting) return;
 
     try {
       try {
@@ -101,6 +103,7 @@ function createStartupService(dependencies) {
       logger.log('=== Hearth Started Successfully ===');
     } catch (error) {
       serverService.stop?.();
+      if (app.isQuitting) return;
       const splash = getSplashWindow();
       if (splash) splash.close();
       logger.error('=== Hearth Failed to Start ===');
