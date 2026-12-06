@@ -1,10 +1,12 @@
 'use strict';
 
+const { ASSIGNABLE_BADGES, normalizeUserBadges } = require('../utils/users');
+
 function register(context) {
   const {
     app, db, ensureAuthenticated, ensureDeveloper, selectAdminOverview,
     listAdminUsers, countAdminUsers, listAdminServers, countAdminServers, listAdminAuditLog, banUser, unbanUser,
-    getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, changeDeveloperEmail, selectUserById
+    getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, changeDeveloperEmail, selectUserById, setUserBadge
   } = context;
 
   app.get('/api/admin/overview', ensureAuthenticated, ensureDeveloper, (_req, res) => {
@@ -66,6 +68,33 @@ function register(context) {
     }));
     const total = Number(countAdminServers.get(...params)?.count) || 0;
     return res.json({ servers, total, limit, offset });
+  });
+
+  app.get('/api/admin/users/:userId/badges', ensureAuthenticated, ensureDeveloper, (req, res) => {
+    const targetId = Number(req.params.userId);
+    if (!Number.isSafeInteger(targetId) || targetId < 1) {
+      return res.status(400).json({ message: 'Некорректный ID пользователя.' });
+    }
+    const target = selectUserById.get(targetId);
+    if (!target) return res.status(404).json({ message: 'Пользователь не найден.' });
+    return res.json({ badges: normalizeUserBadges(target.badges, target.is_developer) });
+  });
+
+  app.put('/api/admin/users/:userId/badges', ensureAuthenticated, ensureDeveloper, (req, res) => {
+    const targetId = Number(req.params.userId);
+    const badge = typeof req.body?.badge === 'string' ? req.body.badge : '';
+    const enabled = req.body?.enabled;
+    if (!Number.isSafeInteger(targetId) || targetId < 1 ||
+        !ASSIGNABLE_BADGES.includes(badge) || typeof enabled !== 'boolean') {
+      return res.status(400).json({ message: 'Укажите корректный ID, тип значка и состояние.' });
+    }
+    try {
+      return res.json(setUserBadge({ actorId: req.user.id, targetId, badge, enabled }));
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({
+        message: error.statusCode ? error.message : 'Не удалось изменить значок пользователя.'
+      });
+    }
   });
 
   app.get('/api/admin/users/:userId/ban', ensureAuthenticated, ensureDeveloper, (req, res) => {
