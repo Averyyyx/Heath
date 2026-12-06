@@ -31,7 +31,7 @@ type ServerWorkspaceViewProps = {
   loadingChannelMessages: boolean;
   hasMoreChannelMessages: boolean;
   loadingOlderChannelMessages: boolean;
-  onLoadOlderChannelMessages: () => void;
+  onLoadOlderChannelMessages: () => Promise<boolean>;
   activeChannelMessages: ChannelMessage[];
   animatedMessageIds: string[];
   openMessageMenu: (event: ReactMouseEvent, message: ChannelMessage, kind: 'dm' | 'channel') => void;
