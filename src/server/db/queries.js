@@ -72,7 +72,7 @@ function createQueries(db) {
   const insertMessage = db.prepare('INSERT INTO messages (conversation_id, author_id, content, attachment, reply_to_message_id) VALUES (?, ?, ?, ?, ?)');
   const selectMessageById = db.prepare('SELECT * FROM messages WHERE id = ?');
   const selectMessageWithAuthor = db.prepare(`
-    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer
+    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges
     FROM messages m
     JOIN users u ON u.id = m.author_id
     WHERE m.id = ?
@@ -92,7 +92,7 @@ function createQueries(db) {
   const deleteMessageReaction = db.prepare('DELETE FROM message_reactions WHERE scope = ? AND message_id = ? AND user_id = ? AND emoji = ?');
   
   const listMessages = db.prepare(`
-    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer
+    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges
     FROM messages m
     JOIN users u ON u.id = m.author_id
     WHERE m.conversation_id = ?
@@ -102,7 +102,7 @@ function createQueries(db) {
     OFFSET ?
   `);
   const selectLastMessageForConversation = db.prepare(`
-    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer
+    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges
     FROM messages m JOIN users u ON u.id = m.author_id
     WHERE m.conversation_id = ? ORDER BY m.id DESC LIMIT 1
   `);
@@ -146,7 +146,7 @@ function createQueries(db) {
       (SELECT COUNT(*) FROM server_members WHERE server_id = ? AND user_id != ?) AS member_count
   `);
   const listServerMembersDetailed = db.prepare(`
-    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer
+    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges
     FROM server_members sm
     JOIN users u ON u.id = sm.user_id
     WHERE sm.server_id = ?
@@ -158,13 +158,13 @@ function createQueries(db) {
   const insertServerMessage = db.prepare('INSERT INTO server_messages (server_id, channel_id, author_id, content, attachment, reply_to_message_id) VALUES (?, ?, ?, ?, ?, ?)');
   const selectServerMessageById = db.prepare('SELECT * FROM server_messages WHERE id = ?');
   const selectServerMessageWithAuthor = db.prepare(`
-    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer
+    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges
     FROM server_messages sm
     JOIN users u ON u.id = sm.author_id
     WHERE sm.id = ?
   `);
   const listChannelMessages = db.prepare(`
-    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.is_developer
+    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.is_developer, u.badges AS user_badges
     FROM server_messages sm
     JOIN users u ON u.id = sm.author_id
     WHERE sm.channel_id = ?
@@ -256,7 +256,7 @@ function createQueries(db) {
     SELECT * FROM channel_permission_overrides WHERE channel_id = ?
   `);
   const selectVoiceSessionsByChannel = db.prepare(`
-    SELECT vs.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.is_developer
+    SELECT vs.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.is_developer, u.badges AS user_badges
     FROM voice_sessions vs
     JOIN users u ON u.id = vs.user_id
     WHERE vs.channel_id = ?
