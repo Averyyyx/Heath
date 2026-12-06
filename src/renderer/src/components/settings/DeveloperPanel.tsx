@@ -114,8 +114,8 @@ export function DeveloperPanel() {
       </section>
       <div className="hr-developer-pagination">
         <Button variant="secondary" size="sm" disabled={panel.offset === 0 || panel.status.type === 'loading'} onClick={() => panel.setOffset(Math.max(0, panel.offset - panel.pageSize))}>Назад</Button>
-        <span>Страница {Math.floor(panel.offset / panel.pageSize) + 1} из {Math.max(1, Math.ceil(panel.total / panel.pageSize))}</span>
-        <Button variant="secondary" size="sm" disabled={panel.offset + panel.pageSize >= panel.total || panel.status.type === 'loading'} onClick={() => panel.setOffset(panel.offset + panel.pageSize)}>Дальше</Button>
+        <span>Страница {Math.floor(panel.offset / panel.pageSize) + 1} из {Math.max(1, Math.ceil(Math.max(panel.total, panel.serverTotal) / panel.pageSize))}</span>
+        <Button variant="secondary" size="sm" disabled={panel.offset + panel.pageSize >= Math.max(panel.total, panel.serverTotal) || panel.status.type === 'loading'} onClick={() => panel.setOffset(panel.offset + panel.pageSize)}>Дальше</Button>
       </div>
       {panel.status.message && <p className={`status ${panel.status.type}`}>{panel.status.message}</p>}
 
