@@ -31,7 +31,7 @@ function createUpdateDownloader({
       decodedSegments = segments.map((segment) => decodeURIComponent(segment));
     } catch {}
     const safePath = decodedSegments.length === 2 &&
-      decodedSegments.every((segment) => segment && segment !== '.' && segment !== '..' && !segment.includes('/') && !segment.includes('\\\\') && ![...segment].some((character) => character.charCodeAt(0) < 32));
+      decodedSegments.every((segment) => segment && segment !== '.' && segment !== '..' && !segment.includes('/') && !segment.includes('\\') && ![...segment].some((character) => character.charCodeAt(0) < 32));
     if (
       parsed.protocol !== 'https:' ||
       parsed.hostname !== 'github.com' ||
