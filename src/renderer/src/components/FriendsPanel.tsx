@@ -33,7 +33,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>([]);
   const [groupTitle, setGroupTitle] = useState('');
   const [friendContextMenu, setFriendContextMenu] = useState<{ x: number; y: number; record: FriendRecord } | null>(null);
-  const [friendBanStatus, setFriendBanStatus] = useState<{ userId: number; banned: boolean; reason: string; loading: boolean } | null>(null);
+  const [friendBanStatus, setFriendBanStatus] = useState<{ userId: number; banned: boolean; reason: string; loading: boolean; error?: string } | null>(null);
   const [banDialogTarget, setBanDialogTarget] = useState<FriendRecord | null>(null);
   const [banReason, setBanReason] = useState('');
   const [banActionLoading, setBanActionLoading] = useState(false);
@@ -50,7 +50,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
       if (!response.ok) throw new Error(payload.message || 'Не удалось получить состояние блокировки.');
       setFriendBanStatus({ userId: record.user.id, banned: Boolean(payload.banned), reason: payload.reason || '', loading: false });
     } catch (error) {
-      setFriendBanStatus({ userId: record.user.id, banned: false, reason: (error as Error).message, loading: false });
+      setFriendBanStatus({ userId: record.user.id, banned: false, reason: '', loading: false, error: (error as Error).message });
     }
   }
 
@@ -349,6 +349,8 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
               <span className="hr-developer-context-note">Защищённая учётная запись</span>
             ) : friendBanStatus?.userId === friendContextMenu.record.user.id && friendBanStatus.loading ? (
               <span className="hr-developer-context-note">Проверяем блокировку…</span>
+            ) : friendBanStatus?.userId === friendContextMenu.record.user.id && friendBanStatus.error ? (
+              <span className="hr-developer-context-note">Не удалось проверить блокировку: {friendBanStatus.error}</span>
             ) : friendBanStatus?.userId === friendContextMenu.record.user.id && friendBanStatus.banned ? (
               <>
                 <span className="hr-developer-context-note">Заблокирован: {friendBanStatus.reason}</span>
