@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheck, Handshake } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { User, MessageAuthor, UserStatus } from '../types';
 import { DefaultAvatar } from './DefaultAvatar';
@@ -41,6 +41,8 @@ export function Avatar({ user, name, size = 36, showStatus = false, className = 
         <i className={`hr-avatar-status ${statusClass[user?.status || 'offline']}`} aria-label={user?.status || 'offline'} />
       )}
       {user?.badges?.includes('dev') && <BadgeCheck className="hr-avatar-developer-badge" size={14} aria-label="Официальный разработчик Hearth" data-tooltip="Официальный разработчик Hearth" />}
+      {user?.badges?.includes('confirmed') && <BadgeCheck className="hr-avatar-confirmed-badge" size={14} aria-label="Подтверждённый аккаунт" data-tooltip="Подтверждённый аккаунт Hearth" />}
+      {user?.badges?.includes('partner') && <Handshake className="hr-avatar-partner-badge" size={14} aria-label="Партнёр Hearth" data-tooltip="Партнёр Hearth" />}
     </span>
   );
 }
