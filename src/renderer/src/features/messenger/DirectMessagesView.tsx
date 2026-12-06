@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { MessageCircle, Search, Pin, Phone, Monitor, X, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
 import { Button, Input, Textarea } from '../../components/ui';
@@ -128,6 +129,7 @@ export function DirectMessagesView({
                   <span>{pin.author.display_name || pin.author.username}</span><small>{pin.content || 'Вложение'}</small>
                 </button>) : <p>Пока ничего не закреплено.</p>}
               </div>}
+              <AnimatePresence>
               {callState?.conversationId === activeConversation.id && <CallOverlay
                 state={callState}
                 peer={activeConversation.counterpart || activeConversation.participants.find((participant) => participant.id !== user.id) || null}
@@ -141,6 +143,7 @@ export function DirectMessagesView({
                 deafened={deafened}
                 participants={activeConversation.participants}
               />}
+              </AnimatePresence>
               {messageSearchOpen && <div className="message-search-panel">
                 <div className="message-search-input-wrap">
                   <Search size={15} />
