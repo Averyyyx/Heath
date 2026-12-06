@@ -143,7 +143,7 @@ function registerMemberRoleRoute(context, helpers) {
     app, assignRoleToMember, ensureAuthenticated, listServerMembersSerialized, removeRoleFromMember,
     selectRoleById, selectServerById, selectServerMember, broadcastServerUpdate
   } = context;
-  const { getAuthority, getMemberCeiling, reject, requireRoleBelow } = helpers;
+  const { getAuthority, getMemberCeiling, reject, requireGrantablePermissions, requireRoleBelow } = helpers;
   app.post('/api/servers/:serverId/members/:memberId/roles', ensureAuthenticated, (req, res) => {
     const serverId = Number(req.params.serverId), memberId = Number(req.params.memberId), roleId = Number(req.body?.roleId);
     const action = req.body?.action;
