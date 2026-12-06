@@ -1,4 +1,4 @@
-import { Fragment, type MouseEvent as ReactMouseEvent, type MutableRefObject } from 'react';
+import { Fragment, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type MutableRefObject } from 'react';
 import { Plus, Hash, Search, Pin, Users, Settings, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
 import type { Channel, ChannelMessage, Message, Server, User } from '../../types';
 import { Avatar } from '../../components/Avatar';
@@ -26,6 +26,9 @@ type ServerWorkspaceViewProps = {
   pinnedMessages: Array<Message | ChannelMessage>;
   setPinnedPanelOpen: (open: boolean) => void;
   loadingChannelMessages: boolean;
+  hasMoreChannelMessages: boolean;
+  loadingOlderChannelMessages: boolean;
+  onLoadOlderChannelMessages: () => void;
   activeChannelMessages: ChannelMessage[];
   animatedMessageIds: string[];
   openMessageMenu: (event: ReactMouseEvent, message: ChannelMessage, kind: 'dm' | 'channel') => void;
@@ -50,12 +53,32 @@ export function ServerWorkspaceView({
   setActiveChannelId, onOpenSettings, onEditChannel, activeChannel, setMessageSearchOpen,
   setMessageSearchQuery, pinnedPanelOpen, togglePinnedPanel, showMembersPanel,
   setShowMembersPanel, pinnedMessages, setPinnedPanelOpen, loadingChannelMessages,
+  hasMoreChannelMessages, loadingOlderChannelMessages, onLoadOlderChannelMessages,
   activeChannelMessages, animatedMessageIds, openMessageMenu, user,
   toggleMessageReaction, replyingTo, setReplyingTo, editingChannelMessageId,
   setEditingChannelMessageId, setChannelComposer, channelComposer,
   channelComposerRef, insertCodeBlock, handleSendChannelMessage, setChannelUpload,
   channelUpload, activeServerIdRef
 }: ServerWorkspaceViewProps) {
+    const messageStreamRef = useRef<HTMLDivElement>(null);
+    const previousScrollHeightRef = useRef<number | null>(null);
+
+    useLayoutEffect(() => {
+      const previousHeight = previousScrollHeightRef.current;
+      const stream = messageStreamRef.current;
+      if (previousHeight !== null && stream) {
+        stream.scrollTop += stream.scrollHeight - previousHeight;
+        previousScrollHeightRef.current = null;
+      }
+    }, [activeChannelMessages.length]);
+
+    function handleMessageStreamScroll() {
+      const stream = messageStreamRef.current;
+      if (!stream || stream.scrollTop > 80 || !hasMoreChannelMessages || loadingOlderChannelMessages || loadingChannelMessages || !activeChannelId || !activeServer) return;
+      previousScrollHeightRef.current = stream.scrollHeight;
+      onLoadOlderChannelMessages();
+    }
+
     if (servers.length === 0) {
       return (
         <div className="empty-state">
@@ -108,8 +131,9 @@ export function ServerWorkspaceView({
                   <span>{pin.author.display_name || pin.author.username}</span><small>{pin.content || 'Вложение'}</small>
                 </button>) : <p>Пока ничего не закреплено.</p>}
               </div>}
-              <div className="message-stream">
+              <div className="message-stream" ref={messageStreamRef} onScroll={handleMessageStreamScroll}>
                 {loadingChannelMessages && <p className="muted">Загружаем…</p>}
+                {loadingOlderChannelMessages && <p className="muted message-history-loading" role="status">Загружаем предыдущие сообщения…</p>}
                 {!loadingChannelMessages &&
                   activeChannelMessages.map((message, index) => {
                     const previous = activeChannelMessages[index - 1];
