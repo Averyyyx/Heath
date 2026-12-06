@@ -121,6 +121,7 @@ test('server serialization hides channels and exposes role hierarchy capabilitie
   const serialized = service.serializeServerEntity(server, 3);
   assert.deepEqual(serialized.channels.map((channel) => channel.id), [10, 11]);
   assert.equal(serialized.channels.find((channel) => channel.id === 11).canView, true);
+  assert.deepEqual(serialized.channels.find((channel) => channel.id === 11).overrides, []);
   assert.equal(serialized.roles.find((role) => role.id === 3).can_manage, true);
   assert.equal(serialized.roles.find((role) => role.id === 2).can_manage, false);
   assert.equal(serialized.roles.find((role) => role.id === 4).can_manage, false);
@@ -142,6 +143,7 @@ test('channel managers retain hidden channels for administration', () => {
   const serialized = createService(state).serializeServerEntity(server, 3);
   assert.deepEqual(serialized.channels.map((channel) => channel.id), [10, 11]);
   assert.equal(serialized.channels.find((channel) => channel.id === 11).canView, false);
+  assert.equal(serialized.channels.find((channel) => channel.id === 11).overrides.length, 1);
 });
 
 test('channel message notifications are sent only to members with view access', () => {
