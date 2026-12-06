@@ -78,7 +78,7 @@ export function ServerWorkspaceView({
     hasMoreChannelMessagesRef.current = hasMoreChannelMessages;
     loadingOlderChannelMessagesRef.current = loadingOlderChannelMessages;
     onLoadOlderChannelMessagesRef.current = onLoadOlderChannelMessages;
-    const virtualMessages = useVirtualizedList(activeChannelMessages, messageStreamRef, getChannelMessageKey, 112, 8);
+    const virtualMessages = useVirtualizedList(activeChannelMessages, messageStreamRef, getChannelMessageKey, 112, 8, 2, activeChannel?.id ?? null);
 
     useLayoutEffect(() => {
       const previousHeight = previousScrollHeightRef.current;
