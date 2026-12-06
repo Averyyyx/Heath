@@ -1,12 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { type SignalData } from 'simple-peer';
-import { Copy, Link as LinkIcon, Monitor, Pencil, Pin, Phone, PhoneOff, MessageCircle, X } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
 import { playHearthSound, startHearthOutgoingTone, startHearthRingtone } from '../lib/sounds';
 import type { ChannelMessage, Conversation, Message, Server, User } from '../types';
 import { apiFetch } from '../lib/api';
-import { Avatar } from './Avatar';
 import { useMessengerSocketEvents, type CallState, type IncomingCall, type MessageStore, type ChannelMessageStore } from '../features/messenger/useMessengerSocketEvents';
 import { useMessengerCalls } from '../features/messenger/useMessengerCalls';
 import { useMessengerMessageActions } from '../features/messenger/useMessengerMessageActions';
@@ -14,23 +11,10 @@ import { DirectMessagesView } from '../features/messenger/DirectMessagesView';
 import { ServerWorkspaceView } from '../features/messenger/ServerWorkspaceView';
 import type { ReplyTarget } from '../features/messenger/DirectMessagesView.types';
 import { useActiveChannelAccess } from '../features/server-channels/useActiveChannelAccess';
+import { useMessengerWorkspaceData } from '../features/messenger/useMessengerWorkspaceData';
+import { MessageContextMenu, type MessageContext } from '../features/messenger/MessageContextMenu';
+import { IncomingCallModal } from '../features/messenger/IncomingCallModal';
 import { CreateServerModal } from './messenger/CreateServerModal';
-
-async function copyText(value: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(value);
-  } catch {
-    const field = document.createElement('textarea');
-    field.value = value;
-    field.setAttribute('readonly', '');
-    field.style.position = 'fixed';
-    field.style.opacity = '0';
-    document.body.appendChild(field);
-    field.select();
-    document.execCommand('copy');
-    field.remove();
-  }
-}
 
 type WorkspaceMode = 'servers' | 'friends';
 
@@ -115,7 +99,7 @@ export function MessengerWorkspace({
   const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
   const [ringtoneMuted, setRingtoneMuted] = useState(false);
   const [showMembersPanel, setShowMembersPanel] = useState(false);
-  const [messageContext, setMessageContext] = useState<{ x: number; y: number; message: Message | ChannelMessage; kind: 'dm' | 'channel' } | null>(null);
+  const [messageContext, setMessageContext] = useState<MessageContext>(null);
   const [messageSearchOpen, setMessageSearchOpen] = useState(false);
   const [messageSearchQuery, setMessageSearchQuery] = useState('');
   const [pinnedPanelOpen, setPinnedPanelOpen] = useState(false);
@@ -132,6 +116,12 @@ export function MessengerWorkspace({
   const lastChannelReadSentRef = useRef<Record<number, number>>({});
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const channelComposerRef = useRef<HTMLTextAreaElement>(null);
+
+  const { fetchConversations, fetchServers, loadMessages, loadChannelMessages } = useMessengerWorkspaceData({
+    user, openConversationId, openServerId, activeConversationId, activeServerId,
+    setConversations, setActiveConversationId, setServers, setActiveServerId,
+    setMessageStore, setLoadingMessages, setChannelMessages, setLoadingChannelMessages
+  });
 
   useEffect(() => {
     callStateRef.current = callState;
@@ -425,75 +415,6 @@ export function MessengerWorkspace({
     setActiveChannelId(firstText?.id ?? null);
   }, [activeServer, activeChannelId, openChannelId]);
 
-  async function fetchConversations() {
-    try {
-      const response = await apiFetch('/api/conversations');
-      if (!response.ok) throw new Error('Failed to load conversations');
-      const data = await response.json();
-      setConversations(data.conversations || []);
-      if (openConversationId && data.conversations?.some((item: Conversation) => item.id === openConversationId)) {
-        setActiveConversationId(openConversationId);
-      } else if (!activeConversationId && data.conversations?.length) {
-        setActiveConversationId(data.conversations[0].id);
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
-  async function fetchServers() {
-    try {
-      const response = await apiFetch('/api/servers');
-      if (!response.ok) throw new Error('Failed to load servers');
-      const data = await response.json();
-      const next = (data.servers || []) as Server[];
-      setServers(next);
-      if (openServerId && next.some((server) => server.id === openServerId)) {
-        setActiveServerId(openServerId);
-      } else if (!activeServerId && next.length > 0) {
-        setActiveServerId(next[0].id);
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
-  async function loadMessages(conversationId: number) {
-    setLoadingMessages(true);
-    try {
-      const response = await apiFetch(`/api/conversations/${conversationId}/messages`);
-      if (!response.ok) throw new Error('Failed to load messages');
-      const data = await response.json();
-      setMessageStore((prev) => ({ ...prev, [conversationId]: data.messages || [] }));
-      const incomingIds = (data.messages || []).filter((message: Message) => message.author.id !== user.id).map((message: Message) => message.id);
-      if (incomingIds.length) {
-        void apiFetch(`/api/conversations/${conversationId}/delivered`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messageIds: incomingIds })
-        }).catch(() => {});
-      }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoadingMessages(false);
-    }
-  }
-
-  async function loadChannelMessages(serverId: number, channelId: number) {
-    setLoadingChannelMessages(true);
-    try {
-      const response = await apiFetch(`/api/servers/${serverId}/channels/${channelId}/messages`);
-      if (!response.ok) throw new Error('Failed to load channel messages');
-      const data = await response.json();
-      setChannelMessages((prev) => ({ ...prev, [channelId]: data.messages || [] }));
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoadingChannelMessages(false);
-    }
-  }
-
-
-
   const {
     toggleMessagePin, togglePinnedPanel, toggleMessageReaction, deleteMessage,
     jumpToSearchResult, beginReplyMessage, beginEditMessage, openMessageMenu,
@@ -598,79 +519,25 @@ export function MessengerWorkspace({
       </div>
 
 
-      {messageContext && (
-        <div className="message-context-backdrop" onPointerDown={() => setMessageContext(null)}>
-          <div className="hr-context-menu" style={{
-            left: Math.min(messageContext.x, window.innerWidth - 220),
-            top: Math.min(messageContext.y, window.innerHeight - 150)
-          }} onPointerDown={(event) => event.stopPropagation()}>
-            <div className="message-context-reactions" aria-label="Добавить реакцию">
-              {['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👀'].map((emoji) => (
-                <button className="reaction-picker-button" key={emoji} type="button" data-tooltip={`Добавить реакцию ${emoji}`} onClick={() => void toggleMessageReaction(messageContext.message, messageContext.kind, emoji)}>{emoji}</button>
-              ))}
-            </div>
-            <button type="button" className="context-menu-action" onClick={() => void toggleMessagePin(messageContext.message, messageContext.kind)}>
-              <Pin size={14} /><span>{messageContext.message.pin ? 'Открепить' : 'Закрепить'}</span>
-            </button>
-            <button type="button" className="context-menu-action" onClick={() => beginReplyMessage(messageContext.message, messageContext.kind)}>
-              <MessageCircle size={14} /><span>Ответить</span>
-            </button>
-            <button type="button" className="context-menu-action" onClick={() => {
-              const value = messageContext.message.content || messageContext.message.attachment?.name || '';
-              void copyText(value);
-              setMessageContext(null);
-            }}><Copy size={14} /><span>Копировать текст</span></button>
-            <button type="button" className="context-menu-action" onClick={() => {
-              const message = messageContext.message;
-              const link = messageContext.kind === 'dm' && 'conversation_id' in message
-                ? `hearth://dm/${message.conversation_id}/message/${message.id}`
-                : `hearth://channel/${(message as ChannelMessage).server_id}/${(message as ChannelMessage).channel_id}/message/${message.id}`;
-              void copyText(link);
-              setMessageContext(null);
-            }}><LinkIcon /><span>Копировать ссылку</span></button>
-            {messageContext.message.author.id === user.id && (
-              <>
-                {messageContext.message.content && (
-                  <button type="button" className="context-menu-action" onClick={() => beginEditMessage(messageContext.message)}>
-                    <Pencil size={14} /><span>Редактировать</span>
-                  </button>
-                )}
-                <button type="button" className="danger" onClick={() => void deleteMessage(messageContext.message, messageContext.kind)}>
-                  <X size={14} /><span>Удалить сообщение</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-      {incomingCall && (
-        <motion.div ref={incomingCallBackdropRef} className="incoming-call-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <motion.section className="incoming-call-card" role="dialog" aria-modal="true" aria-label="Входящий звонок"
-            drag dragMomentum={false} dragElastic={0.04} dragConstraints={incomingCallBackdropRef}
-            initial={{ opacity: 0, y: 18, scale: .92 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: .96 }} transition={{ type: 'spring', stiffness: 360, damping: 28 }}>
-            <div className="incoming-call-avatar">
-              <span className="incoming-call-pulse" />
-              <Avatar user={incomingCall.user} size={88} showStatus />
-            </div>
-            <div className="incoming-call-copy">
-              <strong>{incomingCall.user.display_name || incomingCall.user.username}</strong>
-              <p>{incomingCall.groupTitle ? `${incomingCall.user.display_name || incomingCall.user.username} приглашает в звонок` : incomingCall.mediaType === 'video' ? 'Входящий видеозвонок' : 'Входящий голосовой звонок'}</p>
-            </div>
-            {incomingCall.mediaType === 'video' && <span className="incoming-call-video-label"><Monitor size={14} /> Видеозвонок</span>}
-            {callState && <p className="incoming-call-busy-note">Вы уже в звонке. Принятие завершит текущий вызов.</p>}
-            <button type="button" className="ringtone-toggle" onClick={() => setRingtoneMuted((value) => !value)}>
-              {ringtoneMuted ? 'Включить звук звонка' : 'Отключить звук звонка'}
-            </button>
-            <div className="incoming-call-actions">
-              <button type="button" className="call-reject" onClick={rejectIncomingCall} aria-label="Отклонить звонок" data-tooltip="Отклонить"><PhoneOff size={18} /><span>Отклонить</span></button>
-              {incomingCall.mediaType === 'video' && <button type="button" className="call-accept call-accept-audio" onClick={() => void acceptIncomingCall('audio')} aria-label="Принять без видео" data-tooltip="Принять без видео"><Phone size={18} /><span>Без видео</span></button>}
-              <button type="button" className="call-accept" onClick={() => void acceptIncomingCall()} aria-label="Принять звонок" data-tooltip={callState ? 'Принять и завершить текущий' : 'Принять'}><Phone size={18} /><span>Принять</span></button>
-            </div>
-          </motion.section>
-        </motion.div>
-      )}
-
+      <MessageContextMenu
+        context={messageContext}
+        currentUserId={user.id}
+        onClose={() => setMessageContext(null)}
+        onToggleReaction={toggleMessageReaction}
+        onTogglePin={toggleMessagePin}
+        onReply={beginReplyMessage}
+        onEdit={beginEditMessage}
+        onDelete={deleteMessage}
+      />
+      <IncomingCallModal
+        incomingCall={incomingCall}
+        callState={callState}
+        ringtoneMuted={ringtoneMuted}
+        setRingtoneMuted={setRingtoneMuted}
+        backdropRef={incomingCallBackdropRef}
+        onReject={rejectIncomingCall}
+        onAccept={acceptIncomingCall}
+      />
       {showCreateServer && (
         <CreateServerModal
           status={serverModalStatus}

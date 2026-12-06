@@ -26,6 +26,8 @@ Hearth is a Windows desktop messenger for developers. The application keeps its 
 
 - **Server workspace view** — `features/messenger/ServerWorkspaceView.tsx` owns the channel tree, channel message timeline and composer, and member-management surface. Channel and workspace state remains in the workspace shell and is passed through a typed props contract.
 
+- **Workspace data and overlays** — `features/messenger/useMessengerWorkspaceData.ts` owns conversation/workspace/message loading; `MessageContextMenu.tsx` and `IncomingCallModal.tsx` isolate the message action menu and incoming-call surface from the shell.
+
 ## Project layout
 
 - `docs` — architecture, development, release, and engineering notes.
