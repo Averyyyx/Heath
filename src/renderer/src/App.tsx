@@ -1503,6 +1503,7 @@ export default function App() {
         </motion.section>
       </motion.div>}
       </AnimatePresence>
+      <AnimatePresence>
       {accountBanNotice && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
         <motion.section className="modal-panel" role="dialog" aria-modal="true" aria-label="Учётная запись заблокирована"
           initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
@@ -1515,6 +1516,7 @@ export default function App() {
           </div>
         </motion.section>
       </motion.div>}
+      </AnimatePresence>
       {notificationUpdate && <div className="update-toast"><span>{notificationUpdate.message}</span>
         <button className="primary tiny" onClick={() => openSettingsTab('updates')}>Обновить</button>
         <button className="ghost-icon" aria-label="Позже" onClick={() => setNotificationUpdate(null)}><X size={14} /></button>
