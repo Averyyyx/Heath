@@ -16,6 +16,7 @@ function createQueries(db) {
   const selectUserByUsername = db.prepare('SELECT * FROM users WHERE username = ?');
   const updateTwoFactor = db.prepare('UPDATE users SET twofa_secret = ?, twofa_enabled = ? WHERE id = ?');
   const updatePasswordHash = db.prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+  const updateUserEmail = db.prepare('UPDATE users SET email = ? WHERE id = ?');
   const markProfile = db.prepare(`
     UPDATE users
     SET display_name = ?, username = ?, discriminator = ?, bio = ?, avatar_color = ?,
@@ -295,6 +296,7 @@ function createQueries(db) {
     selectUserByUsername,
     updateTwoFactor,
     updatePasswordHash,
+    updateUserEmail,
     markProfile,
     selectOAuthAccount,
     insertOAuthAccount,
