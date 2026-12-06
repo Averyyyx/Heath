@@ -126,5 +126,5 @@ socket.on('error', onSocketError);
       socket.off('channel:deleted', onChannelDeleted);
       socket.off('error', onSocketError);
     };
-  }, [user, activeConversationId]);
+  }, [user, activeConversationId, activeChannelId]);
 }
