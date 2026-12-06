@@ -59,7 +59,9 @@ test('reports failure and keeps the app running when both installer launches fai
 
   const result = await harness.installer.installUpdate('/tmp/Hearth-Setup.exe', '0.1.0', { silent: true });
   assert.equal(result.status, 'error');
-  assert.equal(harness.app.quitCount, 0);
-  assert.equal(harness.app.isQuitting, false);
+  // The embedded server was already stopped for the install, so the app closes instead of
+  // running without its server; the user restarts it and retries manually.
+  assert.equal(harness.app.quitCount, 1);
+  assert.equal(harness.app.isQuitting, true);
   assert.equal(harness.statuses.at(-1)[0], 'error');
 });

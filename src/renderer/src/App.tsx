@@ -34,6 +34,7 @@ import { Avatar } from './components/Avatar';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { WHATS_NEW } from './content/whats-new';
 import { markWhatsNewSeenForUser, registerWhatsNewVersion, shouldShowWhatsNewForUser } from './lib/whats-new-state.mjs';
+import { acknowledgeDelivered } from './features/messenger/deliveryReceipts';
 import { apiFetch } from './lib/api';
 import { hasServerPermission, SERVER_PERMISSION } from './lib/server-permissions';
 import { applyServerUpsert, countUserMentions, pinStorageKey, sidebarStorageKey, statusChoices, tabStorageKey, unreadStorageKey } from './lib/workspace-state';
@@ -519,11 +520,7 @@ export default function App() {
     const onMessage = ({ conversationId, message }: { conversationId: number; message?: Message }) => {
       if (message?.author?.id === user.id) return;
       if (message?.id) {
-        void apiFetch(`/api/conversations/${conversationId}/delivered`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messageIds: [message.id] })
-        }).catch(() => {});
+        acknowledgeDelivered(conversationId, [message.id]);
       }
       const id = `dm:${conversationId}`;
       const isVisibleConversation = id === activeTabId && document.visibilityState === 'visible' && document.hasFocus();

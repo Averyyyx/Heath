@@ -8,7 +8,7 @@ function register(context) {
     deleteMessageReaction, ensureAuthenticated, ensureConversationAccess, fs, getConversationRoom,
     getMessageDelivery, getMessagePin, getMessageReactions, getUserRoom, insertMessageDelivery,
     insertMessagePin, insertMessageReaction, io, listDmPins, listMessages,
-    messageLimiter, path, processDmAttachment, removeFileSafe, selectAttachmentById,
+    messageLimiter, deliveryLimiter, path, processDmAttachment, removeFileSafe, selectAttachmentById,
     selectMessageWithAuthor, serializeMessage, updateConversationRead, upload, uploadsDir
   } = context;
 
@@ -31,7 +31,7 @@ app.get('/api/conversations/:id/messages', ensureAuthenticated, (req, res) => {
   return res.json({ messages, hasMore, nextBeforeId: messages[0]?.id ?? null });
 });
 
-app.post('/api/conversations/:id/delivered', ensureAuthenticated, messageLimiter, (req, res) => {
+app.post('/api/conversations/:id/delivered', ensureAuthenticated, deliveryLimiter, (req, res) => {
   const conversationId = Number(req.params.id);
   const messageIds = Array.isArray(req.body?.messageIds) ? req.body.messageIds : [];
   if (!Number.isInteger(conversationId) || messageIds.length < 1 || messageIds.length > 100 ||
