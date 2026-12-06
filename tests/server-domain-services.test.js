@@ -278,3 +278,42 @@ test('explicit member channel overrides take precedence over aggregated role ove
   const service = createService(state);
   assert.equal(service.ensureChannelAccess(7, 11, 3).permissions & (1 << 4), 0);
 });
+
+
+test('default-role channel overrides apply to members without assigned roles', () => {
+  const server = { id: 7, owner_id: 99 };
+  const state = {
+    servers: new Map([[7, server]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }]]),
+    conversations: new Map(), participants: new Map(),
+    channels: new Map([[11, { id: 11, server_id: 7, type: 'text', name: 'general', position: 0 }]]),
+    permissionsByUser: new Map([[3, 0]]),
+    memberRoles: new Map([['7:3', []]]),
+    defaultRole: { id: 1, server_id: 7, position: 0, permissions: 0, is_default: 1 },
+    overrides: new Map([[11, [
+      { target_type: 'role', target_id: 1, allow: 1 << 4, deny: 0 }
+    ]]])
+  };
+  const service = createService(state);
+  const access = service.ensureChannelAccess(7, 11, 3);
+  assert.equal(access.permissions & (1 << 4), 1 << 4);
+});
+
+test('default-role channel overrides are not added when a member has assigned roles', () => {
+  const server = { id: 7, owner_id: 99 };
+  const state = {
+    servers: new Map([[7, server]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }]]),
+    conversations: new Map(), participants: new Map(),
+    channels: new Map([[11, { id: 11, server_id: 7, type: 'text', name: 'general', position: 0 }]]),
+    permissionsByUser: new Map([[3, 0]]),
+    memberRoles: new Map([['7:3', [{ id: 2, position: 5, permissions: 0 }]]]),
+    defaultRole: { id: 1, server_id: 7, position: 0, permissions: 0, is_default: 1 },
+    overrides: new Map([[11, [
+      { target_type: 'role', target_id: 1, allow: 1 << 4, deny: 0 }
+    ]]])
+  };
+  const service = createService(state);
+  const access = service.ensureChannelAccess(7, 11, 3);
+  assert.equal(access.permissions & (1 << 4), 0);
+});
