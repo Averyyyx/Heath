@@ -40,7 +40,8 @@ function register(context) {
       created_at: account.created_at,
       badges: normalizeUserBadges(account.badges, account.is_developer),
       is_banned: Boolean(account.is_banned),
-      ban_reason: account.is_banned ? account.ban_reason : ''
+      ban_reason: account.is_banned ? account.ban_reason : '',
+      ban_expires_at: account.is_banned ? account.ban_expires_at : null
     }));
     const total = Number(countAdminUsers.get(...params)?.count) || 0;
     return res.json({ users, total, limit, offset });
@@ -107,7 +108,8 @@ function register(context) {
     const ban = selectActiveUserBan.get(targetId);
     return res.json({
       banned: Boolean(ban),
-      reason: typeof ban?.reason === 'string' ? ban.reason : ''
+      reason: typeof ban?.reason === 'string' ? ban.reason : '',
+      expires_at: ban?.expires_at || null
     });
   });
 
@@ -118,7 +120,7 @@ function register(context) {
       return res.status(400).json({ message: 'Укажите корректный ID и причину блокировки (до 500 символов).' });
     }
     try {
-      return res.json(banUser({ actorId: req.user.id, targetId, reason }));
+      return res.json(banUser({ actorId: req.user.id, targetId, reason, expiresAt: req.body?.expiresAt ?? null }));
     } catch (error) {
       return res.status(error.statusCode || 500).json({
         message: error.statusCode ? error.message : 'Не удалось заблокировать пользователя.'
