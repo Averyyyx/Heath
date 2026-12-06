@@ -2,7 +2,7 @@
 
 const { ASSIGNABLE_BADGES, normalizeUserBadges } = require('../utils/users');
 
-function createAdminBadgesService({ db, selectUserById, updateUserBadges, insertAdminAuditLog }) {
+function createAdminBadgesService({ db, selectUserById, updateUserBadges, insertAdminAuditLog, sanitizeUser, broadcastUserUpdate }) {
   function setUserBadge({ actorId, targetId, badge, enabled }) {
     if (!ASSIGNABLE_BADGES.includes(badge)) {
       const error = new Error('Неизвестный тип значка.');
@@ -26,6 +26,7 @@ function createAdminBadgesService({ db, selectUserById, updateUserBadges, insert
       updateUserBadges.run(JSON.stringify(next), targetId);
       insertAdminAuditLog.run(actorId, enabled ? 'user.badge.grant' : 'user.badge.revoke', targetId, badge);
     })();
+    broadcastUserUpdate?.(sanitizeUser ? sanitizeUser(selectUserById.get(targetId)) : selectUserById.get(targetId));
     return { user_id: targetId, badges: normalizeUserBadges(JSON.stringify(next), target.is_developer) };
   }
 
