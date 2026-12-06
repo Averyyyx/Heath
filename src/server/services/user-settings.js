@@ -32,7 +32,7 @@ function createUserSettingsService({ db, insertUserSettings, selectUserSettings,
     const allowedAccents = ['hearth', 'graphite', 'sage', 'ocean', 'plum', 'sand', 'terracotta', 'violet', 'ember-gradient', 'coast-gradient'];
     const theme = allowedThemes.includes(payload.theme) ? payload.theme : 'system';
     const requestedAccent = allowedAccents.includes(payload.accent) ? payload.accent : 'hearth';
-    const premiumAccents = ['graphite', 'sage', 'ocean', 'plum', 'sand'];
+    const premiumAccents = ['graphite', 'sage', 'ocean', 'plum', 'sand', 'ember-gradient', 'coast-gradient'];
     if (premiumAccents.includes(requestedAccent) && !selectActiveSubscription.get(userId)) {
       const error = new Error('Эта палитра доступна в Hearth Plus.');
       error.statusCode = 403;
