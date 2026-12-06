@@ -144,19 +144,21 @@ function ensureChannelAccess(serverId, channelId, userId, cachedMemberRoles = nu
   return { server, membership, channel, permissions, overrides };
 }
 
-function serializeChannel(channel, currentUserId = null, cachedMemberRoles = null) {
+function serializeChannel(channel, currentUserId = null, cachedMemberRoles = null, includeOverrides = false) {
   if (!channel) return null;
   let access = null;
   if (Number.isInteger(currentUserId)) {
     try { access = ensureChannelAccess(channel.server_id, channel.id, currentUserId, cachedMemberRoles); }
     catch { access = null; }
   }
-  const overrides = (access?.overrides ?? selectOverridesForChannel.all(channel.id)).map((override) => ({
-    target_type: override.target_type,
-    target_id: override.target_id,
-    allow: override.allow,
-    deny: override.deny
-  }));
+  const overrides = includeOverrides
+    ? (access?.overrides ?? selectOverridesForChannel.all(channel.id)).map((override) => ({
+      target_type: override.target_type,
+      target_id: override.target_id,
+      allow: override.allow,
+      deny: override.deny
+    }))
+    : [];
   const channelPermissions = access?.permissions ?? 0;
   return {
     id: channel.id,
@@ -188,8 +190,9 @@ function serializeServerEntity(server, currentUserId) {
   if (!server) return null;
   const memberRoles = selectMemberRoles.all(server.id, currentUserId);
   const currentPermissions = computeBasePermissions(server.id, currentUserId, memberRoles);
-  const serializedChannels = listChannelsForServer.all(server.id).map((channel) => serializeChannel(channel, currentUserId, memberRoles));
   const canManageChannels = hasPermission(currentPermissions, PERMISSIONS.MANAGE_CHANNELS);
+  const serializedChannels = listChannelsForServer.all(server.id)
+    .map((channel) => serializeChannel(channel, currentUserId, memberRoles, canManageChannels));
   const visibleChannelIds = new Set(serializedChannels
     .filter((channel) => channel.type !== 'category' && (canManageChannels || channel.canView !== false))
     .map((channel) => channel.id));
