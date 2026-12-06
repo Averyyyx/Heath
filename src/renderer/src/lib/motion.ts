@@ -3,6 +3,13 @@ export type MotionCurve = 'standard' | 'out' | 'spring';
 
 type Bezier = [number, number, number, number];
 
+const FALLBACK_DURATIONS: Record<MotionDuration, number> = {
+  fast: 0.12,
+  normal: 0.2,
+  slow: 0.32,
+  enter: 0.28
+};
+
 const FALLBACK_CURVES: Record<MotionCurve, Bezier> = {
   standard: [0.2, 0.8, 0.2, 1],
   out: [0.16, 1, 0.3, 1],
@@ -10,10 +17,11 @@ const FALLBACK_CURVES: Record<MotionCurve, Bezier> = {
 };
 
 function readDuration(token: MotionDuration): number {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return 0.2;
+  const fallback = FALLBACK_DURATIONS[token];
+  if (typeof window === 'undefined' || typeof document === 'undefined') return fallback;
   const raw = window.getComputedStyle(document.documentElement).getPropertyValue(`--motion-${token}`).trim();
   const amount = Number.parseFloat(raw);
-  if (!Number.isFinite(amount)) return 0.2;
+  if (!Number.isFinite(amount)) return fallback;
   return raw.endsWith('ms') ? amount / 1000 : amount;
 }
 
