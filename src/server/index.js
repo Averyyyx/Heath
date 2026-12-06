@@ -37,6 +37,7 @@ if (isDeveloperBootstrapCommand && !process.env.NODE_ENV) process.env.NODE_ENV =
 const { createServerConfig } = require('./config');
 const {
   isDesktop,
+  trustProxy,
   PORT,
   dataDir,
   publicDir,
@@ -331,7 +332,7 @@ if (!allowedOrigins.includes('http://127.0.0.1:4000')) {
 
 // Десктопный сервер никогда не стоит за прокси: иначе X-Forwarded-For подделывается клиентом
 // и обходит лимиты по IP. Для веб-деплоя число доверенных прокси задаётся TRUST_PROXY (по умолчанию 1).
-app.set('trust proxy', isDesktop ? false : Number(process.env.TRUST_PROXY ?? 1));
+app.set('trust proxy', isDesktop ? false : trustProxy);
 
 if (REQUIRE_HTTPS) {
   app.use((req, res, next) => {
