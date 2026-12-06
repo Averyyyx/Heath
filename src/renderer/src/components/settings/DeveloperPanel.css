@@ -8,6 +8,41 @@
   min-width: 0;
   max-width: 190px;
 }
+.hr-developer-server-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hr-developer-server {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.5fr) minmax(160px, 1fr) 90px auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.hr-developer-server > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.hr-developer-server small,
+.hr-developer-server time {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.hr-developer-server-name strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.hr-developer-server-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .hr-developer-audit {
   display: grid;
   gap: 10px;
@@ -179,6 +214,12 @@
 @media (max-width: 700px) {
   .hr-developer-credential-controls { grid-template-columns: 1fr; }
   .hr-developer-credential-controls small { grid-column: auto; }
+  .hr-developer-server {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hr-developer-server > time {
+    grid-column: 1 / -1;
+  }
   .hr-developer-user {
     align-items: flex-start;
     flex-wrap: wrap;
