@@ -128,6 +128,10 @@ export function ServerWorkspaceView({
       document.getElementById(`hr-channel-message-${messageId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, [activeServer?.id, activeChannelId, virtualMessages.scrollToIndex]);
 
+    function handleJumpToSearchResult(messageId: number) {
+      void scrollToMessage(messageId).then(() => jumpToSearchResult(messageId));
+    }
+
     useEffect(() => {
       processedOpenMessageRef.current = null;
     }, [activeServer?.id, activeChannelId]);
@@ -216,7 +220,7 @@ export function ServerWorkspaceView({
                 </div>
                 {messageSearchQuery.trim() && <div className="message-search-results">
                   {messageSearchResults.length ? messageSearchResults.map((message) => (
-                    <button className="message-search-result" key={message.id} type="button" onClick={() => jumpToSearchResult(message.id)}>
+                    <button className="message-search-result" key={message.id} type="button" onClick={() => handleJumpToSearchResult(message.id)}>
                       <strong>{message.author.display_name || message.author.username}</strong>{message.author.is_banned && <small className="message-author-restricted">Заблокирован</small>}
                       <span>{message.content || 'Вложение'}</span>
                       <time>{new Date(message.created_at).toLocaleDateString('ru-RU')}</time>
