@@ -252,24 +252,6 @@ const {
   generateHandleFromEmail
 } = createIdentityService({ selectUserByUsername });
 
-if (isDeveloperBootstrapCommand) {
-  const { createDeveloperBootstrapService } = require('./services/developer-bootstrap');
-  try {
-    const bootstrap = createDeveloperBootstrapService({
-      db, randomBytes, bcrypt, selectUserByEmail, insertUser, markProfile,
-      selectUserById, generateHandleFromEmail, selectPremiumPlanBySlug,
-      isValidEmail, configuredEmail: HEARTH_DEVELOPER_EMAIL
-    });
-    const credentials = bootstrap.createDeveloperAccount();
-    process.stdout.write(JSON.stringify(credentials, null, 2) + '\n');
-    db.close();
-    process.exit(0);
-  } catch (error) {
-    console.error(error.message || 'Не удалось создать защищённую учётную запись разработчика.');
-    db.close();
-    process.exit(1);
-  }
-}
 
 const { serializeAttachment, normalizeBadges } = require('./utils/serialization');
 const { createPermissionService } = require('./services/permissions');
@@ -296,6 +278,25 @@ if (!defaultPlan) {
       'Расширенные лимиты загрузки'
     ])
   );
+}
+
+if (isDeveloperBootstrapCommand) {
+  const { createDeveloperBootstrapService } = require('./services/developer-bootstrap');
+  try {
+    const bootstrap = createDeveloperBootstrapService({
+      db, randomBytes, bcrypt, selectUserByEmail, insertUser, markProfile,
+      selectUserById, generateHandleFromEmail, selectPremiumPlanBySlug,
+      isValidEmail, configuredEmail: HEARTH_DEVELOPER_EMAIL
+    });
+    const credentials = bootstrap.createDeveloperAccount();
+    process.stdout.write(JSON.stringify(credentials, null, 2) + '\n');
+    db.close();
+    process.exit(0);
+  } catch (error) {
+    console.error(error.message || 'Не удалось создать защищённую учётную запись разработчика.');
+    db.close();
+    process.exit(1);
+  }
 }
 
 const selectActiveSubscription = db.prepare(`
