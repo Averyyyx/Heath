@@ -121,8 +121,10 @@ export function ServerMemberManagement({ visible, server, userId, onClose, activ
     }
   }
 
+  if (!visible || !server) return null;
+
   return (
-    <aside className="channel-members-panel" hidden={!visible}>
+    <aside className="channel-members-panel">
       <header><strong>Участники</strong><button type="button" className="ghost-icon" aria-label="Закрыть участников"
         data-tooltip="Закрыть" onClick={onClose}>×</button></header>
       {loading && <p className="muted">Загружаем участников…</p>}
