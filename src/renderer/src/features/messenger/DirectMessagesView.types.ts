@@ -34,6 +34,9 @@ export type DirectMessagesViewProps = {
   messageSearchResults: Array<Message | ChannelMessage>;
   jumpToSearchResult: (messageId: number) => void;
   loadingMessages: boolean;
+  hasMoreMessages: boolean;
+  loadingOlderMessages: boolean;
+  onLoadOlderMessages: () => void;
   activeMessages: Message[];
   animatedMessageIds: string[];
   openMessageMenu: (event: ReactMouseEvent, message: Message, kind: 'dm' | 'channel') => void;
