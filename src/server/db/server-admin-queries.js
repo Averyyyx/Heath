@@ -27,9 +27,9 @@ function createServerAdminQueries(db) {
     `),
     upsertUserBan: db.prepare(`
       INSERT INTO user_bans (user_id, reason, banned_by, expires_at)
-      VALUES (?, ?, ?, NULL)
+      VALUES (?, ?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET reason = excluded.reason,
-        banned_by = excluded.banned_by, created_at = CURRENT_TIMESTAMP, expires_at = NULL
+        banned_by = excluded.banned_by, created_at = CURRENT_TIMESTAMP, expires_at = excluded.expires_at
     `),
     deleteUserBan: db.prepare('DELETE FROM user_bans WHERE user_id = ?'),
     insertAdminAuditLog: db.prepare(`
@@ -55,7 +55,8 @@ function createServerAdminQueries(db) {
     listAdminUsers: db.prepare(`
       SELECT u.id, u.username, u.display_name, u.email, u.is_developer, u.badges, u.created_at,
         CASE WHEN b.user_id IS NOT NULL AND (b.expires_at IS NULL OR b.expires_at > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS is_banned,
-        CASE WHEN b.expires_at IS NULL OR b.expires_at > CURRENT_TIMESTAMP THEN b.reason ELSE '' END AS ban_reason
+        CASE WHEN b.expires_at IS NULL OR b.expires_at > CURRENT_TIMESTAMP THEN b.reason ELSE '' END AS ban_reason,
+        CASE WHEN b.expires_at IS NULL OR b.expires_at > CURRENT_TIMESTAMP THEN b.expires_at ELSE NULL END AS ban_expires_at
       FROM users u
       LEFT JOIN user_bans b ON b.user_id = u.id
       WHERE (? = '' OR LOWER(u.username) LIKE LOWER(?) OR LOWER(u.display_name) LIKE LOWER(?) OR LOWER(u.email) LIKE LOWER(?))
