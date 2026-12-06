@@ -65,6 +65,23 @@ function createServerAdminQueries(db) {
       FROM users
       WHERE (? = '' OR LOWER(username) LIKE LOWER(?) OR LOWER(display_name) LIKE LOWER(?) OR LOWER(email) LIKE LOWER(?))
     `)
+,
+    listAdminServers: db.prepare(`
+      SELECT s.id, s.name, s.description, s.created_at, s.owner_id,
+        owner.username AS owner_username, owner.display_name AS owner_display_name,
+        (SELECT COUNT(*) FROM server_members sm WHERE sm.server_id = s.id) AS member_count
+      FROM servers s
+      LEFT JOIN users owner ON owner.id = s.owner_id
+      WHERE (? = '' OR LOWER(s.name) LIKE LOWER(?) OR LOWER(owner.username) LIKE LOWER(?) OR LOWER(owner.display_name) LIKE LOWER(?))
+      ORDER BY s.id DESC
+      LIMIT ? OFFSET ?
+    `),
+    countAdminServers: db.prepare(`
+      SELECT COUNT(*) AS count
+      FROM servers s
+      LEFT JOIN users owner ON owner.id = s.owner_id
+      WHERE (? = '' OR LOWER(s.name) LIKE LOWER(?) OR LOWER(owner.username) LIKE LOWER(?) OR LOWER(owner.display_name) LIKE LOWER(?))
+    `)
   };
 }
 
