@@ -74,7 +74,7 @@
   color: var(--text);
   background: transparent;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .ghost {
@@ -176,7 +176,7 @@
   color: var(--text);
   font-family: inherit;
   font-size: var(--text-md);
-  transition: border-color 120ms ease;
+  transition: border-color var(--motion-fast) var(--ease-standard);
 }
 
 .auth-form input:focus,
@@ -324,7 +324,7 @@
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .view-nav-button:hover {
@@ -396,7 +396,7 @@
   font-size: var(--text-md);
   text-align: left;
   cursor: pointer;
-  transition: background-color 120ms ease;
+  transition: background-color var(--motion-fast) var(--ease-standard);
 }
 
 .conversation-item:hover {
