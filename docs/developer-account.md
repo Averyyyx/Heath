@@ -27,3 +27,7 @@ The old `HEARTH_DEV_ACCOUNT` startup seeder and its plaintext credential file ha
 Developer-only friend context actions expose the protected Developer panel and account ban controls. The client can inspect a target account's current ban state only through a developer-authorized endpoint; the server checks the developer flag on every request and rejects self-bans and attempts to ban the protected developer account.
 
 A global account ban increments that user's `auth_version` in the same database transaction as the ban and audit entry. Passport HTTP sessions and Socket.IO handshakes carry the version they were issued with; after the version changes, old sessions remain invalid even if the ban is later lifted. Active sockets are disconnected and voice sessions are removed at ban time.
+
+## Public account badges
+
+The developer can assign or remove the `confirmed` and `partner` badges from a user's context menu. Badge keys are server-validated against the assignable badge registry; the protected `dev` badge is derived from the developer flag and cannot be granted through this endpoint. Every actual grant or removal is written to the admin audit log. The shared user serializer carries assigned badges into friend lists, profiles, server members, voice participants, message authors, and reply previews.
