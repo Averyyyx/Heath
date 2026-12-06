@@ -125,6 +125,30 @@ a:hover {
   color: var(--text);
 }
 
+/* Small, consistent feedback for interactive glyphs without moving their hit targets. */
+.ghost-icon svg,
+.window-control svg,
+.menu-action svg,
+.tab-add svg,
+.sidebar-toggle-button svg {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.ghost-icon:hover svg,
+.menu-action:hover svg,
+.tab-add:hover svg,
+.sidebar-toggle-button:hover svg {
+  transform: scale(1.06);
+}
+
+.window-control:active svg,
+.ghost-icon:active svg,
+.menu-action:active svg,
+.tab-add:active svg,
+.sidebar-toggle-button:active svg {
+  transform: scale(.92);
+}
+
 .window-control.close:hover {
   background: var(--danger);
   color: var(--on-accent);
