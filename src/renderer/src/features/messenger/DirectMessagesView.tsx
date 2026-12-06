@@ -43,6 +43,7 @@ export function DirectMessagesView({
       const stream = messageStreamRef.current;
       if (previousHeight !== null && stream) {
         stream.scrollTop += stream.scrollHeight - previousHeight;
+        virtualMessages.syncScroll();
         previousScrollHeightRef.current = null;
       }
     }, [activeMessages.length]);
@@ -51,7 +52,10 @@ export function DirectMessagesView({
       previousScrollHeightRef.current = null;
       if (loadingMessages) return;
       const stream = messageStreamRef.current;
-      if (stream) stream.scrollTop = stream.scrollHeight;
+      if (stream) {
+        stream.scrollTop = stream.scrollHeight;
+        virtualMessages.syncScroll();
+      }
     }, [activeConversationId, loadingMessages]);
 
     function handleMessageStreamScroll() {
