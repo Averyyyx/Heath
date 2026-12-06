@@ -142,12 +142,7 @@ app.patch('/api/servers/:serverId/channels/:channelId/messages/:messageId', ensu
     if (!existing) return res.status(404).json({ message: 'Сообщение не найдено.' });
     if (existing.author_id !== req.user.id) return res.status(403).json({ message: 'Можно редактировать только свои сообщения.' });
     db.prepare('UPDATE server_messages SET content = ?, edited_at = CURRENT_TIMESTAMP WHERE id = ? AND server_id = ? AND channel_id = ?').run(content, messageId, serverId, channelId);
-    const row = db.prepare(`
-      SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color
-      FROM server_messages sm JOIN users u ON u.id = sm.author_id
-      WHERE sm.id = ?
-    `).get(messageId);
-    const message = serializeServerMessage(row);
+    const message = serializeServerMessage(selectServerMessageWithAuthor.get(messageId));
     io.to(getChannelRoom(channelId)).emit('server:message:update', { serverId, channelId, message });
     return res.json({ message });
   } catch (error) {
