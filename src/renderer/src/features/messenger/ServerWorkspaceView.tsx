@@ -6,6 +6,9 @@ import { Button, Input, Textarea } from '../../components/ui';
 import { ServerMemberManagement } from '../../components/messenger/ServerMemberManagement';
 import { ServerSidebar, getMessageDayKey, getMessageDayLabel, MessageReactions, MessageReplyPreview, MessageContent, AttachmentPreview } from '../../components/messenger/MessageComponents';
 import type { ReplyTarget } from './DirectMessagesView.types';
+import { useVirtualizedList } from '../../lib/useVirtualizedList';
+
+const getChannelMessageKey = (message: { id: number }) => message.id;
 
 type ServerWorkspaceViewProps = {
   servers: Server[];
@@ -62,6 +65,7 @@ export function ServerWorkspaceView({
 }: ServerWorkspaceViewProps) {
     const messageStreamRef = useRef<HTMLDivElement>(null);
     const previousScrollHeightRef = useRef<number | null>(null);
+    const virtualMessages = useVirtualizedList(activeChannelMessages, messageStreamRef, getChannelMessageKey, 112, 8);
 
     useLayoutEffect(() => {
       const previousHeight = previousScrollHeightRef.current;
@@ -138,18 +142,20 @@ export function ServerWorkspaceView({
                   <span>{pin.author.display_name || pin.author.username}</span><small>{pin.content || 'Вложение'}</small>
                 </button>) : <p>Пока ничего не закреплено.</p>}
               </div>}
-              <div className="message-stream" ref={messageStreamRef} onScroll={handleMessageStreamScroll}>
+              <div className="message-stream virtualized-message-stream" ref={messageStreamRef} onScroll={handleMessageStreamScroll}>
                 {loadingChannelMessages && <p className="muted">Загружаем…</p>}
-                {loadingOlderChannelMessages && <p className="muted message-history-loading" role="status">Загружаем предыдущие сообщения…</p>}
-                {!loadingChannelMessages &&
-                  activeChannelMessages.map((message, index) => {
+                {loadingOlderChannelMessages && <span className="message-history-loading" role="status">Загружаем предыдущие сообщения…</span>}
+                {!loadingChannelMessages && <>
+                  <div className="virtual-message-spacer" aria-hidden="true" style={{ height: virtualMessages.topPadding }} />
+                  {activeChannelMessages.slice(virtualMessages.startIndex, virtualMessages.endIndex).map((message, visibleIndex) => {
+                    const index = virtualMessages.startIndex + visibleIndex;
                     const previous = activeChannelMessages[index - 1];
                     const grouped = Boolean(previous && previous.author.id === message.author.id &&
                       new Date(message.created_at).getTime() - new Date(previous.created_at).getTime() < 5 * 60 * 1000);
                     const authorName = message.author.display_name || message.author.username;
                     const dayChanged = !previous || getMessageDayKey(previous.created_at) !== getMessageDayKey(message.created_at);
                     return (
-                      <Fragment key={message.id}>
+                      <div key={message.id} className="virtual-message-item" data-virtual-key={message.id} ref={(node) => virtualMessages.registerRow(message.id, node)}>
                         {dayChanged && <div className="message-day-divider"><span>{getMessageDayLabel(message.created_at)}</span></div>}
                         <article id={`hr-channel-message-${message.id}`} className={`message-row ${grouped ? 'grouped' : ''} ${animatedMessageIds.includes(`channel:${message.id}`) ? 'message-arrived' : ''}`}
                           onContextMenu={(event) => openMessageMenu(event, message, 'channel')}>
@@ -164,9 +170,11 @@ export function ServerWorkspaceView({
                             <MessageReactions reactions={message.reactions || []} userId={user.id} onToggle={(emoji) => void toggleMessageReaction(message, 'channel', emoji)} />
                           </div>
                         </article>
-                      </Fragment>
+                      </div>
                     );
                   })}
+                  <div className="virtual-message-spacer" aria-hidden="true" style={{ height: virtualMessages.bottomPadding }} />
+                </>}
               </div>
               {replyingTo?.kind === 'channel' && (
                 <div className="composer-editing-banner composer-replying-banner">
