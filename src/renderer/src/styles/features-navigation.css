@@ -474,7 +474,7 @@
 .incoming-call-backdrop { position: fixed; inset: 78px 0 0; z-index: 1100; display: grid; place-items: center; padding: 20px; background: transparent; pointer-events: none; }
 .incoming-call-card { display: flex; width: min(360px, calc(100vw - 34px)); flex-direction: column; align-items: center; gap: 12px; padding: 22px 24px; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--surface); box-shadow: 0 18px 60px rgba(0,0,0,.38); text-align: center; pointer-events: auto; }
 .incoming-call-avatar { position: relative; display: grid; width: 78px; height: 78px; place-items: center; }
-.incoming-call-pulse { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--success) 65%, transparent); border-radius: 50%; animation: hr-call-pulse var(--motion-pulse) var(--var(--ease-standard)-out) infinite; }
+.incoming-call-pulse { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--success) 65%, transparent); border-radius: 50%; animation: hr-call-pulse var(--motion-pulse) var(--ease-out) infinite; }
 .incoming-call-copy { display: flex; flex-direction: column; gap: 5px; }
 .incoming-call-copy strong { max-width: 280px; overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
 .incoming-call-copy p { color: var(--text-muted); font-size: 12px; }
@@ -488,8 +488,8 @@
 /* Incoming messages receive a short, restrained entrance animation. */
 @keyframes hr-message-arrive { from { opacity: 0; transform: translateY(8px) scale(.994); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes hr-call-pulse { 0% { opacity: .75; transform: scale(.78); } 100% { opacity: 0; transform: scale(1.34); } }
-.message-row.message-arrived { animation: hr-message-arrive var(--motion-enter) var(--var(--ease-standard)-smooth) both; }
-.message-row.message-arrived .message-body { animation: hr-message-glow var(--motion-glow) var(--var(--ease-standard)-out) both; }
+.message-row.message-arrived { animation: hr-message-arrive var(--motion-enter) var(--ease-smooth) both; }
+.message-row.message-arrived .message-body { animation: hr-message-glow var(--motion-glow) var(--ease-out) both; }
 @keyframes hr-message-glow { 0% { background: color-mix(in srgb, var(--accent) 17%, transparent); border-radius: 8px; } 100% { background: transparent; } }
 html[data-reduce-motion="true"] .hr-root *, html[data-reduce-motion="true"] .hr-root *::before, html[data-reduce-motion="true"] .hr-root *::after {
   animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important;
