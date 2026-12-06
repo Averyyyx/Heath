@@ -101,7 +101,8 @@ const updateDownloader = createUpdateDownloader({
 const updateInstaller = createUpdateInstaller({
   app, spawn: require('child_process').spawn, dialog,
   getMainWindow: () => mainWindow,
-  sendUpdateStatus: (...args) => sendUpdaterStatus(...args)
+  sendUpdateStatus: (...args) => sendUpdaterStatus(...args),
+  stopServer: () => serverService.stop()
 });
 const updaterService = createUpdaterService({
   app, fetch, compareReleaseVersions, brand,
@@ -197,11 +198,26 @@ app.on('window-all-closed', () => {
   console.log('All windows closed, keeping app running in background');
 });
 
-app.on('before-quit', () => {
-  // Без этого флага обработчик 'close' окна отменяет закрытие (прячет в трей),
-  // и приложение не завершается при выходе из меню, перезагрузке или выключении системы.
+let shutdownComplete = false;
+let shutdownPromise = null;
+app.on('before-quit', (event) => {
+  // Keep Electron alive until the embedded server has actually exited. This is
+  // especially important for Windows updates, where the installer replaces app files.
   app.isQuitting = true;
-  serverService.stop();
+  if (shutdownComplete) return;
+
+  event.preventDefault();
+  if (!shutdownPromise) {
+    shutdownPromise = serverService.stop()
+      .catch((error) => {
+        console.error('Failed to stop embedded server during shutdown:', error);
+        return { stopped: false };
+      })
+      .finally(() => {
+        shutdownComplete = true;
+        app.quit();
+      });
+  }
 });
 
 if (process.defaultApp) {
