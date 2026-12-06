@@ -105,7 +105,7 @@ export function DeveloperPanel() {
       <section className="hr-developer-audit">
         <div className="hr-developer-user-heading"><strong>Последние действия</strong><span>Журнал модерации</span></div>
         {panel.audit.map((entry) => <article key={entry.id}>
-          <strong>{entry.action === 'user.ban' ? 'Блокировка' : 'Разблокировка'}</strong>
+          <strong>{entry.action === 'user.ban' ? 'Блокировка' : entry.action === 'user.unban' ? 'Разблокировка' : entry.action === 'developer.password.rotate' ? 'Смена пароля разработчика' : entry.action === 'developer.email.change' ? 'Смена email разработчика' : entry.action}</strong>
           <span>{entry.actor_username} → {entry.target_username || `ID ${entry.target_user_id ?? '—'}`}</span>
           {entry.reason && <small>{entry.reason}</small>}
           <time>{new Date(entry.created_at).toLocaleString()}</time>
