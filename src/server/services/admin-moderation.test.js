@@ -29,10 +29,10 @@ function setup() {
 test('ban records a reason, writes audit history, clears voice sessions and disconnects the account', () => {
   const { service, calls } = setup();
   assert.deepEqual(service.banUser({ actorId: 7, targetId: 8, reason: 'Abuse' }), {
-    banned: true, user_id: 8, reason: 'Abuse'
+    banned: true, user_id: 8, reason: 'Abuse', expires_at: null
   });
   assert.deepEqual(calls, [
-    ['ban', 8, 'Abuse', 7],
+    ['ban', 8, 'Abuse', 7, null],
     ['session-revoke', 8],
     ['audit', 7, 'user.ban', 8, 'Abuse'],
     ['voice-cleanup', 8],
@@ -52,4 +52,18 @@ test('unban requires an active ban and records the action', () => {
   assert.deepEqual(service.unbanUser({ actorId: 7, targetId: 8 }), { banned: false, user_id: 8 });
   assert.deepEqual(calls, [['unban', 8], ['audit', 7, 'user.unban', 8, '']]);
   assert.throws(() => service.unbanUser({ actorId: 7, targetId: 8 }), { statusCode: 409 });
+});
+
+test('temporary bans normalize a future expiry and reject invalid or past dates', () => {
+  const { service, calls } = setup();
+  const requestedExpiry = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const result = service.banUser({ actorId: 7, targetId: 8, reason: 'Temporary restriction', expiresAt: requestedExpiry });
+  assert.equal(result.expires_at, new Date(requestedExpiry).toISOString().slice(0, 19).replace('T', ' '));
+  assert.deepEqual(calls[0], ['ban', 8, 'Temporary restriction', 7, result.expires_at]);
+  assert.throws(() => service.banUser({
+    actorId: 7, targetId: 8, reason: 'Expired', expiresAt: new Date(Date.now() - 1000).toISOString()
+  }), { statusCode: 400 });
+  assert.throws(() => service.banUser({
+    actorId: 7, targetId: 8, reason: 'Malformed', expiresAt: 'not-a-date'
+  }), { statusCode: 400 });
 });
