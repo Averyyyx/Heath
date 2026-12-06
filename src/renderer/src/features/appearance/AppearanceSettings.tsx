@@ -52,7 +52,7 @@ export function AppearanceSettings({
       </div>
       <div className="settings-group">
         <h3>Цветовая палитра</h3>
-        <p className="muted">У каждой палитры есть светлый и тёмный вариант. Hearth Plus открывает дополнительные спокойные цветовые схемы.</p>
+        <p className="muted">У каждой палитры есть светлый и тёмный вариант. Hearth Plus открывает дополнительные спокойные палитры и мягкие градиентные акценты.</p>
         <ThemePalettePicker value={settings.accent} hasPlus={hasPlus}
           onSelect={(accent) => void onSave({ accent })} onOpenPlus={onOpenPlus} />
       </div>
