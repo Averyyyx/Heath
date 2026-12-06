@@ -57,6 +57,10 @@ On the first launch after the rename, the app copies the previous profile into t
 
 Shared animation durations and easing curves are defined in `src/renderer/src/styles/tokens.css`; Framer Motion components read the same values through `src/renderer/src/lib/motion.ts`. CSS and JavaScript transitions both respect `prefers-reduced-motion`. See [motion-system.md](motion-system.md) for the conventions.
 
+## Message history and renderer performance
+
+Direct-message and channel history use bounded cursor pages; the renderer preserves scroll position while older pages are prepended and virtualizes variable-height message rows. The shared virtualizer uses stable message IDs and measured heights. See [performance.md](performance.md) for paging contracts and the Playwright performance budget.
+
 ## Electron process lifecycle
 
 The startup coordinator checks the single-instance lock before migrating the shared profile, so a secondary instance never touches data owned by the primary process. It treats an update-check failure as non-fatal, waits for a successful HTTP health response before creating the main window, and registers window activation only after successful startup. If startup fails or an installer handoff begins, it stops the embedded server and closes the splash window; a quit in progress does not open a second error window. The embedded server process is started at most once at a time. Unexpected exits after readiness use a bounded, delayed restart sequence. Failed child-process creation releases the process guard, and readiness requires a successful HTTP health response rather than any response status. Application shutdown cancels a pending restart, sends `SIGTERM`, waits for the child exit, and escalates to `SIGKILL` after a bounded grace period. A failed shutdown remains retryable and prevents Electron from releasing files while the child may still be alive; a stopped service cannot spawn the server again. The updater awaits this same stop contract before launching the installer. This keeps tray/background lifecycle separate from explicit application shutdown.
