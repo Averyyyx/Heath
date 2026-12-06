@@ -18,7 +18,7 @@ test('database schema creates core tables and required user columns', () => {
     assert.equal(indexes.has('idx_messages_conversation_id_id'), true);
     assert.equal(indexes.has('idx_server_messages_channel_id_id'), true);
     const columns = new Set(db.prepare('PRAGMA table_info(users)').all().map((column) => column.name));
-    for (const column of ['display_name', 'discriminator', 'profile_complete', 'avatar_preset', 'status', 'custom_status', 'auth_version']) {
+    for (const column of ['display_name', 'discriminator', 'profile_complete', 'avatar_preset', 'status', 'custom_status', 'auth_version', 'badges']) {
       assert.equal(columns.has(column), true, column + ' should exist');
     }
   } finally {
