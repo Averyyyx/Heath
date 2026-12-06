@@ -117,13 +117,16 @@ function ensureChannelAccess(serverId, channelId, userId, cachedMemberRoles = nu
   const { server, membership } = ensureServerMembership(serverId, userId);
   const memberRoles = cachedMemberRoles ?? selectMemberRoles.all(server.id, userId);
   const basePermissions = computeBasePermissions(server.id, userId, memberRoles);
+  // The default role is implicit for members without assigned roles. Include it
+  // when matching channel overrides, using the same fallback as base permissions.
+  const effectiveRoles = memberRoles.length ? memberRoles : [selectDefaultRole.get(server.id)].filter(Boolean);
   const overrides = selectOverridesForChannel.all(channel.id);
   let roleAllow = 0;
   let roleDeny = 0;
   let memberOverride = null;
 
   overrides.forEach((override) => {
-    if (override.target_type === 'role' && memberRoles.some((role) => role.id === override.target_id)) {
+    if (override.target_type === 'role' && effectiveRoles.some((role) => role.id === override.target_id)) {
       roleAllow |= override.allow;
       roleDeny |= override.deny;
     } else if (override.target_type === 'member' && override.target_id === userId) {
