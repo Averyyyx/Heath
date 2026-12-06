@@ -205,7 +205,6 @@ const {
   updatePremiumTransactionStatus,
   insertPremiumSubscription,
   selectPremiumBalance,
-  setDeveloperByEmail,
   selectAdminOverview,
   selectDeveloperPremiumPreference,
   updateDeveloperPremiumPreference,
@@ -242,16 +241,6 @@ const {
   deleteVoiceSessionsForUser,
   PERMISSIONS
 } = createQueries(db);
-
-if (HEARTH_DEVELOPER_EMAIL) {
-  if (!isValidEmail(HEARTH_DEVELOPER_EMAIL)) {
-    console.warn('HEARTH_DEVELOPER_EMAIL is not a valid email address; developer access was not changed.');
-  } else if (selectUserByEmail.get(HEARTH_DEVELOPER_EMAIL)) {
-    setDeveloperByEmail.run(HEARTH_DEVELOPER_EMAIL);
-  } else {
-    console.warn('HEARTH_DEVELOPER_EMAIL does not match an existing account; create the account before enabling developer access.');
-  }
-}
 
 const { createIdentityService } = require('./services/identity');
 const {
