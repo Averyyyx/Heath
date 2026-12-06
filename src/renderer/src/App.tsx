@@ -1340,6 +1340,7 @@ export default function App() {
                     }}
                     initialGroupFriendId={groupSeedFriendId}
                     onInitialGroupHandled={() => setGroupSeedFriendId(null)}
+                    onOpenDeveloperPanel={() => openSettingsTab('developer')}
                     onOpenConversation={(friend) => void handleOpenFriend(friend.username)}
                     onCreateGroup={(conversation) => {
                       setConversations((current) => [conversation, ...current.filter((item) => item.id !== conversation.id)]);
