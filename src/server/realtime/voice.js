@@ -31,7 +31,7 @@ function registerVoiceHandlers(socket, context) {
         if (![safeServerId, safeChannelId, recipientId].every(Number.isInteger) || recipientId === socket.user.id) return;
         try {
           const { channel, server, permissions } = ensureChannelAccess(safeServerId, safeChannelId, socket.user.id);
-          if (channel.type !== 'voice' || !hasPermission(permissions, PERMISSIONS.CONNECT_VOICE)) {
+          if (channel.type !== 'voice' || !hasPermission(permissions, PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.CONNECT_VOICE)) {
             return socket.emit('error', { message: 'Недостаточно прав для приглашения в голосовой канал.' });
           }
           const activeSession = db.prepare('SELECT id FROM voice_sessions WHERE channel_id = ? AND user_id = ?').get(safeChannelId, socket.user.id);
@@ -70,6 +70,10 @@ function registerVoiceHandlers(socket, context) {
           if (!hasPermission(access.permissions, PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.CONNECT_VOICE)) return socket.emit('error', { message: 'Недостаточно прав для голосового канала.' });
           if (typeof payload.sdp === 'string' && payload.sdp.includes('m=video') && !hasPermission(access.permissions, PERMISSIONS.STREAM)) {
             return socket.emit('error', { message: 'У вас нет права передавать видео или экран в этом канале.' });
+          }
+          const recipientAccess = ensureChannelAccess(serverId, safeChannelId, recipientId);
+          if (!hasPermission(recipientAccess.permissions, PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.CONNECT_VOICE)) {
+            return socket.emit('error', { message: 'У получателя больше нет доступа к этому голосовому каналу.' });
           }
           const sender = db.prepare('SELECT id FROM voice_sessions WHERE channel_id = ? AND user_id = ?').get(safeChannelId, socket.user.id);
           const recipient = db.prepare('SELECT id FROM voice_sessions WHERE channel_id = ? AND user_id = ?').get(safeChannelId, recipientId);
