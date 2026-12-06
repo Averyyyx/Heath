@@ -24,7 +24,7 @@ app.get('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
 
 app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
   const serverId = Number(req.params.serverId);
-  if (!Number.isFinite(serverId)) {
+  if (!Number.isSafeInteger(serverId) || serverId <= 0) {
     return res.status(400).json({ message: 'Invalid server id.' });
   }
   const payload = req.body || {};
