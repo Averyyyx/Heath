@@ -27,6 +27,7 @@ export type DeveloperUser = {
   badges: string[];
   is_banned: boolean;
   ban_reason: string;
+  ban_expires_at: string | null;
 };
 type DeveloperAccount = { email: string; username: string; display_name: string };
 type DeveloperPremiumState = { enabled: boolean; active: boolean };
