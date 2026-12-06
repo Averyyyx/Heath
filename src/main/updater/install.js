@@ -58,12 +58,24 @@ function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateSt
     }
   }
 
+  function quitAfterStoppedServer(message) {
+    try {
+      dialog.showErrorBox('Не удалось установить обновление Hearth', message);
+    } catch {
+      sendUpdateStatus('error', message);
+    }
+    app.isQuitting = true;
+    app.quit();
+  }
+
   async function launchAfterShutdown(installerPath, version) {
     const stopped = await stopEmbeddedServer();
     if (!stopped) return { status: 'error', version, message: 'Установка отменена: сервер Hearth ещё работает.' };
 
     if (!recordLaunchAttempt(installerPath, version)) {
-      return { status: 'error', version, message: 'Установка отменена: не удалось записать журнал обновления.' };
+      const message = 'Установка отменена: не удалось записать журнал обновления. Hearth будет закрыт; запустите его снова и повторите попытку.';
+      quitAfterStoppedServer(message);
+      return { status: 'error', version, message };
     }
     sendUpdateStatus('installing', `Устанавливаем Hearth ${version}…`, version);
     const options = { detached: true, stdio: 'ignore', windowsHide: true };
@@ -78,7 +90,9 @@ function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateSt
     recordLaunchFailure('quiet-launch-failed');
     sendUpdateStatus('install-fallback', 'Тихая установка не удалась. Откроется обычный установщик.', version);
     if (!recordLaunchAttempt(installerPath, version)) {
-      return { status: 'error', version, message: 'Не удалось сохранить состояние обычной установки.' };
+      const message = 'Не удалось сохранить состояние обычной установки. Hearth будет закрыт; запустите его снова и повторите попытку.';
+      quitAfterStoppedServer(message);
+      return { status: 'error', version, message };
     }
     const fallbackLaunch = await launchInstaller(installerPath, [], {
       detached: true,
@@ -92,8 +106,9 @@ function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateSt
     }
 
     recordLaunchFailure('visible-launch-failed');
-    const message = 'Не удалось запустить установщик. Попробуйте установить его вручную.';
+    const message = 'Не удалось запустить установщик. Hearth будет закрыт; запустите его снова и установите обновление вручную.';
     sendUpdateStatus('error', message, version);
+    quitAfterStoppedServer(message);
     return { status: 'error', version, message };
   }
 
