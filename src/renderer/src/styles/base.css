@@ -165,5 +165,5 @@ a:hover {
   border-radius: 50%;
   background: var(--surface);
 }
-.hr-avatar-confirmed-badge { color: #4388d5; }
-.hr-avatar-partner-badge { right: 8px; color: var(--accent); }
+.hr-avatar-confirmed-badge { right: 8px; color: #4388d5; }
+.hr-avatar-partner-badge { right: 22px; color: var(--accent); }
