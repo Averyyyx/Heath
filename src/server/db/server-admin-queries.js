@@ -53,7 +53,7 @@ function createServerAdminQueries(db) {
         (SELECT COUNT(*) FROM premium_subscriptions WHERE status = 'active' AND (renews_at IS NULL OR renews_at > CURRENT_TIMESTAMP)) AS active_subscriptions
     `),
     listAdminUsers: db.prepare(`
-      SELECT u.id, u.username, u.display_name, u.email, u.is_developer, u.created_at,
+      SELECT u.id, u.username, u.display_name, u.email, u.is_developer, u.badges, u.created_at,
         CASE WHEN b.user_id IS NOT NULL AND (b.expires_at IS NULL OR b.expires_at > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS is_banned,
         CASE WHEN b.expires_at IS NULL OR b.expires_at > CURRENT_TIMESTAMP THEN b.reason ELSE '' END AS ban_reason
       FROM users u
