@@ -58,7 +58,9 @@ function createUpdaterService({
             return { status: 'error', version: recovery.version, message };
           }
           if (recovery.status === 'corrupt') {
-            sendUpdateStatus('error', 'Журнал предыдущего обновления повреждён. Автоматическое восстановление пропущено.');
+            const message = 'Журнал предыдущего обновления повреждён. Автоматическая установка заблокирована; проверьте Hearth и запустите ручную проверку обновлений.';
+            sendUpdateStatus('error', message);
+            return { status: 'error', message };
           }
           if (recovery.status === 'installed') {
             sendUpdateStatus('up-to-date', `Обновление Hearth ${recovery.version} установлено.`, recovery.version);
