@@ -103,7 +103,7 @@ export function DeveloperPanel() {
         {!panel.servers.length && panel.status.type !== 'loading' && <p className="muted">Серверы не найдены.</p>}
       </section>
       <section className="hr-developer-audit">
-        <div className="hr-developer-user-heading"><strong>Последние действия</strong><span>Журнал модерации</span></div>
+        <div className="hr-developer-user-heading"><strong>Последние действия</strong><span>Журнал действий</span></div>
         {panel.audit.map((entry) => <article key={entry.id}>
           <strong>{entry.action === 'user.ban' ? 'Блокировка' : entry.action === 'user.unban' ? 'Разблокировка' : entry.action === 'developer.password.rotate' ? 'Смена пароля разработчика' : entry.action === 'developer.email.change' ? 'Смена email разработчика' : entry.action}</strong>
           <span>{entry.actor_username} → {entry.target_username || `ID ${entry.target_user_id ?? '—'}`}</span>
