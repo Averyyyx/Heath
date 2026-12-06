@@ -509,7 +509,7 @@
 .hr-ui-button.sm { min-height: 32px; padding: 0 10px; }
 .hr-ui-button.md { min-height: 36px; padding: 0 13px; }
 .hr-ui-button.lg { min-height: 44px; padding: 0 16px; }
-.hr-ui-button.primary { background: var(--accent); color: white; }
+.hr-ui-button.primary { background: var(--accent-gradient, var(--accent)); color: white; }
 .hr-ui-button.secondary { border-color: var(--border); background: var(--surface); color: var(--text); }
 .hr-ui-button.ghost { background: transparent; color: var(--text-muted); }
 .hr-ui-button.danger { background: var(--danger-soft); color: var(--danger); }
