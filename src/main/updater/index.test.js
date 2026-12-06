@@ -38,3 +38,11 @@ test('startup proceeds to normal release lookup after confirming the target vers
   assert.equal(result.status, 'error');
   assert.equal(state.getFetchCalls(), 1);
 });
+
+test('startup blocks automatic installation when the update journal is corrupt', async () => {
+  const state = createService({ status: 'corrupt' });
+  const result = await state.service.checkForUpdates({ startup: true, interactive: false });
+
+  assert.equal(result.status, 'error');
+  assert.equal(state.getFetchCalls(), 0);
+});
