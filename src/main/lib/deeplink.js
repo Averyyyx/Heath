@@ -5,6 +5,9 @@ function parseHearthDeepLink(rawUrl) {
     const url = new URL(rawUrl);
     if (url.protocol !== 'hearth:') return null;
     const parts = url.pathname.split('/').filter(Boolean);
+    if (url.hostname === 'invite' && /^[A-Za-z0-9_-]{40,60}$/.test(parts[0] || '') && parts.length === 1) {
+      return { type: 'invite', token: parts[0] };
+    }
     if (url.hostname === 'dm' && /^\d+$/.test(parts[0] || '')) {
       if (parts.length === 1) return { type: 'dm', conversationId: Number(parts[0]) };
       if (parts[1] === 'message' && /^\d+$/.test(parts[2] || '')) {
