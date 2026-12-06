@@ -773,7 +773,7 @@ const routeContext = {
   path, processDmAttachment, processServerAttachment, randomBytes, randomUUID,
   normalizeBadges, removeFileSafe, removeRoleFromMember, sanitizeUser, selectActiveSubscription, selectAttachmentById,
   selectChannelById, selectChannelReadState, selectMessageWithAuthor, selectPremiumBalance, selectPremiumPlanById,
-  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, selectActiveUserBan, upsertUserBan, deleteUserBan, insertAdminAuditLog, listAdminAuditLog, listAdminUsers, countAdminUsers, banUser, unbanUser, getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
+  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, selectActiveUserBan, upsertUserBan, deleteUserBan, insertAdminAuditLog, listAdminAuditLog, listAdminUsers, countAdminUsers, banUser, unbanUser, getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, changeDeveloperEmail, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
   selectServerMember, selectServerMessageWithAuthor, selectUserById, serializeChannel, serializeMessage, serializeServerEntity,
   serializeServerMessage, server, session, updateConversationRead, updatePremiumTransactionStatus,
   updateServerProfile, updateServerSettingsRecord, upload, uploadsDir, upsertChannelReadState,
