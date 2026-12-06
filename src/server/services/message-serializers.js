@@ -17,18 +17,20 @@ function createMessageSerializers({
     if (!replyToMessageId) return null;
     const row = scope === 'dm'
       ? db.prepare(`
-          SELECT m.id, m.content, m.attachment, u.id AS author_id, u.username, u.display_name, u.is_developer, u.badges AS user_badges
-          FROM messages m JOIN users u ON u.id = m.author_id WHERE m.id = ?
+          SELECT m.id, m.content, m.attachment, u.id AS author_id, u.username, u.display_name, u.is_developer, u.badges AS user_badges,
+                 CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
+          FROM messages m JOIN users u ON u.id = m.author_id LEFT JOIN user_bans ub ON ub.user_id = u.id WHERE m.id = ?
         `).get(replyToMessageId)
       : db.prepare(`
-          SELECT sm.id, sm.content, sm.attachment, u.id AS author_id, u.username, u.display_name, u.is_developer
-          FROM server_messages sm JOIN users u ON u.id = sm.author_id WHERE sm.id = ?
+          SELECT sm.id, sm.content, sm.attachment, u.id AS author_id, u.username, u.display_name, u.is_developer, u.badges AS user_badges,
+                 CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
+          FROM server_messages sm JOIN users u ON u.id = sm.author_id LEFT JOIN user_bans ub ON ub.user_id = u.id WHERE sm.id = ?
         `).get(replyToMessageId);
     if (!row) return null;
     return {
       id: row.id,
       content: row.content || (row.attachment ? (serializeAttachment(row.attachment)?.name || 'Вложение') : ''),
-      author: { id: row.author_id, username: row.username, display_name: row.display_name, badges: normalizeUserBadges(row.user_badges, row.is_developer) }
+      author: { id: row.author_id, username: row.username, display_name: row.display_name, badges: normalizeUserBadges(row.user_badges, row.is_developer), is_banned: Boolean(row.author_is_banned) }
     };
   }
 
@@ -63,7 +65,8 @@ function createMessageSerializers({
         avatar_url: row.avatar_url,
         avatar_color: row.avatar_color || '#D97757',
         avatar_preset: Number.isInteger(row.avatar_preset) ? row.avatar_preset : 0,
-        badges: row.is_developer ? ['dev'] : []
+        badges: normalizeUserBadges(row.user_badges, row.is_developer),
+        is_banned: Boolean(row.author_is_banned)
       },
       content: row.content,
       attachment: serializeAttachment(row.attachment),
@@ -95,7 +98,8 @@ function createMessageSerializers({
         avatar_url: row.avatar_url,
         avatar_color: row.avatar_color || '#D97757',
         avatar_preset: Number.isInteger(row.avatar_preset) ? row.avatar_preset : 0,
-        badges: row.is_developer ? ['dev'] : []
+        badges: normalizeUserBadges(row.user_badges, row.is_developer),
+        is_banned: Boolean(row.author_is_banned)
       },
       content: row.content,
       attachment: serializeAttachment(row.attachment),
