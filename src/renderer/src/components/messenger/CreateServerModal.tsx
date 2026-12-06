@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { motion } from 'framer-motion';
+import { motionTransition } from '../../lib/motion';
 import { Input, Textarea } from '../ui';
 
 type CreateServerModalStatus = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
