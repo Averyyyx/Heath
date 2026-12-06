@@ -1,6 +1,6 @@
 'use strict';
 
-function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateStatus }) {
+function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateStatus, stopServer = async () => ({ stopped: true }) }) {
   function launchInstaller(installerPath, args, options) {
     return new Promise((resolve) => {
       let child;
@@ -23,38 +23,54 @@ function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateSt
     });
   }
 
-  async function installUpdate(installerPath, version, { silent = false } = {}) {
-    if (silent) {
-      sendUpdateStatus('installing', `Устанавливаем Hearth ${version}…`, version);
-      const options = {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: true
-      };
-      const silentLaunch = await launchInstaller(installerPath, ['/S', '--updated'], options);
-      if (silentLaunch.started) {
-        app.isQuitting = true;
-        app.quit();
-        return { status: 'installing', version, message: 'Установка обновления запущена.' };
+  async function stopEmbeddedServer() {
+    sendUpdateStatus('stopping-server', 'Завершаем Hearth перед установкой…');
+    try {
+      const result = await stopServer();
+      if (result?.stopped === false) {
+        throw new Error('Встроенный сервер не завершился. Установка отменена, чтобы не повредить файлы Hearth.');
       }
-
-      console.warn('Silent update install failed:', silentLaunch.error?.message || 'spawn failed');
-      sendUpdateStatus('install-fallback', 'Тихая установка не удалась. Откроется обычный установщик.', version);
-      const fallbackLaunch = await launchInstaller(installerPath, [], {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: false
-      });
-      if (fallbackLaunch.started) {
-        app.isQuitting = true;
-        app.quit();
-        return { status: 'installing', version, message: 'Открылся обычный установщик.' };
-      }
-
-      const message = 'Не удалось запустить установщик. Попробуйте установить его вручную.';
-      sendUpdateStatus('error', message, version);
-      return { status: 'error', version, message };
+      return true;
+    } catch (error) {
+      const message = error.message || 'Не удалось безопасно завершить встроенный сервер.';
+      sendUpdateStatus('error', message);
+      return false;
     }
+  }
+
+  async function launchAfterShutdown(installerPath, version) {
+    const stopped = await stopEmbeddedServer();
+    if (!stopped) return { status: 'error', version, message: 'Установка отменена: сервер Hearth ещё работает.' };
+
+    sendUpdateStatus('installing', `Устанавливаем Hearth ${version}…`, version);
+    const options = { detached: true, stdio: 'ignore', windowsHide: true };
+    const silentLaunch = await launchInstaller(installerPath, ['/S', '--updated'], options);
+    if (silentLaunch.started) {
+      app.isQuitting = true;
+      app.quit();
+      return { status: 'installing', version, message: 'Установка обновления запущена.' };
+    }
+
+    console.warn('Silent update install failed:', silentLaunch.error?.message || 'spawn failed');
+    sendUpdateStatus('install-fallback', 'Тихая установка не удалась. Откроется обычный установщик.', version);
+    const fallbackLaunch = await launchInstaller(installerPath, [], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: false
+    });
+    if (fallbackLaunch.started) {
+      app.isQuitting = true;
+      app.quit();
+      return { status: 'installing', version, message: 'Открылся обычный установщик.' };
+    }
+
+    const message = 'Не удалось запустить установщик. Попробуйте установить его вручную.';
+    sendUpdateStatus('error', message, version);
+    return { status: 'error', version, message };
+  }
+
+  async function installUpdate(installerPath, version, { silent = false } = {}) {
+    if (silent) return launchAfterShutdown(installerPath, version);
 
     const mainWindow = getMainWindow();
     const choice = await dialog.showMessageBox(
@@ -77,7 +93,7 @@ function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateSt
         message: `Обновление ${version} готово к установке. Можно вернуться к нему позже.`
       };
     }
-    return installUpdate(installerPath, version, { silent: true });
+    return launchAfterShutdown(installerPath, version);
   }
 
   return { installUpdate };
