@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { MessageCircle, Search, Pin, Phone, Monitor, X, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
 import { Button, Input, Textarea } from '../../components/ui';
@@ -13,6 +13,9 @@ import {
   AttachmentPreview
 } from '../../components/messenger/MessageComponents';
 import type { DirectMessagesViewProps } from './DirectMessagesView.types';
+import { useVirtualizedList } from '../../lib/useVirtualizedList';
+
+const getDirectMessageKey = (message: { id: number }) => message.id;
 
 export function DirectMessagesView({
   showConversationList, onFindFriends, conversations, activeConversationId,
@@ -29,6 +32,7 @@ export function DirectMessagesView({
 }: DirectMessagesViewProps) {
     const messageStreamRef = useRef<HTMLDivElement>(null);
     const previousScrollHeightRef = useRef<number | null>(null);
+    const virtualMessages = useVirtualizedList(activeMessages, messageStreamRef, getDirectMessageKey, 112, 8);
 
     useLayoutEffect(() => {
       const previousHeight = previousScrollHeightRef.current;
@@ -139,18 +143,20 @@ export function DirectMessagesView({
                   )) : <p>Ничего не найдено в загруженной истории.</p>}
                 </div>}
               </div>}
-              <div className="message-stream" ref={messageStreamRef} onScroll={handleMessageStreamScroll}>
+              <div className="message-stream virtualized-message-stream" ref={messageStreamRef} onScroll={handleMessageStreamScroll}>
                 {loadingMessages && <p className="muted">Загружаем…</p>}
-                {loadingOlderMessages && <p className="muted message-history-loading" role="status">Загружаем предыдущие сообщения…</p>}
-                {!loadingMessages &&
-                  activeMessages.map((message, index) => {
+                {loadingOlderMessages && <span className="message-history-loading" role="status">Загружаем предыдущие сообщения…</span>}
+                {!loadingMessages && <>
+                  <div className="virtual-message-spacer" aria-hidden="true" style={{ height: virtualMessages.topPadding }} />
+                  {activeMessages.slice(virtualMessages.startIndex, virtualMessages.endIndex).map((message, visibleIndex) => {
+                    const index = virtualMessages.startIndex + visibleIndex;
                     const previous = activeMessages[index - 1];
                     const grouped = Boolean(previous && previous.author.id === message.author.id &&
                       new Date(message.created_at).getTime() - new Date(previous.created_at).getTime() < 5 * 60 * 1000);
                     const authorName = message.author.display_name || message.author.username;
                     const dayChanged = !previous || getMessageDayKey(previous.created_at) !== getMessageDayKey(message.created_at);
                     return (
-                      <Fragment key={message.id}>
+                      <div key={message.id} className="virtual-message-item" data-virtual-key={message.id} ref={(node) => virtualMessages.registerRow(message.id, node)}>
                         {dayChanged && <div className="message-day-divider"><span>{getMessageDayLabel(message.created_at)}</span></div>}
                         <article id={`hr-message-${message.id}`} className={`message-row ${grouped ? 'grouped' : ''} ${animatedMessageIds.includes(`dm:${message.id}`) ? 'message-arrived' : ''}`}
                           onContextMenu={(event) => openMessageMenu(event, message, 'dm')}>
@@ -169,9 +175,11 @@ export function DirectMessagesView({
                             {activeConversation?.type === 'dm' && message.author.id === user.id && index === activeMessages.map((item) => item.author.id === user.id).lastIndexOf(true) && ((activeConversation.participants.find((participant) => participant.id !== user.id)?.last_read_message_id || 0) < message.id) && <small className="message-delivery-state">{(message.delivery?.delivered_count || 0) > 0 ? `Доставлено ${message.delivery?.delivered_count}/${message.delivery?.recipient_count}` : 'Отправлено'}</small>}
                           </div>
                         </article>
-                      </Fragment>
+                      </div>
                     );
                   })}
+                  <div className="virtual-message-spacer" aria-hidden="true" style={{ height: virtualMessages.bottomPadding }} />
+                </>}
               </div>
               {typingUser && <div className="typing-indicator">{typingUser.display_name || typingUser.username} печатает…</div>}
               {callError && <p className="status error call-error">{callError}</p>}
