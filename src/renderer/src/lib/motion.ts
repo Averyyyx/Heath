@@ -1,13 +1,20 @@
-export type MotionDuration = 'fast' | 'normal' | 'slow' | 'enter';
+export type MotionDuration = 'press' | 'fast' | 'normal' | 'slow' | 'enter' | 'stagger' | 'delay' | 'glow' | 'intro' | 'call' | 'pulse';
 export type MotionCurve = 'standard' | 'out' | 'spring';
 
 type Bezier = [number, number, number, number];
 
 const FALLBACK_DURATIONS: Record<MotionDuration, number> = {
+  press: 0.08,
   fast: 0.12,
   normal: 0.2,
   slow: 0.32,
-  enter: 0.28
+  enter: 0.28,
+  stagger: 0.35,
+  delay: 0.4,
+  glow: 0.65,
+  intro: 0.9,
+  call: 1.2,
+  pulse: 1.8
 };
 
 const FALLBACK_CURVES: Record<MotionCurve, Bezier> = {
