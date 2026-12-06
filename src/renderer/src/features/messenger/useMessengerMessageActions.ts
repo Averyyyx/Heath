@@ -1,7 +1,6 @@
 import type { Dispatch, MutableRefObject, SetStateAction, MouseEvent as ReactMouseEvent } from 'react';
 import type { Socket } from 'socket.io-client';
 import { apiFetch } from '../../lib/api';
-import { playHearthSound } from '../../lib/sounds';
 import type { Channel, ChannelMessage, Message, Server, User } from '../../types';
 import { type MessageStore, type ChannelMessageStore } from './message-store';
 import { useMessengerSendActions } from './useMessengerSendActions';

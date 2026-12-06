@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { getSocket } from '../../lib/socket';
 import type { ChannelMessage, Conversation, Message, MessageDelivery, MessagePin, MessageReaction, User } from '../../types';
-import { appendUniqueMessage, appendUniqueChannelMessage, type MessageStore, type ChannelMessageStore } from './message-store';
+import { appendUniqueMessage, appendUniqueChannelMessage } from './message-store';
 import type { MessengerSocketEventsOptions } from './useMessengerSocketEvents.types';
 type Options = Pick<MessengerSocketEventsOptions,
   'user' | 'activeConversationId' | 'setConversations' | 'setMessageStore' |

@@ -1,5 +1,4 @@
-import { useEffect, type MutableRefObject } from 'react';
-import type { Socket } from 'socket.io-client';
+import { useEffect } from 'react';
 import { getSocket } from '../../lib/socket';
 import { useMessengerMessageSocketEvents } from './useMessengerMessageSocketEvents';
 import { useMessengerCallSocketEvents } from './useMessengerCallSocketEvents';

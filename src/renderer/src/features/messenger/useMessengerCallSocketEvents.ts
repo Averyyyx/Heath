@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { getSocket } from '../../lib/socket';
 import type { SignalData } from 'simple-peer';
 import { playHearthSound } from '../../lib/sounds';
-import type { Conversation } from '../../types';
 import type { MessengerSocketEventsOptions } from './useMessengerSocketEvents.types';
 type Options = Pick<MessengerSocketEventsOptions,
   'user' | 'activeConversationId' | 'incomingCall' | 'onIncomingCallHandled' |
