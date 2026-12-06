@@ -2,7 +2,7 @@
 
 ## Cursor-based history pages
 
-Direct-message history loads in pages of 40; channel history loads in pages of 50. The message endpoints accept a positive `beforeId` cursor and return `hasMore` plus `nextBeforeId`. The cursor is the oldest message in the returned ascending page, so new messages arriving while the user reads older history do not shift the pagination boundary.
+Direct-message history loads in pages of 40; channel history loads in pages of 50. The message endpoints accept a positive `beforeId` cursor and return `hasMore` plus `nextBeforeId`. The cursor is the oldest message in the returned ascending page, so new messages arriving while the user reads older history do not shift the pagination boundary. SQLite has composite descending indexes on `(conversation_id, id)` and `(channel_id, id)` to support the corresponding cursor scans.
 
 Legacy `offset` requests remain supported for compatibility. Cursor values are validated and invalid cursors receive HTTP 400. Page limits are bounded by the route (100 for direct messages, 200 for channels).
 
