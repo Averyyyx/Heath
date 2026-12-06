@@ -33,10 +33,11 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>([]);
   const [groupTitle, setGroupTitle] = useState('');
   const [friendContextMenu, setFriendContextMenu] = useState<{ x: number; y: number; record: FriendRecord } | null>(null);
-  const [friendBanStatus, setFriendBanStatus] = useState<{ userId: number; banned: boolean; reason: string; loading: boolean; error?: string } | null>(null);
+  const [friendBanStatus, setFriendBanStatus] = useState<{ userId: number; banned: boolean; reason: string; expiresAt: string | null; loading: boolean; error?: string } | null>(null);
   const [friendBadges, setFriendBadges] = useState<{ userId: number; badges: string[]; loading: boolean; error?: string } | null>(null);
   const [banDialogTarget, setBanDialogTarget] = useState<FriendRecord | null>(null);
   const [banReason, setBanReason] = useState('');
+  const [banExpiresAt, setBanExpiresAt] = useState('');
   const [banActionLoading, setBanActionLoading] = useState(false);
   const isDeveloper = user.badges?.includes('dev') === true;
 
@@ -58,9 +59,9 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
       .then(async (response) => {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.message || 'Не удалось получить состояние блокировки.');
-        setFriendBanStatus({ userId: targetId, banned: Boolean(payload.banned), reason: payload.reason || '', loading: false });
+        setFriendBanStatus({ userId: targetId, banned: Boolean(payload.banned), reason: payload.reason || '', expiresAt: payload.expires_at || null, loading: false });
       })
-      .catch((error) => setFriendBanStatus({ userId: targetId, banned: false, reason: '', loading: false, error: (error as Error).message }));
+      .catch((error) => setFriendBanStatus({ userId: targetId, banned: false, reason: '', expiresAt: null, loading: false, error: (error as Error).message }));
     await Promise.all([badgeRequest, banRequest]);
   }
 
@@ -94,14 +95,15 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
       const response = await apiFetch(`/api/admin/users/${banDialogTarget.user.id}/ban`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason: banReason.trim() })
+        body: JSON.stringify({ reason: banReason.trim(), expiresAt: banExpiresAt ? new Date(banExpiresAt).toISOString() : null })
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось заблокировать пользователя.');
-      setFriendBanStatus({ userId: banDialogTarget.user.id, banned: true, reason: payload.reason || banReason.trim(), loading: false });
+      setFriendBanStatus({ userId: banDialogTarget.user.id, banned: true, reason: payload.reason || banReason.trim(), expiresAt: payload.expires_at || null, loading: false });
       setBanDialogTarget(null);
       setBanReason('');
-      setStatus({ type: 'success', message: 'Пользователь заблокирован. Его активные подключения закрыты.' });
+      setBanExpiresAt('');
+      setStatus({ type: 'success', message: payload.expires_at ? `Блокировка действует до ${new Date(payload.expires_at.replace(' ', 'T') + 'Z').toLocaleString()}.` : 'Пользователь заблокирован бессрочно.' });
     } catch (error) {
       setStatus({ type: 'error', message: (error as Error).message });
     } finally {
@@ -116,7 +118,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
       const response = await apiFetch(`/api/admin/users/${record.user.id}/ban`, { method: 'DELETE' });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось снять блокировку.');
-      setFriendBanStatus({ userId: record.user.id, banned: false, reason: '', loading: false });
+      setFriendBanStatus({ userId: record.user.id, banned: false, reason: '', expiresAt: null, loading: false });
       setStatus({ type: 'success', message: 'Блокировка пользователя снята.' });
       setFriendContextMenu(null);
     } catch (error) {
@@ -398,13 +400,14 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
               <span className="hr-developer-context-note">Не удалось проверить блокировку: {friendBanStatus.error}</span>
             ) : friendBanStatus?.userId === friendContextMenu.record.user.id && friendBanStatus.banned ? (
               <>
-                <span className="hr-developer-context-note">Заблокирован: {friendBanStatus.reason}</span>
+                <span className="hr-developer-context-note">Заблокирован: {friendBanStatus.reason} · {friendBanStatus.expiresAt ? `до ${new Date(friendBanStatus.expiresAt.replace(' ', 'T') + 'Z').toLocaleString()}` : 'бессрочно'}</span>
                 <MenuAction icon={<Unlock size={15} />} label="Снять блокировку" onClick={() => void removeFriendBan(friendContextMenu.record)} />
               </>
             ) : (
               <MenuAction icon={<Ban size={15} />} label="Заблокировать пользователя" onClick={() => {
                 setBanDialogTarget(friendContextMenu.record);
                 setBanReason('');
+                setBanExpiresAt('');
                 setFriendContextMenu(null);
               }} />
             )}
@@ -421,6 +424,10 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
         <p>Пользователь @{banDialogTarget.user.username} будет отключён от активных сессий и голосовых комнат. Его сообщения сохранятся.</p>
         <label className="hr-developer-context-reason">Причина блокировки
           <Input autoFocus maxLength={500} value={banReason} onChange={(event) => setBanReason(event.target.value)} placeholder="Опишите причину" />
+        </label>
+        <label className="hr-developer-context-reason">Срок блокировки
+          <Input type="datetime-local" value={banExpiresAt} onChange={(event) => setBanExpiresAt(event.target.value)} />
+          <small>Оставьте пустым для бессрочной блокировки</small>
         </label>
       </Modal>}
       </main>
