@@ -246,7 +246,7 @@ export function MessengerWorkspace({
           loadingMessages={loadingMessages}
           hasMoreMessages={activeConversationId ? messagePages[activeConversationId]?.hasMore === true : false}
           loadingOlderMessages={activeConversationId ? messagePages[activeConversationId]?.loadingOlder === true : false}
-          onLoadOlderMessages={() => { if (activeConversationId) void loadOlderMessages(activeConversationId); }}
+          onLoadOlderMessages={() => activeConversationId ? loadOlderMessages(activeConversationId) : Promise.resolve(false)}
           activeMessages={activeMessages}
           animatedMessageIds={animatedMessageIds}
           openMessageMenu={openMessageMenu}
@@ -286,9 +286,9 @@ export function MessengerWorkspace({
           loadingChannelMessages={loadingChannelMessages}
           hasMoreChannelMessages={activeChannelId ? channelPages[activeChannelId]?.hasMore === true : false}
           loadingOlderChannelMessages={activeChannelId ? channelPages[activeChannelId]?.loadingOlder === true : false}
-          onLoadOlderChannelMessages={() => {
-            if (activeServerId && activeChannelId) void loadOlderChannelMessages(activeServerId, activeChannelId);
-          }}
+          onLoadOlderChannelMessages={() => activeServerId && activeChannelId
+            ? loadOlderChannelMessages(activeServerId, activeChannelId)
+            : Promise.resolve(false)}
           activeChannelMessages={activeChannelMessages}
           animatedMessageIds={animatedMessageIds}
           openMessageMenu={openMessageMenu}
