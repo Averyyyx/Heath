@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { createUpdateInstaller } = require('./install');
 
-function createInstaller({ stopResult = { stopped: true } } = {}) {
+function createInstaller({ stopResult = { stopped: true }, updateState = null } = {}) {
   const events = [];
   let quitCount = 0;
   let spawnCount = 0;
@@ -24,7 +24,8 @@ function createInstaller({ stopResult = { stopped: true } } = {}) {
     stopServer: async () => {
       events.push('stop-server');
       return stopResult;
-    }
+    },
+    updateState
   });
   return { installer, events, getQuitCount: () => quitCount, getSpawnCount: () => spawnCount };
 }
@@ -65,4 +66,31 @@ test('choosing Later does not stop the server or launch the installer', async ()
   assert.equal(result.status, 'downloaded');
   assert.equal(stopCalls, 0);
   assert.equal(spawnCalls, 0);
+});
+
+test('update journal is persisted before the installer process is spawned', async () => {
+  const events = [];
+  const state = createInstaller({
+    updateState: {
+      markLaunching({ version, installerPath }) {
+        events.push(`journal:${version}:${installerPath.split('/').pop()}`);
+      },
+      markFailed() {}
+    }
+  });
+  const result = await state.installer.installUpdate('/tmp/Hearth-0.2.0-Setup.exe', '0.2.0', { silent: true });
+
+  assert.equal(result.status, 'installing');
+  assert.deepEqual(events, ['journal:0.2.0:Hearth-0.2.0-Setup.exe']);
+});
+
+test('installer does not launch when the update journal cannot be written', async () => {
+  const state = createInstaller({
+    updateState: { markLaunching() { throw new Error('disk full'); } }
+  });
+  const result = await state.installer.installUpdate('/tmp/Hearth-0.2.0-Setup.exe', '0.2.0', { silent: true });
+
+  assert.equal(result.status, 'error');
+  assert.equal(state.getSpawnCount(), 0);
+  assert.equal(state.getQuitCount(), 0);
 });
