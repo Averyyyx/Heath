@@ -120,7 +120,10 @@ export function MessengerWorkspace({
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const channelComposerRef = useRef<HTMLTextAreaElement>(null);
 
-  const { fetchConversations, fetchServers, loadMessages, loadChannelMessages } = useMessengerWorkspaceData({
+  const {
+    fetchConversations, fetchServers, loadMessages, loadOlderMessages,
+    loadChannelMessages, loadOlderChannelMessages, messagePages, channelPages
+  } = useMessengerWorkspaceData({
     user, openConversationId, openServerId, activeConversationId, activeServerId,
     setConversations, setActiveConversationId, setServers, setActiveServerId,
     setMessageStore, setLoadingMessages, setChannelMessages, setLoadingChannelMessages
@@ -239,6 +242,9 @@ export function MessengerWorkspace({
           messageSearchResults={messageSearchResults}
           jumpToSearchResult={jumpToSearchResult}
           loadingMessages={loadingMessages}
+          hasMoreMessages={activeConversationId ? messagePages[activeConversationId]?.hasMore === true : false}
+          loadingOlderMessages={activeConversationId ? messagePages[activeConversationId]?.loadingOlder === true : false}
+          onLoadOlderMessages={() => { if (activeConversationId) void loadOlderMessages(activeConversationId); }}
           activeMessages={activeMessages}
           animatedMessageIds={animatedMessageIds}
           openMessageMenu={openMessageMenu}
@@ -276,6 +282,11 @@ export function MessengerWorkspace({
           pinnedMessages={pinnedMessages}
           setPinnedPanelOpen={setPinnedPanelOpen}
           loadingChannelMessages={loadingChannelMessages}
+          hasMoreChannelMessages={activeChannelId ? channelPages[activeChannelId]?.hasMore === true : false}
+          loadingOlderChannelMessages={activeChannelId ? channelPages[activeChannelId]?.loadingOlder === true : false}
+          onLoadOlderChannelMessages={() => {
+            if (activeServerId && activeChannelId) void loadOlderChannelMessages(activeServerId, activeChannelId);
+          }}
           activeChannelMessages={activeChannelMessages}
           animatedMessageIds={animatedMessageIds}
           openMessageMenu={openMessageMenu}
