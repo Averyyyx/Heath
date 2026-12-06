@@ -394,6 +394,13 @@ const messageLimiter = createRateLimiter(
   userScopedKey
 );
 
+const deliveryLimiter = createRateLimiter(
+  15 * 1000,
+  240,
+  'Too many delivery receipts',
+  userScopedKey
+);
+
 const friendActionLimiter = createRateLimiter(
   15 * 60 * 1000,
   30,
@@ -760,7 +767,7 @@ const routeContext = {
   insertMessageDelivery, insertMessagePin, insertMessageReaction, insertPremiumSubscription, insertPremiumTransaction,
   insertRole, insertServer, insertServerMember, io, listChannelMessages, deleteRole, updateRole,
   listChannelPins, listChannelsForServer, listDmPins, listMessages, listServerMembersSerialized,
-  listServersForUser, listVoiceParticipants, messageLimiter, passport,
+  listServersForUser, listVoiceParticipants, messageLimiter, deliveryLimiter, passport,
   path, processDmAttachment, processServerAttachment, randomBytes, randomUUID,
   normalizeBadges, removeFileSafe, removeRoleFromMember, sanitizeUser, selectActiveSubscription, selectAttachmentById,
   selectChannelById, selectChannelReadState, selectMessageWithAuthor, selectPremiumBalance, selectPremiumPlanById,

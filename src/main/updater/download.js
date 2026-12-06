@@ -70,7 +70,7 @@ function createUpdateDownloader({
     if (typeof expectedHash !== 'string' || !/^[a-f0-9]{64}$/i.test(expectedHash)) {
       throw new Error('Для установщика не задана корректная контрольная сумма SHA-256.');
     }
-    if (typeof version !== 'string' || !/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.test(version)) {
+    if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)) {
       throw new Error('Некорректная версия обновления.');
     }
     const downloadUrl = requireHttpsUrl(asset.browser_download_url, 'установщика');

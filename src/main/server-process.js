@@ -153,7 +153,6 @@ function createServerProcessService({
       const onExit = () => finish(true);
       const timer = schedule(() => finish(false), timeoutMs);
       child.once('exit', onExit);
-      timer?.unref?.();
     });
   }
 

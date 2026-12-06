@@ -1,4 +1,5 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { acknowledgeDelivered } from './deliveryReceipts';
 import { apiFetch } from '../../lib/api';
 import type { ChannelMessage, Conversation, Message, Server, User } from '../../types';
 import type { MessageStore, ChannelMessageStore } from './message-store';
@@ -100,11 +101,7 @@ export function useMessengerWorkspaceData({
       });
       const incomingIds = messages.filter((message) => message.author.id !== user.id).map((message) => message.id);
       if (incomingIds.length) {
-        void apiFetch(`/api/conversations/${conversationId}/delivered`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messageIds: incomingIds })
-        }).catch(() => {});
+        acknowledgeDelivered(conversationId, incomingIds);
       }
     } catch (error) {
       console.error(error);
@@ -135,11 +132,7 @@ export function useMessengerWorkspaceData({
       });
       const incomingIds = older.filter((message) => message.author.id !== user.id).map((message) => message.id);
       if (incomingIds.length) {
-        void apiFetch(`/api/conversations/${conversationId}/delivered`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messageIds: incomingIds })
-        }).catch(() => {});
+        acknowledgeDelivered(conversationId, incomingIds);
       }
     } catch (error) {
       console.error(error);
