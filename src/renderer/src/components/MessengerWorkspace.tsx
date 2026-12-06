@@ -221,6 +221,7 @@ export function MessengerWorkspace({
           conversations={conversations}
           activeConversationId={activeConversationId}
           openMessageId={openMessageId ?? null}
+          messageHistoryReady={activeConversationId ? Boolean(messagePages[activeConversationId]) : false}
           setActiveConversationId={setActiveConversationId}
           activeConversation={activeConversation}
           user={user}
@@ -273,6 +274,7 @@ export function MessengerWorkspace({
           activeServer={activeServer}
           activeChannelId={activeChannelId}
           openMessageId={openMessageId ?? null}
+          channelHistoryReady={activeChannelId ? Boolean(channelPages[activeChannelId]) : false}
           setActiveChannelId={setActiveChannelId}
           onOpenSettings={onOpenSettings}
           onEditChannel={onEditChannel}
