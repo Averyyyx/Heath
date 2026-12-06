@@ -16,13 +16,16 @@ function createServerProcessService({
   isDevAccountEnabled,
   maxRestarts = 5,
   schedule = setTimeout,
-  cancelSchedule = clearTimeout
+  cancelSchedule = clearTimeout,
+  stopGracePeriodMs = 5000,
+  forceStopWaitMs = 1500
 }) {
   let serverProcess = null;
   let serverReady = false;
   let serverRestarts = 0;
   let restartTimer = null;
   let stopped = false;
+  let stoppingPromise = null;
 
   const { waitForServer } = createServerReadiness({
     http,
@@ -98,15 +101,13 @@ function createServerProcessService({
     child.once('spawn', () => { childSpawned = true; });
     child.on('error', (error) => {
       console.error('Server process error:', error);
-      // A failed spawn does not emit `exit`; release the single-process guard so
-      // readiness fails promptly instead of waiting on a dead ChildProcess.
       if (!childSpawned && serverProcess === child) serverProcess = null;
     });
     child.on('exit', (code, signal) => {
       console.log(`Server process exited with code ${code} and signal ${signal}`);
       if (serverProcess === child) serverProcess = null;
 
-      const crashed = code !== 0 && signal !== 'SIGTERM';
+      const crashed = code !== 0 && signal !== 'SIGTERM' && signal !== 'SIGKILL';
       if (!crashed || !serverReady || stopped || app.isQuitting) return;
 
       console.error('Server crashed! Exit code:', code);
@@ -135,17 +136,70 @@ function createServerProcessService({
     console.log('Server process started with PID:', child.pid);
   }
 
-  function stop() {
+  function waitForExit(child, timeoutMs) {
+    if (serverProcess !== child || child.exitCode !== null || child.signalCode !== null) {
+      return Promise.resolve(true);
+    }
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (exited) => {
+        if (settled) return;
+        settled = true;
+        cancelSchedule(timer);
+        child.removeListener('exit', onExit);
+        resolve(exited);
+      };
+      const onExit = () => finish(true);
+      const timer = schedule(() => finish(false), timeoutMs);
+      child.once('exit', onExit);
+      timer?.unref?.();
+    });
+  }
+
+  function stop({ gracePeriodMs = stopGracePeriodMs, forceWaitMs = forceStopWaitMs } = {}) {
     stopped = true;
     if (restartTimer !== null) {
       cancelSchedule(restartTimer);
       restartTimer = null;
     }
-    if (serverProcess) {
-      const child = serverProcess;
-      serverProcess = null;
-      child.kill('SIGTERM');
+    if (stoppingPromise) return stoppingPromise;
+
+    const child = serverProcess;
+    if (!child) {
+      stoppingPromise = Promise.resolve({ stopped: true, forced: false });
+      return stoppingPromise;
     }
+
+    stoppingPromise = (async () => {
+      let exited = false;
+      try {
+        const gracefulExit = waitForExit(child, gracePeriodMs);
+        child.kill('SIGTERM');
+        exited = await gracefulExit;
+      } catch (error) {
+        console.warn('Could not gracefully stop embedded server:', error.message);
+      }
+
+      let forced = false;
+      if (!exited) {
+        forced = true;
+        try {
+          const forcedExit = waitForExit(child, forceWaitMs);
+          child.kill('SIGKILL');
+          exited = await forcedExit;
+        } catch (error) {
+          console.error('Could not force-stop embedded server:', error.message);
+        }
+      }
+
+      if (!exited) {
+        console.error('Embedded server did not exit before the shutdown deadline.');
+      }
+      return { stopped: exited, forced };
+    })();
+
+    return stoppingPromise;
   }
 
   return {
