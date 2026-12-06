@@ -56,11 +56,36 @@ export function useVirtualizedList<T>(
     return result;
   }, [items, getKey, estimatedHeight, itemGap, measurementVersion]);
 
+  const offsetsRef = useRef(offsets);
+  const itemsLengthRef = useRef(items.length);
+  const viewportHeightRef = useRef(viewportHeight);
+  offsetsRef.current = offsets;
+  itemsLengthRef.current = items.length;
+  viewportHeightRef.current = viewportHeight;
+
   const firstVisible = findIndexAtOffset(offsets, scrollTop);
   const lastVisible = findIndexAtOffset(offsets, scrollTop + viewportHeight);
   const startIndex = Math.max(0, firstVisible - overscan);
   const endIndex = Math.min(items.length, lastVisible + overscan + 1);
+  const rangeRef = useRef({ startIndex, endIndex });
+  rangeRef.current = { startIndex, endIndex };
   firstVisibleIndexRef.current = firstVisible;
+
+  const updateRangeFromContainer = useCallback(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const currentScrollTop = container.scrollTop;
+    const currentOffsets = offsetsRef.current;
+    const currentFirst = findIndexAtOffset(currentOffsets, currentScrollTop);
+    const currentLast = findIndexAtOffset(currentOffsets, currentScrollTop + viewportHeightRef.current);
+    const nextStart = Math.max(0, currentFirst - overscan);
+    const nextEnd = Math.min(itemsLengthRef.current, currentLast + overscan + 1);
+    firstVisibleIndexRef.current = currentFirst;
+    if (nextStart !== rangeRef.current.startIndex || nextEnd !== rangeRef.current.endIndex) {
+      rangeRef.current = { startIndex: nextStart, endIndex: nextEnd };
+      setScrollTop(currentScrollTop);
+    }
+  }, [containerRef, overscan]);
 
   const registerRow = useCallback((key: number | string, node: HTMLDivElement | null) => {
     const id = String(key);
@@ -78,9 +103,10 @@ export function useVirtualizedList<T>(
   const syncScroll = useCallback(() => {
     const container = containerRef.current;
     if (!container) return;
-    setScrollTop(container.scrollTop);
-    setViewportHeight(container.clientHeight || 640);
-  }, [containerRef]);
+    const nextHeight = container.clientHeight || 640;
+    setViewportHeight((current) => current === nextHeight ? current : nextHeight);
+    updateRangeFromContainer();
+  }, [containerRef, updateRangeFromContainer]);
 
   const getRowRef = useCallback((key: number | string) => {
     const id = String(key);
@@ -98,12 +124,13 @@ export function useVirtualizedList<T>(
 
     let frame = 0;
     const updateViewport = () => {
-      setViewportHeight(container.clientHeight || 640);
-      setScrollTop(container.scrollTop);
+      const nextHeight = container.clientHeight || 640;
+      setViewportHeight((current) => current === nextHeight ? current : nextHeight);
+      updateRangeFromContainer();
     };
     const onScroll = () => {
       if (frame) window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(() => setScrollTop(container.scrollTop));
+      frame = window.requestAnimationFrame(updateRangeFromContainer);
     };
 
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((entries) => {
@@ -144,7 +171,7 @@ export function useVirtualizedList<T>(
       observer?.disconnect();
       observerRef.current = null;
     };
-  }, []);
+  }, [containerRef, updateRangeFromContainer]);
 
   return {
     startIndex,
