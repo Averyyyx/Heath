@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { apiFetch } from '../../lib/api';
-import type { ChannelMessage, Conversation, Message, Server, User } from '../../types';
+import type { Conversation, Message, Server, User } from '../../types';
 import type { MessageStore, ChannelMessageStore } from './useMessengerSocketEvents';
 type Setter<T> = Dispatch<SetStateAction<T>>;
 type WorkspaceDataOptions = {

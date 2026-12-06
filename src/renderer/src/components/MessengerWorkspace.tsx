@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
+import { type SignalData } from 'simple-peer';
+import type { Socket } from 'socket.io-client';
 import type { ChannelMessage, Conversation, Message, Server, User } from '../types';
 import { useMessengerSocketEvents, type CallState, type IncomingCall, type MessageStore, type ChannelMessageStore } from '../features/messenger/useMessengerSocketEvents';
 import { useMessengerCalls } from '../features/messenger/useMessengerCalls';
