@@ -260,7 +260,7 @@ export function DirectMessagesView({
               {callError && <p className="status error call-error">{callError}</p>}
               {replyingTo?.kind === 'dm' && (
                 <div className="composer-editing-banner composer-replying-banner">
-                  <span>Ответ для {replyingTo.message.author.display_name || replyingTo.message.author.username}: {replyingTo.message.content || 'Вложение'}</span>
+                  <span>Ответ для {replyingTo.message.author.display_name || replyingTo.message.author.username}{replyingTo.message.author.is_banned && <small className="message-author-restricted">Заблокирован</small>}: {replyingTo.message.content || 'Вложение'}</span>
                   <button type="button" className="link" onClick={() => setReplyingTo(null)}>Отмена</button>
                 </div>
               )}
