@@ -65,18 +65,26 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
   }
 
   async function updateFriendBadge(record: FriendRecord, badge: 'confirmed' | 'partner', enabled: boolean) {
-    const response = await apiFetch(`/api/admin/users/${record.user.id}/badges`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ badge, enabled })
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      setStatus({ type: 'error', message: payload.message || 'Не удалось изменить значок пользователя.' });
-      return;
+    try {
+      const response = await apiFetch(`/api/admin/users/${record.user.id}/badges`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ badge, enabled })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || 'Не удалось изменить значок пользователя.');
+      const badges = payload.badges || [];
+      setFriendBadges({ userId: record.user.id, badges, loading: false });
+      setFriends((current) => ({
+        ...current,
+        incoming: current.incoming.map((item) => item.user.id === record.user.id ? { ...item, user: { ...item.user, badges } } : item),
+        outgoing: current.outgoing.map((item) => item.user.id === record.user.id ? { ...item, user: { ...item.user, badges } } : item),
+        friends: current.friends.map((item) => item.user.id === record.user.id ? { ...item, user: { ...item.user, badges } } : item)
+      }));
+      setStatus({ type: 'success', message: enabled ? 'Значок выдан.' : 'Значок снят.' });
+    } catch (error) {
+      setStatus({ type: 'error', message: (error as Error).message });
     }
-    setFriendBadges({ userId: record.user.id, badges: payload.badges || [], loading: false });
-    setStatus({ type: 'success', message: enabled ? 'Значок выдан.' : 'Значок снят.' });
   }
 
   async function submitFriendBan() {
