@@ -72,9 +72,11 @@ function createQueries(db) {
   const insertMessage = db.prepare('INSERT INTO messages (conversation_id, author_id, content, attachment, reply_to_message_id) VALUES (?, ?, ?, ?, ?)');
   const selectMessageById = db.prepare('SELECT * FROM messages WHERE id = ?');
   const selectMessageWithAuthor = db.prepare(`
-    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges
+    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges,
+      CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
     FROM messages m
     JOIN users u ON u.id = m.author_id
+    LEFT JOIN user_bans ub ON ub.user_id = u.id
     WHERE m.id = ?
   `);
   const selectMessagePin = db.prepare('SELECT pinned_at, pinned_by FROM message_pins WHERE scope = ? AND message_id = ?');
@@ -92,9 +94,11 @@ function createQueries(db) {
   const deleteMessageReaction = db.prepare('DELETE FROM message_reactions WHERE scope = ? AND message_id = ? AND user_id = ? AND emoji = ?');
   
   const listMessages = db.prepare(`
-    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges
+    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges,
+      CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
     FROM messages m
     JOIN users u ON u.id = m.author_id
+    LEFT JOIN user_bans ub ON ub.user_id = u.id
     WHERE m.conversation_id = ?
       AND (? IS NULL OR m.id < ?)
     ORDER BY m.id DESC
@@ -102,8 +106,10 @@ function createQueries(db) {
     OFFSET ?
   `);
   const selectLastMessageForConversation = db.prepare(`
-    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges
+    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges,
+      CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
     FROM messages m JOIN users u ON u.id = m.author_id
+    LEFT JOIN user_bans ub ON ub.user_id = u.id
     WHERE m.conversation_id = ? ORDER BY m.id DESC LIMIT 1
   `);
   const listFriendships = db.prepare('SELECT * FROM friendships WHERE requester_id = ? OR addressee_id = ?');
@@ -158,15 +164,19 @@ function createQueries(db) {
   const insertServerMessage = db.prepare('INSERT INTO server_messages (server_id, channel_id, author_id, content, attachment, reply_to_message_id) VALUES (?, ?, ?, ?, ?, ?)');
   const selectServerMessageById = db.prepare('SELECT * FROM server_messages WHERE id = ?');
   const selectServerMessageWithAuthor = db.prepare(`
-    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges
+    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges,
+      CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
     FROM server_messages sm
     JOIN users u ON u.id = sm.author_id
+    LEFT JOIN user_bans ub ON ub.user_id = u.id
     WHERE sm.id = ?
   `);
   const listChannelMessages = db.prepare(`
-    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.is_developer, u.badges AS user_badges
+    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.is_developer, u.badges AS user_badges,
+      CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
     FROM server_messages sm
     JOIN users u ON u.id = sm.author_id
+    LEFT JOIN user_bans ub ON ub.user_id = u.id
     WHERE sm.channel_id = ?
       AND (? IS NULL OR sm.id < ?)
     ORDER BY sm.id DESC
