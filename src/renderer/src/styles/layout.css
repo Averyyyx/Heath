@@ -1,6 +1,6 @@
 /*
  * Компонентные стили Hearth. Только токены из index.css — никаких
- * градиентов, свечения, blur и пульсирующих анимаций.
+ * декоративных эффектов; градиенты разрешены только в специальных Plus-палитрах.
  */
 
 /* ==================== Каркас и панели ==================== */
@@ -112,13 +112,13 @@
 }
 
 .primary {
-  background: var(--accent);
+  background: var(--accent-gradient, var(--accent));
   border-color: var(--accent);
   color: var(--on-accent);
 }
 
 .primary:hover {
-  background: var(--accent-hover);
+  background: var(--accent-gradient-hover, var(--accent-hover));
   border-color: var(--accent-hover);
 }
 
