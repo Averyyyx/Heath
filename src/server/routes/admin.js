@@ -4,7 +4,7 @@ function register(context) {
   const {
     app, db, ensureAuthenticated, ensureDeveloper, selectAdminOverview,
     listAdminUsers, countAdminUsers, listAdminAuditLog, banUser, unbanUser,
-    getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, selectUserById
+    getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, changeDeveloperEmail, selectUserById
   } = context;
 
   app.get('/api/admin/overview', ensureAuthenticated, ensureDeveloper, (_req, res) => {
@@ -84,10 +84,20 @@ function register(context) {
 
   app.post('/api/admin/developer-account/password', ensureAuthenticated, ensureDeveloper, (req, res) => {
     try {
-      return res.json(rotateDeveloperPassword(req.user.id));
+      return res.json(rotateDeveloperPassword(req.user.id, req.body?.currentPassword));
     } catch (error) {
       return res.status(error.statusCode || 500).json({
         message: error.statusCode ? error.message : 'Не удалось создать новый пароль разработчика.'
+      });
+    }
+  });
+
+  app.put('/api/admin/developer-account/email', ensureAuthenticated, ensureDeveloper, (req, res) => {
+    try {
+      return res.json(changeDeveloperEmail(req.user.id, req.body?.currentPassword, req.body?.email));
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({
+        message: error.statusCode ? error.message : 'Не удалось изменить email разработчика.'
       });
     }
   });
