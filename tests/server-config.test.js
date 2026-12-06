@@ -75,7 +75,7 @@ test('hosted production rejects invalid Redis schemes and non-origin client URLs
   );
   assert.throws(
     () => createServerConfig(hostedEnv({ CLIENT_ORIGIN: 'https://hearth.example.invalid/app' }), '/app/src/server'),
-    /HTTPS origin without a path/
+    /without a path or credentials/
   );
 });
 
