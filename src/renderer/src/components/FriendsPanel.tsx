@@ -386,9 +386,9 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
                 : friendBadges?.userId === friendContextMenu.record.user.id && friendBadges.error
                   ? <span className="hr-developer-context-note">Не удалось загрузить значки: {friendBadges.error}</span>
                   : <>
-                      <label><Checkbox aria-label="Подтверждённый аккаунт" checked={friendBadges?.userId === friendContextMenu.record.user.id && friendBadges.badges.includes('confirmed')}
+                      <label><Checkbox aria-label="Подтверждённый аккаунт" checked={Boolean(friendBadges && friendBadges.userId === friendContextMenu.record.user.id && friendBadges.badges.includes('confirmed'))}
                         onChange={(event) => void updateFriendBadge(friendContextMenu.record, 'confirmed', event.target.checked)} />Подтверждённый</label>
-                      <label><Checkbox aria-label="Партнёр Hearth" checked={friendBadges?.userId === friendContextMenu.record.user.id && friendBadges.badges.includes('partner')}
+                      <label><Checkbox aria-label="Партнёр Hearth" checked={Boolean(friendBadges && friendBadges.userId === friendContextMenu.record.user.id && friendBadges.badges.includes('partner'))}
                         onChange={(event) => void updateFriendBadge(friendContextMenu.record, 'partner', event.target.checked)} />Партнёр Hearth</label>
                     </>}
             </div>
