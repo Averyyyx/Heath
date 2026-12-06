@@ -31,7 +31,7 @@ test('password rotation requires the current password and returns a one-time 24-
   assert.equal(result.username, 'hearth');
   assert.equal(result.password, 'secure-24-base64url');
   assert.deepEqual(writes, [
-    ['password', 'hash:length-16:12', 7],
+    ['password', 'hash:length-19:12', 7],
     ['audit', 7, 'developer.password.rotate', 7, '']
   ]);
 });
