@@ -209,7 +209,7 @@ async function waitForStableModal(page, modal) {
 
     browser = await chromium.launch({
       headless: true,
-      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-features=WebRtcHideLocalIpsWithMdns']
+      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-features=WebRtcHideLocalIpsWithMdns', '--js-flags=--expose-gc']
     });
     const contextA = await browser.newContext({
       viewport: { width: 1440, height: 900 },
@@ -320,6 +320,27 @@ async function waitForStableModal(page, modal) {
       throw new Error('Message list exceeded the long-task budget: ' + JSON.stringify(virtualizationMetrics));
     }
     console.log('[message virtualization performance]', JSON.stringify(virtualizationMetrics));
+
+    const heapBeforeCycles = await pageA.evaluate(() => {
+      if (typeof window.gc === 'function') window.gc();
+      return performance.memory?.usedJSHeapSize || 0;
+    });
+    for (let cycle = 0; cycle < 200; cycle += 1) {
+      await pageA.locator('.hr-tab.active .tab-close').click();
+      await pageA.locator('.message-stream.virtualized-message-stream').waitFor({ state: 'detached', timeout: 5000 });
+      await openDm(pageA, userB.display_name || userB.username);
+      await pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item').first().waitFor({ state: 'attached', timeout: 10000 });
+    }
+    const memoryAfterCycles = await pageA.evaluate(() => {
+      if (typeof window.gc === 'function') window.gc();
+      return performance.memory?.usedJSHeapSize || 0;
+    });
+    const mountedStreamCount = await pageA.locator('.message-stream.virtualized-message-stream').count();
+    if (mountedStreamCount !== 1) throw new Error('Expected exactly one mounted message stream after 200 open/close cycles; found ' + mountedStreamCount);
+    if (heapBeforeCycles > 0 && memoryAfterCycles - heapBeforeCycles > 64 * 1024 * 1024) {
+      throw new Error('Renderer heap grew by more than 64 MiB after 200 chat mount/unmount cycles: ' + JSON.stringify({ heapBeforeCycles, memoryAfterCycles }));
+    }
+    console.log('[message view lifecycle]', JSON.stringify({ cycles: 200, heapBeforeCycles, memoryAfterCycles, mountedStreamCount }));
     if (await pageA.locator('.sidebar-section-toggle small').filter({ hasText: '0' }).count()) {
       throw new Error('An empty sidebar section still displays a zero counter.');
     }
