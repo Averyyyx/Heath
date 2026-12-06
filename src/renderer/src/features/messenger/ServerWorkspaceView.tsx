@@ -125,10 +125,10 @@ export function ServerWorkspaceView({
         return;
       }
       const requestKey = `${activeServer?.id ?? 'none'}:${activeChannelId ?? 'none'}:${openMessageId}`;
-      if (!channelHistoryReady || !activeChannelMessages.length || processedOpenMessageRef.current === requestKey) return;
+      if (loadingChannelMessages || !channelHistoryReady || !activeChannelMessages.length || processedOpenMessageRef.current === requestKey) return;
       processedOpenMessageRef.current = requestKey;
       void scrollToMessage(openMessageId);
-    }, [openMessageId, activeServer?.id, activeChannelId, activeChannelMessages.length, channelHistoryReady, scrollToMessage]);
+    }, [openMessageId, activeServer?.id, activeChannelId, activeChannelMessages.length, channelHistoryReady, loadingChannelMessages, scrollToMessage]);
 
     function handleMessageStreamScroll() {
       const stream = messageStreamRef.current;
