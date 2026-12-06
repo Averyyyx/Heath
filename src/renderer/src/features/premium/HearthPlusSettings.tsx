@@ -73,7 +73,7 @@ export function HearthPlusSettings({ premium, subscription }: HearthPlusSettings
         <div className="premium-benefit-grid">
           <article className="premium-benefit">
             <strong>Больше тем</strong>
-            <p className="muted">Дополнительные минималистичные палитры в светлом и тёмном вариантах.</p>
+            <p className="muted">Дополнительные минималистичные палитры и мягкие градиентные акценты в светлом и тёмном вариантах.</p>
           </article>
           <article className="premium-benefit">
             <strong>Персонализация</strong>
