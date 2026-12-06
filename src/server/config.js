@@ -32,6 +32,32 @@ function createServerConfig(env = process.env, baseDir = __dirname) {
   // A hosted production server must never silently fall back to process-local
   // sessions or an ephemeral project-relative database directory.
   if (isProduction && !isDesktop) {
+    for (const name of ['SESSION_SECRET', 'JWT_SECRET']) {
+      if (typeof env[name] !== 'string' || env[name].length < 32) {
+        throw new Error(`Hosted production requires a unique ${name} with at least 32 characters.`);
+      }
+    }
+    if (env.SESSION_SECRET === env.JWT_SECRET) {
+      throw new Error('Hosted production requires different SESSION_SECRET and JWT_SECRET values.');
+    }
+    let redisUrl;
+    try {
+      redisUrl = new URL(env.REDIS_URL);
+    } catch {
+      throw new Error('Hosted production requires a valid REDIS_URL.');
+    }
+    if (!['redis:', 'rediss:'].includes(redisUrl.protocol) || !redisUrl.hostname) {
+      throw new Error('Hosted production REDIS_URL must use redis:// or rediss://.');
+    }
+    let clientUrl;
+    try {
+      clientUrl = new URL(env.CLIENT_ORIGIN);
+    } catch {
+      throw new Error('Hosted production requires a valid HTTPS CLIENT_ORIGIN.');
+    }
+    if (clientUrl.protocol !== 'https:' || clientUrl.pathname !== '/' || clientUrl.search || clientUrl.hash || clientUrl.username || clientUrl.password) {
+      throw new Error('Hosted production CLIENT_ORIGIN must be an HTTPS origin without a path or credentials.');
+    }
     if (!Number.isInteger(trustProxy) || trustProxy < 1) {
       throw new Error('Hosted production requires TRUST_PROXY to match the number of trusted reverse-proxy hops.');
     }
