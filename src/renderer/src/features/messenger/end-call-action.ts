@@ -18,7 +18,8 @@ export function createEndCallAction(options: Options) {
     if (notifyRemote) socketRef.current?.emit('call:end', { conversationId: current.conversationId });
     playHearthSound('call-ended');
     current.peer?.destroy();
-    Object.values(current.peers || {}).forEach((peer) => peer.destroy());
+    const groupPeers = current.group ? Object.values(current.peers || {}) : [];
+    groupPeers.forEach((peer) => peer.destroy());
     current.localStream?.getTracks().forEach((track) => track.stop());
     current.remoteStream?.getTracks().forEach((track) => track.stop());
     Object.values(current.remoteStreams || {}).forEach((stream) => stream.getTracks().forEach((track) => track.stop()));
