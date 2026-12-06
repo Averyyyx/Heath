@@ -47,6 +47,13 @@ export function DirectMessagesView({
       }
     }, [activeMessages.length]);
 
+    useLayoutEffect(() => {
+      previousScrollHeightRef.current = null;
+      if (loadingMessages) return;
+      const stream = messageStreamRef.current;
+      if (stream) stream.scrollTop = stream.scrollHeight;
+    }, [activeConversationId, loadingMessages]);
+
     function handleMessageStreamScroll() {
       const stream = messageStreamRef.current;
       if (!stream || stream.scrollTop > 80 || !hasMoreMessages || loadingOlderMessages || loadingMessages) return;
