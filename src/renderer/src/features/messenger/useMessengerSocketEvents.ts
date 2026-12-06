@@ -7,6 +7,7 @@ import type {
   ChannelMessage,
   Conversation,
   Message,
+  MessageDelivery,
   MessagePin,
   MessageReaction,
   Server,
