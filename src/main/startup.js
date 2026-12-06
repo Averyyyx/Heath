@@ -51,7 +51,7 @@ function createStartupService(dependencies) {
       logger.log('Server Port:', dependencies.serverPort);
 
       createSplashWindow();
-      const startupUpdateTask = Promise.resolve(checkForUpdates({ interactive: false, startup: true }))
+      const startupUpdateTask = Promise.resolve().then(() => checkForUpdates({ interactive: false, startup: true }))
         .catch((error) => {
           logger.warn('Startup update check failed:', error.message);
           return null;
