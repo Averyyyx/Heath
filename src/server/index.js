@@ -31,6 +31,9 @@ const { randomUUID, randomBytes } = require('crypto');
 const { SQLiteSessionStore } = require('./middleware/sqlite-session-store');
 const { isValidEmail } = require('../shared/email-validation');
 
+const isDeveloperBootstrapCommand = process.argv.includes('--create-developer');
+if (isDeveloperBootstrapCommand && !process.env.NODE_ENV) process.env.NODE_ENV = 'development';
+
 const { createServerConfig } = require('./config');
 const {
   isDesktop,
@@ -63,7 +66,6 @@ if (!fs.existsSync(publicDir)) {
   console.error('__dirname:', __dirname);
 }
 
-const isDeveloperBootstrapCommand = process.argv.includes('--create-developer');
 let redisClient = null;
 
 if (!useSQLiteSession && !isDeveloperBootstrapCommand) {
