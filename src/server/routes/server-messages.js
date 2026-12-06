@@ -1,5 +1,7 @@
 'use strict';
 
+const { parseMessagePage } = require('../utils/message-pagination');
+
 function register(context) {
   const {
     PERMISSIONS, app, computeBasePermissions, createChannelMessage, db,
@@ -17,13 +19,14 @@ app.get('/api/servers/:serverId/channels/:channelId/messages', ensureAuthenticat
   if (!Number.isFinite(serverId) || !Number.isFinite(channelId)) {
     return res.status(400).json({ message: 'Invalid identifiers.' });
   }
-  const limit = Math.min(Number(req.query.limit) || 50, 200);
-  const offset = Number(req.query.offset) || 0;
+  const page = parseMessagePage(req.query, { defaultLimit: 50, maxLimit: 200 });
+  if (page.error) return res.status(400).json({ message: page.error });
   try {
     ensureChannelAccess(serverId, channelId, req.user.id);
-    const rows = listChannelMessages.all(channelId, limit, offset);
-    const messages = rows.map(serializeServerMessage).reverse();
-    return res.json({ messages });
+    const rows = listChannelMessages.all(channelId, page.beforeId, page.beforeId, page.limit + 1, page.offset);
+    const hasMore = rows.length > page.limit;
+    const messages = rows.slice(0, page.limit).map(serializeServerMessage).reverse();
+    return res.json({ messages, hasMore, nextBeforeId: messages[0]?.id ?? null });
   } catch (error) {
     return res.status(error.statusCode || 500).json({ message: error.message });
   }
