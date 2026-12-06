@@ -10,6 +10,7 @@ function setup({ banned = false, member = null, invite = null, deny = false, own
   const rooms = [];
   const events = [];
   let isBanned = banned;
+  let transactionMode = 'deferred';
   const inviteRow = invite || {
     id: 4, server_id: 3, owner_id: 1, token_hash: '', expires_at: '2099-01-01 00:00:00',
     max_uses: 0, uses: 0, revoked_at: null
@@ -28,7 +29,11 @@ function setup({ banned = false, member = null, invite = null, deny = false, own
         all: () => []
       };
     },
-    transaction(callback) { return callback; }
+    transaction(callback) {
+      const run = callback;
+      run.immediate = () => { transactionMode = 'immediate'; return callback(); };
+      return run;
+    }
   };
   const app = new Proxy({}, { get: (_target, method) => (path, ...handlers) => routes.set(`${String(method).toUpperCase()} ${path}`, handlers) });
   register({
@@ -47,7 +52,7 @@ function setup({ banned = false, member = null, invite = null, deny = false, own
     io: { in: (room) => ({ socketsLeave: (channel) => rooms.push([room, channel]) }), to: (room) => ({ emit: (event, payload) => events.push({ room, event, payload }) }) },
     listChannelsForServer: { all: () => [{ id: 7 }, { id: 8 }] }
   });
-  return { routes, calls, rooms, events, setBanned: (value) => { isBanned = value; } };
+  return { routes, calls, rooms, events, setBanned: (value) => { isBanned = value; }, getTransactionMode: () => transactionMode };
 }
 
 function invoke(handler, { params = {}, body = {}, userId = 8 } = {}) {
@@ -141,11 +146,13 @@ test('ban compares actor and owner ids consistently when database ids are string
 });
 
 test('invite redemption reserves a use with a conditional update before creating membership', () => {
-  const { routes, calls } = setup({ invite: { id: 4, server_id: 3, max_uses: 1, uses: 0 } });
+  const harness = setup({ invite: { id: 4, server_id: 3, max_uses: 1, uses: 0 } });
+  const { routes, calls } = harness;
   const result = invoke(routes.get('POST /api/invites/:token/join').at(-1), {
     params: { token: 'A'.repeat(43) }
   });
   assert.equal(result.status, 201);
+  assert.equal(harness.getTransactionMode(), 'immediate');
   const reserveIndex = calls.findIndex((call) => call.sql.includes('UPDATE server_invites SET uses = uses + 1'));
   const insertIndex = calls.findIndex((call) => call.sql.includes('INSERT INTO server_members'));
   assert.ok(reserveIndex >= 0);
