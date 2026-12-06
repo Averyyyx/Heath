@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { MessageCircle, Search, Pin, Phone, Monitor, X, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
@@ -19,7 +19,7 @@ import { useVirtualizedList } from '../../lib/useVirtualizedList';
 const getDirectMessageKey = (message: { id: number }) => message.id;
 
 export function DirectMessagesView({
-  showConversationList, onFindFriends, conversations, activeConversationId,
+  showConversationList, onFindFriends, conversations, activeConversationId, openMessageId,
   setActiveConversationId, activeConversation, user, fetchConversations,
   setMessageSearchOpen, setMessageSearchQuery, pinnedPanelOpen, togglePinnedPanel,
   startCall, callState, endCall, shareScreen, toggleCamera, micMuted, onToggleMic,
@@ -33,6 +33,14 @@ export function DirectMessagesView({
 }: DirectMessagesViewProps) {
     const messageStreamRef = useRef<HTMLDivElement>(null);
     const previousScrollHeightRef = useRef<number | null>(null);
+    const activeMessagesRef = useRef(activeMessages);
+    const hasMoreMessagesRef = useRef(hasMoreMessages);
+    const loadingOlderMessagesRef = useRef(loadingOlderMessages);
+    const onLoadOlderMessagesRef = useRef(onLoadOlderMessages);
+    activeMessagesRef.current = activeMessages;
+    hasMoreMessagesRef.current = hasMoreMessages;
+    loadingOlderMessagesRef.current = loadingOlderMessages;
+    onLoadOlderMessagesRef.current = onLoadOlderMessages;
     const virtualMessages = useVirtualizedList(activeMessages, messageStreamRef, getDirectMessageKey, 112, 8);
     const lastOwnMessageIndex = useMemo(
       () => activeMessages.reduce((last, message, index) => message.author.id === user.id ? index : last, -1),
@@ -59,11 +67,40 @@ export function DirectMessagesView({
       }
     }, [activeConversationId, loadingMessages]);
 
+    const scrollToMessage = useCallback(async (messageId: number) => {
+      let index = activeMessagesRef.current.findIndex((message) => message.id === messageId);
+      while (index < 0 && hasMoreMessagesRef.current) {
+        if (loadingOlderMessagesRef.current) {
+          await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+        } else {
+          const loaded = await onLoadOlderMessagesRef.current();
+          if (!loaded) {
+            await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+            if (!loadingOlderMessagesRef.current) break;
+          }
+        }
+        await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+        index = activeMessagesRef.current.findIndex((message) => message.id === messageId);
+      }
+      if (index < 0) return;
+      virtualMessages.scrollToIndex(index);
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      document.getElementById(`hr-message-${messageId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, [virtualMessages.scrollToIndex]);
+
+    useEffect(() => {
+      if (openMessageId) void scrollToMessage(openMessageId);
+    }, [openMessageId, activeConversationId, scrollToMessage]);
+
+    function handleJumpToSearchResult(messageId: number) {
+      void scrollToMessage(messageId).then(() => jumpToSearchResult(messageId));
+    }
+
     function handleMessageStreamScroll() {
       const stream = messageStreamRef.current;
       if (!stream || stream.scrollTop > 80 || !hasMoreMessages || loadingOlderMessages || loadingMessages) return;
       previousScrollHeightRef.current = stream.scrollHeight;
-      onLoadOlderMessages();
+      void onLoadOlderMessages();
     }
 
     useEffect(() => {
@@ -125,7 +162,7 @@ export function DirectMessagesView({
               </header>
               {pinnedPanelOpen && <div className="pinned-messages-panel">
                 <strong>Закреплённые сообщения</strong>
-                {pinnedMessages.length ? pinnedMessages.map((pin) => <button className="pinned-message-item" key={pin.id} type="button" onClick={() => { setPinnedPanelOpen(false); document.getElementById(`hr-message-${pin.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
+                {pinnedMessages.length ? pinnedMessages.map((pin) => <button className="pinned-message-item" key={pin.id} type="button" onClick={() => { setPinnedPanelOpen(false); void scrollToMessage(pin.id); }}>
                   <span>{pin.author.display_name || pin.author.username}</span><small>{pin.content || 'Вложение'}</small>
                 </button>) : <p>Пока ничего не закреплено.</p>}
               </div>}
@@ -181,7 +218,7 @@ export function DirectMessagesView({
                           {grouped ? <span className="message-avatar-spacer" /> : <Avatar user={message.author} size={34} />}
                           <div className="message-body">
                             {!grouped && <header><strong>{authorName}</strong><time className="message-time" data-tooltip={new Date(message.created_at).toLocaleString('ru-RU')}>{new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></header>}
-                            {message.reply_to && <MessageReplyPreview replyTo={message.reply_to} onClick={() => document.getElementById(`hr-message-${message.reply_to!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />}
+                            {message.reply_to && <MessageReplyPreview replyTo={message.reply_to} onClick={() => void scrollToMessage(message.reply_to!.id)} />}
                             {message.content && <MessageContent content={message.content} />}
                             {message.edited_at && <small className="message-edited-label">изменено</small>}
                             {message.pin && <small className="message-pinned-label"><Pin size={11} />Закреплено</small>}
