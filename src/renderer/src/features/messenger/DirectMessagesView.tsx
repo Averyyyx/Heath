@@ -95,10 +95,10 @@ export function DirectMessagesView({
         return;
       }
       const requestKey = `${activeConversationId ?? 'none'}:${openMessageId}`;
-      if (!messageHistoryReady || !activeMessages.length || processedOpenMessageRef.current === requestKey) return;
+      if (loadingMessages || !messageHistoryReady || !activeMessages.length || processedOpenMessageRef.current === requestKey) return;
       processedOpenMessageRef.current = requestKey;
       void scrollToMessage(openMessageId);
-    }, [openMessageId, activeConversationId, activeMessages.length, messageHistoryReady, scrollToMessage]);
+    }, [openMessageId, activeConversationId, activeMessages.length, messageHistoryReady, loadingMessages, scrollToMessage]);
 
     function handleJumpToSearchResult(messageId: number) {
       void scrollToMessage(messageId).then(() => jumpToSearchResult(messageId));
