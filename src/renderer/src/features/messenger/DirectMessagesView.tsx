@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { MessageCircle, Search, Pin, Phone, Monitor, X, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
 import { Button, Input, Textarea } from '../../components/ui';
@@ -33,6 +33,10 @@ export function DirectMessagesView({
     const messageStreamRef = useRef<HTMLDivElement>(null);
     const previousScrollHeightRef = useRef<number | null>(null);
     const virtualMessages = useVirtualizedList(activeMessages, messageStreamRef, getDirectMessageKey, 112, 8);
+    const lastOwnMessageIndex = useMemo(
+      () => activeMessages.reduce((last, message, index) => message.author.id === user.id ? index : last, -1),
+      [activeMessages, user.id]
+    );
 
     useLayoutEffect(() => {
       const previousHeight = previousScrollHeightRef.current;
@@ -169,10 +173,10 @@ export function DirectMessagesView({
                             {message.pin && <small className="message-pinned-label"><Pin size={11} />Закреплено</small>}
                             {message.attachment && <AttachmentPreview attachment={message.attachment} />}
                             <MessageReactions reactions={message.reactions || []} userId={user.id} onToggle={(emoji) => void toggleMessageReaction(message, 'dm', emoji)} />
-                            {activeConversation?.type === 'dm' && message.author.id === user.id && index === activeMessages.map((item) => item.author.id === user.id).lastIndexOf(true) &&
+                            {activeConversation?.type === 'dm' && message.author.id === user.id && index === lastOwnMessageIndex &&
                               (activeConversation.participants.find((participant) => participant.id !== user.id)?.last_read_message_id || 0) >= message.id &&
                               <small className="message-read-receipt">Прочитано</small>}
-                            {activeConversation?.type === 'dm' && message.author.id === user.id && index === activeMessages.map((item) => item.author.id === user.id).lastIndexOf(true) && ((activeConversation.participants.find((participant) => participant.id !== user.id)?.last_read_message_id || 0) < message.id) && <small className="message-delivery-state">{(message.delivery?.delivered_count || 0) > 0 ? `Доставлено ${message.delivery?.delivered_count}/${message.delivery?.recipient_count}` : 'Отправлено'}</small>}
+                            {activeConversation?.type === 'dm' && message.author.id === user.id && index === lastOwnMessageIndex && ((activeConversation.participants.find((participant) => participant.id !== user.id)?.last_read_message_id || 0) < message.id) && <small className="message-delivery-state">{(message.delivery?.delivered_count || 0) > 0 ? `Доставлено ${message.delivery?.delivered_count}/${message.delivery?.recipient_count}` : 'Отправлено'}</small>}
                           </div>
                         </article>
                       </div>
