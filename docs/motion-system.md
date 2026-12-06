@@ -19,7 +19,7 @@ Use the shared `--ease-standard`, `--ease-out`, `--ease-in-out`, `--ease-smooth`
 
 Use `src/renderer/src/lib/motion.ts` for Framer Motion transitions. It reads the CSS custom properties at runtime, converts CSS durations and cubic-bezier curves into Framer Motion values, and reduces JavaScript-driven motion when `prefers-reduced-motion: reduce` is active.
 
-The create-space modal uses coordinated parent/child variants so both the backdrop and panel animate on entry and exit. Apply the same pattern to future modal and panel surfaces rather than adding independent timing values.
+The create-space modal uses coordinated parent/child variants so both the backdrop and panel animate on entry and exit. The app shell's older loading and tab animations still contain a few explicit Framer Motion durations; migrate those when the oversized shell is split into focused components. Do not copy those legacy literals into new components. Apply the same token-backed pattern to future modal and panel surfaces.
 
 ## Accessibility
 
