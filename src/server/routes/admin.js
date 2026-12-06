@@ -6,7 +6,7 @@ function register(context) {
   const {
     app, db, ensureAuthenticated, ensureDeveloper, selectAdminOverview,
     listAdminUsers, countAdminUsers, listAdminServers, countAdminServers, listAdminAuditLog, banUser, unbanUser,
-    getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, changeDeveloperEmail, selectUserById, setUserBadge
+    getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, changeDeveloperEmail, selectUserById, selectActiveUserBan, setUserBadge
   } = context;
 
   app.get('/api/admin/overview', ensureAuthenticated, ensureDeveloper, (_req, res) => {
