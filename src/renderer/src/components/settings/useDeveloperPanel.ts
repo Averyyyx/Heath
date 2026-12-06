@@ -111,15 +111,39 @@ export function useDeveloperPanel() {
     }
   }
 
-  async function rotateDeveloperPassword() {
+  async function rotateDeveloperPassword(currentPassword: string): Promise<boolean> {
     try {
-      const response = await apiFetch('/api/admin/developer-account/password', { method: 'POST' });
+      const response = await apiFetch('/api/admin/developer-account/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword })
+      });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось создать новый пароль.');
       setGeneratedPassword(payload.password || '');
-      setStatus({ type: 'success', message: 'Новый пароль создан. Скопируй его сейчас: повторно показать его нельзя.' });
+      setStatus({ type: 'success', message: 'Новый пароль создан. Сохраните его сейчас: повторно показать его нельзя.' });
+      return true;
     } catch (error) {
       setStatus({ type: 'error', message: (error as Error).message });
+      return false;
+    }
+  }
+
+  async function changeDeveloperEmail(currentPassword: string, email: string): Promise<boolean> {
+    try {
+      const response = await apiFetch('/api/admin/developer-account/email', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, email })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || 'Не удалось изменить email разработчика.');
+      setDeveloperAccount((account) => account ? { ...account, email: payload.email } : account);
+      setStatus({ type: 'success', message: 'Email защищённой учётной записи изменён.' });
+      return true;
+    } catch (error) {
+      setStatus({ type: 'error', message: (error as Error).message });
+      return false;
     }
   }
 
@@ -146,6 +170,6 @@ export function useDeveloperPanel() {
 
   return {
     overview, users, total, audit, developerPremium, developerAccount, generatedPassword, search, offset, pageSize, status, actionUserId,
-    setSearch, setOffset, refresh, banUser, unbanUser, toggleDeveloperPremium, rotateDeveloperPassword
+    setSearch, setOffset, refresh, banUser, unbanUser, toggleDeveloperPremium, rotateDeveloperPassword, changeDeveloperEmail
   };
 }
