@@ -2,8 +2,6 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { PNG } = require('pngjs');
-
 const BASELINE_DIR = path.resolve('artifacts/baseline/shots');
 const CURRENT_DIR = path.resolve('artifacts/current/shots');
 const DIFF_DIR = path.resolve('artifacts/diff');
@@ -14,16 +12,6 @@ const PIXEL_THRESHOLD = 0.1;
 // reference: Hearth branding/version text, randomized E2E account names, the
 // new What's New entry point, and the synthetic camera video frame.
 const IGNORED_REGIONS = {
-  'call-after-accept-a.png': [
-    { x: 0, y: 0, width: 180, height: 40 },
-    { x: 100, y: 40, width: 240, height: 40 },
-    { x: 275, y: 80, width: 360, height: 50 },
-    { x: 780, y: 220, width: 260, height: 55 },
-    { x: 15, y: 300, width: 245, height: 110 },
-    { x: 20, y: 430, width: 240, height: 55 },
-    { x: 0, y: 770, width: 260, height: 55 },
-    { x: 0, y: 825, width: 260, height: 55 }
-  ],
   'call-after-accept-b.png': [
     { x: 0, y: 0, width: 180, height: 40 },
     { x: 100, y: 40, width: 240, height: 40 },
@@ -105,6 +93,7 @@ function applyComparisonMasks(baseline, current, name) {
 }
 
 async function main() {
+  const { PNG } = require('pngjs');
   const pixelmatch = (await import('pixelmatch')).default;
   if (!fs.existsSync(BASELINE_DIR) || !fs.existsSync(CURRENT_DIR)) {
     throw new Error('Both artifacts/baseline/shots and artifacts/current/shots must exist.');
@@ -148,7 +137,11 @@ async function main() {
   if (failed) process.exitCode = 1;
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { main, applyComparisonMasks, IGNORED_REGIONS, MAX_CHANGED_PERCENT, PIXEL_THRESHOLD };
