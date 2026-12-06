@@ -6,6 +6,7 @@ type VirtualListResult = {
   topPadding: number;
   bottomPadding: number;
   getRowRef: (key: number | string) => (node: HTMLDivElement | null) => void;
+  syncScroll: () => void;
 };
 
 function findIndexAtOffset(offsets: number[], offset: number): number {
@@ -73,6 +74,13 @@ export function useVirtualizedList<T>(
     rowNodesRef.current.set(id, node);
     observerRef.current?.observe(node);
   }, []);
+
+  const syncScroll = useCallback(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    setScrollTop(container.scrollTop);
+    setViewportHeight(container.clientHeight || 640);
+  }, [containerRef]);
 
   const getRowRef = useCallback((key: number | string) => {
     const id = String(key);
@@ -143,6 +151,7 @@ export function useVirtualizedList<T>(
     endIndex,
     topPadding: offsets[startIndex] || 0,
     bottomPadding: Math.max(0, offsets[items.length] - (offsets[endIndex] || 0)),
-    getRowRef
+    getRowRef,
+    syncScroll
   };
 }
