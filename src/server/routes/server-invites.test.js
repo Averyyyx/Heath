@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { register } = require('./server-invites');
 
-function setup({ banned = false, member = null, invite = null, deny = false } = {}) {
+function setup({ banned = false, member = null, invite = null, deny = false, ownerId = 1 } = {}) {
   const routes = new Map();
   const calls = [];
   const inviteRow = invite || {
@@ -34,7 +34,7 @@ function setup({ banned = false, member = null, invite = null, deny = false } = 
     ensurePermission: () => { if (deny) { const error = new Error('Forbidden'); error.statusCode = 403; throw error; } return 2; },
     friendActionLimiter: (_req, _res, next) => next(),
     randomBytes: () => Buffer.alloc(32, 1),
-    selectServerById: { get: () => ({ id: 3, owner_id: 1 }) },
+    selectServerById: { get: () => ({ id: 3, owner_id: ownerId }) },
     selectServerMember: { get: () => member },
     selectDefaultRole: { get: () => ({ position: 0 }) },
     selectMemberRoles: { all: () => [{ position: 10 }] },
@@ -123,3 +123,16 @@ test('revoking an invite requires workspace management permission', () => {
   assert.equal(result.status, 403);
 });
 
+
+test('ban compares actor and owner ids consistently when database ids are strings', () => {
+  const self = setup({ member: { server_id: 3, user_id: 9 } });
+  const ban = self.routes.get('POST /api/servers/:serverId/members/:memberId/ban').at(-1);
+  assert.equal(invoke(ban, { params: { serverId: '3', memberId: '9' }, userId: '9' }).status, 400);
+
+  const owner = setup({ ownerId: '8', member: { server_id: 3, user_id: 9 } });
+  const ownerBan = owner.routes.get('POST /api/servers/:serverId/members/:memberId/ban').at(-1);
+  const result = invoke(ownerBan, { params: { serverId: '3', memberId: '9' }, userId: 8 });
+  assert.equal(result.status, 200);
+  assert.equal(result.payload.banned, true);
+  assert.ok(owner.calls.some((call) => call.sql.includes('INSERT INTO server_bans')));
+});
