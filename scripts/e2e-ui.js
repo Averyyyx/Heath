@@ -271,6 +271,7 @@ async function waitForStableModal(page, modal) {
     ]);
     await Promise.all([assertActiveDmTabMatchesHeader(pageA), assertActiveDmTabMatchesHeader(pageB)]);
 
+    await expect.poll(() => pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item').count()).toBeGreaterThan(0);
     await expect.poll(() => pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item').count()).toBeLessThanOrEqual(60);
     await pageA.locator('.message-stream.virtualized-message-stream').evaluate((stream) => { stream.scrollTop = 0; });
     await pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item[data-virtual-key="' + olderPageNewestId + '"]').waitFor({ state: 'attached', timeout: 15000 });
