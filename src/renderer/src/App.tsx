@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { motionTransition } from './lib/motion';
 import {
   Home, Users, MessageCircle, Settings, Plus, X, Minus, Square, ChevronDown, ChevronRight,
   ChevronLeft, ChevronRight as ChevronRightIcon, Pin, Search, Command,
@@ -1144,16 +1145,16 @@ export default function App() {
   if (loading) {
     return (
       <div className="app-loading-screen">
-        <motion.div className="hr-loading-logo" initial={{ opacity: 0, scale: .94 }} animate={{ opacity: 1, scale: 1 }}>
+        <motion.div className="hr-loading-logo" initial={{ opacity: 0, scale: .94 }} animate={{ opacity: 1, scale: 1 }} transition={motionTransition('intro', 'spring')}>
           <span className="brand-mark">N</span>
         </motion.div>
         <p className="loading-brand">Hearth</p>
         <span className="loading-caption">YOUR SPACE TO CONNECT</span>
         <AnimatePresence mode="wait"><motion.p key={loadingPhraseIndex} className="loading-phrase"
           initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: .25 }}>{loadingPhrases[loadingPhraseIndex]}</motion.p></AnimatePresence>
+          transition={motionTransition('normal', 'out')}>{loadingPhrases[loadingPhraseIndex]}</motion.p></AnimatePresence>
         <div className="loading-track"><motion.span animate={{ scaleX: [.12, .72, .35, .94] }}
-          transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }} /></div>
+          transition={{ ...motionTransition('pulse', 'in-out'), repeat: Infinity }} /></div>
         <span className="loading-footnote">HEARTH DESKTOP · ALPHA</span>
       </div>
     );
