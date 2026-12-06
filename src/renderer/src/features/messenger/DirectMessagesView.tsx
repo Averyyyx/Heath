@@ -116,14 +116,18 @@ export function DirectMessagesView({
       const stream = messageStreamRef.current;
       if (!stream || stream.scrollTop > 80 || !hasMoreMessages || loadingOlderMessages || loadingMessages) return;
       previousScrollHeightRef.current = stream.scrollHeight;
-      void onLoadOlderMessages();
+      void onLoadOlderMessages().then((loaded) => {
+        if (!loaded) previousScrollHeightRef.current = null;
+      });
     }
 
     useEffect(() => {
       const stream = messageStreamRef.current;
       if (!stream || stream.scrollHeight > stream.clientHeight + 80 || !hasMoreMessages || loadingOlderMessages || loadingMessages) return;
       previousScrollHeightRef.current = stream.scrollHeight;
-      onLoadOlderMessages();
+      void onLoadOlderMessages().then((loaded) => {
+        if (!loaded) previousScrollHeightRef.current = null;
+      });
     }, [activeMessages.length, hasMoreMessages, loadingOlderMessages, loadingMessages, onLoadOlderMessages]);
 
     return (
