@@ -40,7 +40,7 @@ test('bootstrap creates a unique invalid-domain developer identity and one-time 
   assert.equal(calls.some((call) => call.sql?.includes('is_developer = 1, developer_premium_enabled = 1')), true);
   const premium = calls.find((call) => call.sql?.includes('INSERT INTO premium_subscriptions'));
   assert.deepEqual(premium.args.slice(0, 2), [7, 2]);
-  assert.match(premium.sql, /renews_at\s*\)\s*VALUES[\s\S]*NULL/);
+  assert.match(premium.sql, /renews_at,\s*metadata\)\s*VALUES[\s\S]*NULL/);
   assert.equal(JSON.stringify(calls).includes(result.password), false);
 });
 
