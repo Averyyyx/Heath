@@ -31,3 +31,5 @@ A global account ban increments that user's `auth_version` in the same database 
 ## Public account badges
 
 The developer can assign or remove the `confirmed` and `partner` badges from a user's context menu. Badge keys are server-validated against the assignable badge registry; the protected `dev` badge is derived from the developer flag and cannot be granted through this endpoint. Every actual grant or removal is written to the admin audit log. The shared user serializer carries assigned badges into friend lists, profiles, server members, voice participants, message authors, and reply previews.
+
+Account bans may be permanent or carry a future expiry timestamp. The server stores UTC timestamps in SQLite's comparable datetime format and treats an expired ban as inactive. A ban notice is sent to active clients and is also returned by the session endpoint after reload; it includes the reason, the expiry/permanent term, and the appeal guidance. Incrementing `auth_version` keeps the original session revoked after expiry or manual unban.
