@@ -1,8 +1,10 @@
 'use strict';
 
+const { readSessionIdentity } = require('../utils/session-auth');
+
 function register(context) {
   const {
-    app, githubReady, passport, sanitizeUser, session
+    app, githubReady, passport, sanitizeUser, session, selectActiveUserBan
   } = context;
 
 app.post('/api/auth/logout', (req, res) => {
@@ -22,7 +24,16 @@ app.get('/api/auth/providers', (_req, res) => {
 });
 
 app.get('/api/auth/session', (req, res) => {
-  res.json({ user: sanitizeUser(req.user) });
+  const identity = readSessionIdentity(req.session?.passport?.user);
+  const ban = identity.valid ? selectActiveUserBan.get(identity.id) : null;
+  res.json({
+    user: sanitizeUser(req.user),
+    banNotice: ban ? {
+      reason: ban.reason,
+      expiresAt: ban.expires_at || null,
+      appeal: 'Если вы считаете блокировку ошибочной, обратитесь к команде Hearth через официальный канал поддержки.'
+    } : null
+  });
 });
 
 app.get('/api/auth/status', (req, res) => {
