@@ -1501,7 +1501,11 @@ export default function App() {
         <button className="ghost-icon" aria-label="Позже" onClick={() => setNotificationUpdate(null)}><X size={14} /></button>
       </div>}
 
-      {showWhatsNew && user && <WhatsNewModal version={appVersion} onClose={closeWhatsNew} />}
+      <AnimatePresence>
+      {showWhatsNew && user && <motion.div key="whats-new-modal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
+        <WhatsNewModal version={appVersion} onClose={closeWhatsNew} />
+      </motion.div>}
+      </AnimatePresence>
       <AnimatePresence>
       {welcomeKind && <motion.div key="welcome-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('slow', 'out')}>
         <WelcomeOverlay kind={welcomeKind} name={welcomeName} onClose={() => setWelcomeKind(null)} />
