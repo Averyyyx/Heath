@@ -27,10 +27,14 @@ function createServerConfig(env = process.env, baseDir = __dirname) {
   const publicDir = path.resolve(baseDir, '..', '..', 'public');
   const useMemorySession = env.USE_MEMORY_SESSION === 'true' || isDesktop;
   const useSQLiteSession = isDesktop || useMemorySession;
+  const trustProxy = env.TRUST_PROXY === undefined ? 1 : Number(env.TRUST_PROXY);
 
   // A hosted production server must never silently fall back to process-local
   // sessions or an ephemeral project-relative database directory.
   if (isProduction && !isDesktop) {
+    if (!Number.isInteger(trustProxy) || trustProxy < 1) {
+      throw new Error('Hosted production requires TRUST_PROXY to match the number of trusted reverse-proxy hops.');
+    }
     if (!env.DATA_DIR || !path.isAbsolute(env.DATA_DIR)) {
       throw new Error('Hosted production requires an absolute DATA_DIR on persistent storage.');
     }
@@ -53,6 +57,7 @@ function createServerConfig(env = process.env, baseDir = __dirname) {
 
   return {
     isDesktop,
+    trustProxy,
     PORT: env.PORT || 4000,
     dataDir,
     dbPath,
