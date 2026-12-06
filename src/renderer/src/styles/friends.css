@@ -74,3 +74,29 @@
 /* Shared checkbox primitive used by the friends and member-role forms. */
 .hr-checkbox { width: 16px; height: 16px; flex: none; accent-color: var(--accent); cursor: pointer; }
 .hr-checkbox:disabled { cursor: not-allowed; }
+
+/* Developer-only moderation actions in the friend context menu. */
+.hr-context-menu-divider {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--border);
+}
+.hr-developer-context-note {
+  display: block;
+  max-width: 220px;
+  padding: 5px 10px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.hr-developer-context-reason {
+  display: grid;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.hr-developer-context-reason .hr-input {
+  width: 100%;
+}
