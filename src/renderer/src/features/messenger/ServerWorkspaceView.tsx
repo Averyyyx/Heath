@@ -76,6 +76,13 @@ export function ServerWorkspaceView({
       }
     }, [activeChannelMessages.length]);
 
+    useLayoutEffect(() => {
+      previousScrollHeightRef.current = null;
+      if (loadingChannelMessages) return;
+      const stream = messageStreamRef.current;
+      if (stream) stream.scrollTop = stream.scrollHeight;
+    }, [activeServer?.id, activeChannelId, loadingChannelMessages]);
+
     function handleMessageStreamScroll() {
       const stream = messageStreamRef.current;
       if (!stream || stream.scrollTop > 80 || !hasMoreChannelMessages || loadingOlderChannelMessages || loadingChannelMessages || !activeChannelId || !activeServer) return;
