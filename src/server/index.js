@@ -599,7 +599,7 @@ const { banUser, unbanUser } = createAdminModerationService({
 });
 const { createAdminBadgesService } = require('./services/admin-badges');
 const { setUserBadge } = createAdminBadgesService({
-  db, selectUserById, updateUserBadges, insertAdminAuditLog
+  db, selectUserById, updateUserBadges, insertAdminAuditLog, sanitizeUser, broadcastUserUpdate
 });
 
 // Developer accounts are created explicitly with `node src/server/index.js --create-developer`.
