@@ -895,6 +895,43 @@ server.on('error', (error) => {
   process.exit(1);
 });
 
+let shutdownPromise = null;
+
+async function shutdownServer(signal) {
+  if (shutdownPromise) return shutdownPromise;
+  isShuttingDown = true;
+  console.log(`Received ${signal}; draining Hearth server.`);
+
+  shutdownPromise = (async () => {
+    const forceExitTimer = setTimeout(() => {
+      console.error('Graceful shutdown deadline exceeded; forcing process exit.');
+      process.exit(1);
+    }, Number(process.env.SHUTDOWN_TIMEOUT_MS || 10000));
+    forceExitTimer.unref?.();
+
+    try {
+      // Socket.IO closes active transports and the underlying HTTP listener.
+      await new Promise((resolve) => io.close(resolve));
+      if (redisClient?.isOpen) {
+        await redisClient.quit();
+      }
+      db.close();
+      clearTimeout(forceExitTimer);
+      console.log('Hearth server shutdown completed.');
+      process.exit(0);
+    } catch (error) {
+      console.error('Graceful shutdown failed:', error);
+      clearTimeout(forceExitTimer);
+      process.exit(1);
+    }
+  })();
+
+  return shutdownPromise;
+}
+
+process.once('SIGTERM', () => { void shutdownServer('SIGTERM'); });
+process.once('SIGINT', () => { void shutdownServer('SIGINT'); });
+
 // Обработка неперехваченных ошибок
 process.on('uncaughtException', (error) => {
   console.error('Uncaught exception:', error);
