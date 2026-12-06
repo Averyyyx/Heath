@@ -1,6 +1,6 @@
 'use strict';
 
-function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateStatus, stopServer = async () => ({ stopped: true }) }) {
+function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateStatus, stopServer = async () => ({ stopped: true }), updateState = null }) {
   function launchInstaller(installerPath, args, options) {
     return new Promise((resolve) => {
       let child;
@@ -38,10 +38,33 @@ function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateSt
     }
   }
 
+  function recordLaunchAttempt(installerPath, version) {
+    try {
+      updateState?.markLaunching({ version, installerPath });
+      return true;
+    } catch (error) {
+      const message = 'Не удалось сохранить состояние обновления. Установка не запускалась.';
+      console.error(message, error);
+      sendUpdateStatus('error', message, version);
+      return false;
+    }
+  }
+
+  function recordLaunchFailure(code) {
+    try {
+      updateState?.markFailed(code);
+    } catch (error) {
+      console.error('Could not persist update failure state:', error);
+    }
+  }
+
   async function launchAfterShutdown(installerPath, version) {
     const stopped = await stopEmbeddedServer();
     if (!stopped) return { status: 'error', version, message: 'Установка отменена: сервер Hearth ещё работает.' };
 
+    if (!recordLaunchAttempt(installerPath, version)) {
+      return { status: 'error', version, message: 'Установка отменена: не удалось записать журнал обновления.' };
+    }
     sendUpdateStatus('installing', `Устанавливаем Hearth ${version}…`, version);
     const options = { detached: true, stdio: 'ignore', windowsHide: true };
     const silentLaunch = await launchInstaller(installerPath, ['/S', '--updated'], options);
@@ -52,7 +75,11 @@ function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateSt
     }
 
     console.warn('Silent update install failed:', silentLaunch.error?.message || 'spawn failed');
+    recordLaunchFailure('quiet-launch-failed');
     sendUpdateStatus('install-fallback', 'Тихая установка не удалась. Откроется обычный установщик.', version);
+    if (!recordLaunchAttempt(installerPath, version)) {
+      return { status: 'error', version, message: 'Не удалось сохранить состояние обычной установки.' };
+    }
     const fallbackLaunch = await launchInstaller(installerPath, [], {
       detached: true,
       stdio: 'ignore',
@@ -64,6 +91,7 @@ function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateSt
       return { status: 'installing', version, message: 'Открылся обычный установщик.' };
     }
 
+    recordLaunchFailure('visible-launch-failed');
     const message = 'Не удалось запустить установщик. Попробуйте установить его вручную.';
     sendUpdateStatus('error', message, version);
     return { status: 'error', version, message };
