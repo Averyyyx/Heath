@@ -16,7 +16,7 @@
 .home-continue-list > button {
   display: flex; min-height: 62px; align-items: center; gap: 12px; padding: 10px 13px;
   border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
-  color: var(--text); text-align: left; cursor: pointer; transition: background .15s ease, border-color .15s ease;
+  color: var(--text); text-align: left; cursor: pointer; transition: background var(--motion-normal) var(--ease-standard), border-color var(--motion-normal) var(--ease-standard);
 }
 .home-continue-list > button:hover { background: var(--surface-hover); border-color: var(--border-strong); }
 .home-continue-list > button > span:nth-child(2) { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
@@ -53,7 +53,7 @@
 .settings-section select {
   width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid var(--border);
   border-radius: 10px; background: var(--bg-secondary); color: var(--text);
-  font: 13px var(--font-sans); outline: none; transition: border-color .15s ease, box-shadow .15s ease;
+  font: 13px var(--font-sans); outline: none; transition: border-color var(--motion-normal) var(--ease-standard), box-shadow var(--motion-normal) var(--ease-standard);
 }
 .account-settings input:focus, .profile-settings input:focus, .profile-settings textarea:focus, .settings-section select:focus {
   border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
@@ -81,7 +81,7 @@
   width: min(100%, 420px); min-height: 40px; padding: 9px 11px;
   border: 1px solid var(--border); border-radius: 10px;
   background: var(--bg-secondary); color: var(--text); font: 13px var(--font-sans);
-  outline: none; transition: border-color .15s ease, box-shadow .15s ease;
+  outline: none; transition: border-color var(--motion-normal) var(--ease-standard), box-shadow var(--motion-normal) var(--ease-standard);
 }
 .settings-section input:not([type="checkbox"]):not([type="range"]):focus,
 .settings-section textarea:focus,
@@ -161,7 +161,7 @@
 
 .hr-default-avatar { display: grid; place-items: center; overflow: hidden; border-radius: 50%; color: rgba(255,255,255,.94); }
 .avatar-preset-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; max-width: 420px; }
-.avatar-preset-grid button { display: grid; min-height: 64px; place-items: center; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); cursor: pointer; transition: border-color .14s ease, background .14s ease, transform .14s ease; }
+.avatar-preset-grid button { display: grid; min-height: 64px; place-items: center; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); cursor: pointer; transition: border-color var(--motion-normal) var(--ease-standard), background var(--motion-normal) var(--ease-standard), transform var(--motion-normal) var(--ease-standard); }
 .avatar-preset-grid button:hover { background: var(--surface-hover); transform: translateY(-1px); }
 .avatar-preset-grid button.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent); }
 
@@ -198,9 +198,9 @@
 .call-banner-media .call-audio-sink { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .call-banner-media .call-local-preview { position: absolute; right: 6px; bottom: 6px; width: 64px; height: 44px; border: 1px solid var(--border); border-radius: 7px; object-fit: cover; }
 .call-banner-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; }
-.call-banner-controls { transition: opacity 160ms ease, transform 160ms ease; }
+.call-banner-controls { transition: opacity var(--motion-normal) var(--ease-standard), transform var(--motion-normal) var(--ease-standard); }
 .call-overlay.controls-hidden .call-banner-controls { opacity: 0; pointer-events: none; transform: translateY(8px); }
-.call-control { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--text); cursor: pointer; transition: background .12s ease, color .12s ease, border-color .12s ease; }
+.call-control { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--text); cursor: pointer; transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard); }
 .call-control:hover { background: var(--surface-hover); }
 .call-control.danger { border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); background: var(--danger-soft); color: var(--danger); }
 .call-control:disabled { opacity: .4; cursor: not-allowed; }
@@ -227,7 +227,7 @@
 .sidebar-empty, .sidebar-empty-action { font-size: 12px; }
 .server-tree-icon { font-size: 12px; }
 
-.call-banner-person.pending .hr-avatar { opacity: .45; filter: grayscale(.4); outline: 2px solid rgba(255,255,255,.82); outline-offset: 2px; animation: hr-call-pulse 1.2s ease-in-out infinite; }
+.call-banner-person.pending .hr-avatar { opacity: .45; filter: grayscale(.4); outline: 2px solid rgba(255,255,255,.82); outline-offset: 2px; animation: hr-call-pulse var(--motion-call) var(--var(--ease-standard)-in-out) infinite; }
 .call-banner-person.connected .hr-avatar { opacity: 1; filter: none; }
 @keyframes hr-call-pulse { 0%,100% { outline-color: rgba(255,255,255,.35); } 50% { outline-color: rgba(255,255,255,1); } }
 
@@ -400,7 +400,7 @@
   background: var(--text); color: var(--bg); content: attr(data-tooltip);
   font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap;
   opacity: 0; pointer-events: none; transform: translateY(3px);
-  transition: opacity 120ms ease, transform 120ms ease;
+  transition: opacity var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
 }
 .sidebar-user-area .dock-icon[data-tooltip]:hover::after,
 .sidebar-user-area .dock-icon[data-tooltip]:focus-visible::after { opacity: 1; transform: translateY(0); }
@@ -485,7 +485,7 @@
   width: 100%; min-width: 0; min-height: 40px; padding: 0 11px;
   border: 1px solid var(--border); border-radius: 10px;
   background: var(--surface); color: var(--text); font: 14px var(--font-sans);
-  outline: none; transition: border-color 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+  outline: none; transition: border-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), opacity var(--motion-fast) var(--ease-standard);
 }
 .hr-input::placeholder, .hr-textarea::placeholder { color: var(--text-faint); }
 .hr-input:focus, .hr-textarea:focus, .hr-select:focus {
@@ -497,15 +497,15 @@
 .hr-select-wrap { position: relative; display: block; width: 100%; }
 .hr-select { appearance: none; padding-right: 34px; cursor: pointer; }
 .hr-select-wrap > svg { position: absolute; top: 50%; right: 11px; color: var(--text-muted); pointer-events: none; transform: translateY(-50%); }
-.hr-switch { position: relative; display: inline-flex; width: 36px; height: 20px; flex: 0 0 36px; align-items: center; padding: 2px; border: 0; border-radius: 99px; background: var(--border-strong); cursor: pointer; transition: background 150ms ease; }
-.hr-switch > span { width: 16px; height: 16px; border-radius: 50%; background: white; box-shadow: 0 1px 2px rgba(0,0,0,.18); transition: transform 150ms ease; }
+.hr-switch { position: relative; display: inline-flex; width: 36px; height: 20px; flex: 0 0 36px; align-items: center; padding: 2px; border: 0; border-radius: 99px; background: var(--border-strong); cursor: pointer; transition: background var(--motion-normal) var(--ease-standard); }
+.hr-switch > span { width: 16px; height: 16px; border-radius: 50%; background: white; box-shadow: 0 1px 2px rgba(0,0,0,.18); transition: transform var(--motion-normal) var(--ease-standard); }
 .hr-switch.checked { background: var(--accent); }
 .hr-switch.checked > span { transform: translateX(16px); }
 .hr-switch:disabled { opacity: .6; cursor: not-allowed; }
 .hr-slider { display: flex; min-width: 0; align-items: center; gap: 12px; color: var(--text); font-size: 13px; }
 .hr-slider input { flex: 1; min-width: 70px; height: 4px; accent-color: var(--accent); }
 .hr-slider output { min-width: 42px; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
-.hr-ui-button { display: inline-flex; width: auto; min-width: 0; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 10px; font: 600 13px var(--font-sans); cursor: pointer; transition: background 120ms ease, color 120ms ease, transform 80ms ease; }
+.hr-ui-button { display: inline-flex; width: auto; min-width: 0; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 10px; font: 600 13px var(--font-sans); cursor: pointer; transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard), transform var(--motion-press) var(--ease-standard); }
 .hr-ui-button.sm { min-height: 32px; padding: 0 10px; }
 .hr-ui-button.md { min-height: 36px; padding: 0 13px; }
 .hr-ui-button.lg { min-height: 44px; padding: 0 16px; }
@@ -520,10 +520,10 @@
 .hr-icon-button:hover, .hr-icon-button:focus-visible { border-color: var(--border); background: var(--surface-hover); color: var(--text); }
 .hr-icon-button:focus-visible, .hr-ui-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hr-tooltip { position: relative; display: inline-flex; }
-.hr-tooltip::after { position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 1200; padding: 6px 9px; border-radius: 8px; background: var(--text); color: var(--bg); content: attr(data-tooltip); font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(-50%, 3px); transition: opacity 120ms ease, transform 120ms ease; }
+.hr-tooltip::after { position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 1200; padding: 6px 9px; border-radius: 8px; background: var(--text); color: var(--bg); content: attr(data-tooltip); font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(-50%, 3px); transition: opacity var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard); }
 .hr-tooltip:hover::after, .hr-tooltip:focus-within::after { opacity: 1; transform: translate(-50%, 0); }
 .hr-ui-modal-backdrop { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.48); }
-.hr-ui-modal { display: flex; width: min(440px, calc(100vw - 32px)); max-height: min(84vh, 820px); flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 18px 54px rgba(0,0,0,.18); animation: hr-modal-in 160ms ease both; }
+.hr-ui-modal { display: flex; width: min(440px, calc(100vw - 32px)); max-height: min(84vh, 820px); flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 18px 54px rgba(0,0,0,.18); animation: hr-modal-in var(--motion-normal) var(--ease-standard) both; }
 .hr-ui-modal.wide { width: min(560px, calc(100vw - 32px)); }
 .hr-ui-modal > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px 12px; }
 .hr-ui-modal > header h2 { margin: 0; font: 600 20px var(--font-serif); }
@@ -533,6 +533,6 @@
 
 
 /* Incoming call buttons now have clear text labels; message times use Hearth tooltips. */
-.message-body header .message-time { position: relative; opacity: 0; transition: opacity 120ms ease; }
+.message-body header .message-time { position: relative; opacity: 0; transition: opacity var(--motion-fast) var(--ease-standard); }
 .message-row:hover .message-body header .message-time,
 .message-row:focus-within .message-body header .message-time { opacity: 1; }
