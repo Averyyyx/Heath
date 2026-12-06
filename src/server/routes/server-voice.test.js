@@ -56,6 +56,7 @@ test('voice join rejects malformed boolean state', () => {
 test('voice join respects permissions and a positive channel capacity', () => {
   const key = 'POST /api/servers/:serverId/channels/:channelId/voice/join';
   assert.equal(invoke(setup({ permissions: 1 }).routes.get(key), undefined, {}).status, 403);
+  assert.equal(invoke(setup({ permissions: 2 }).routes.get(key), undefined, {}).status, 403);
   assert.equal(invoke(setup({ userLimit: 2, participantCount: 2 }).routes.get(key), undefined, {}).status, 409);
 });
 
