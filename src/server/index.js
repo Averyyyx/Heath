@@ -63,9 +63,10 @@ if (!fs.existsSync(publicDir)) {
   console.error('__dirname:', __dirname);
 }
 
+const isDeveloperBootstrapCommand = process.argv.includes('--create-developer');
 let redisClient = null;
 
-if (!useSQLiteSession) {
+if (!useSQLiteSession && !isDeveloperBootstrapCommand) {
   redisClient = createRedisClient({
     url: process.env.REDIS_URL || 'redis://127.0.0.1:6379'
   });
@@ -258,6 +259,25 @@ const {
   generateUniqueHandle,
   generateHandleFromEmail
 } = createIdentityService({ selectUserByUsername });
+
+if (isDeveloperBootstrapCommand) {
+  const { createDeveloperBootstrapService } = require('./services/developer-bootstrap');
+  try {
+    const bootstrap = createDeveloperBootstrapService({
+      db, randomBytes, bcrypt, selectUserByEmail, insertUser, markProfile,
+      selectUserById, generateHandleFromEmail, selectPremiumPlanBySlug,
+      isValidEmail, configuredEmail: HEARTH_DEVELOPER_EMAIL
+    });
+    const credentials = bootstrap.createDeveloperAccount();
+    process.stdout.write(JSON.stringify(credentials, null, 2) + '\\n');
+    db.close();
+    process.exit(0);
+  } catch (error) {
+    console.error(error.message || 'Не удалось создать защищённую учётную запись разработчика.');
+    db.close();
+    process.exit(1);
+  }
+}
 
 const { serializeAttachment, normalizeBadges } = require('./utils/serialization');
 const { createPermissionService } = require('./services/permissions');
@@ -569,15 +589,7 @@ const { banUser, unbanUser } = createAdminModerationService({
   insertAdminAuditLog, deleteVoiceSessionsForUser, io, getUserRoom
 });
 
-const { createDevAccountSeeder } = require('./services/dev-account');
-const { seedDevAccount } = createDevAccountSeeder({
-  process, path, fs, dataDir, REQUIRE_HTTPS, isDesktop,
-  selectUserByEmail, insertUser, bcrypt, generateHandleFromEmail,
-  selectUserById, markProfile, updatePasswordHash,
-  selectPremiumPlanBySlug, db,
-  logger: console
-});
-seedDevAccount();
+// Developer accounts are created explicitly with `node src/server/index.js --create-developer`.
 
 app.get('/api/security/csrf-token', (req, res) => {
   // В режиме разработки CSRF отключен для API, возвращаем фиктивный токен
