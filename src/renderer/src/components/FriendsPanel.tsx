@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent, MouseEvent, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { motionTransition } from '../lib/motion';
 import { Check, Copy, UserPlus, X, MessageCircle, Search, Users } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { getSocket } from '../lib/socket';
@@ -196,7 +197,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
 
         <AnimatePresence mode="wait">
           {view === 'group' ? (
-            <motion.section key="group" className="hr-friends-group-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+            <motion.section key="group" className="hr-friends-group-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={motionTransition('fast', 'out')}>
               <div>
                 <h2>Новая групповая беседа</h2>
                 <p>Выберите от двух до девяти друзей. Участники смогут общаться в одной общей беседе.</p>
@@ -226,7 +227,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
               <button type="button" className="hr-friends-back" onClick={() => setView('all')}>Назад к друзьям</button>
             </motion.section>
           ) : view === 'add' ? (
-            <motion.section key="add" className="hr-friends-add-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+            <motion.section key="add" className="hr-friends-add-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={motionTransition('fast', 'out')}>
               <h2>Добавить друга</h2>
               <p>Введите точный логин человека. Запрос появится у него в разделе «Запросы».</p>
               <form className="hr-friends-add-form" onSubmit={handleAddFriend}>
@@ -240,7 +241,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
               <button type="button" className="hr-friends-back" onClick={() => setView('online')}>Назад к списку</button>
             </motion.section>
           ) : view === 'pending' ? (
-            <motion.section key="pending" className="hr-friends-list" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+            <motion.section key="pending" className="hr-friends-list" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={motionTransition('fast', 'out')}>
               <h2 className="hr-friends-group">Входящие <b>{friends.incoming.length}</b></h2>
               {friends.incoming.length === 0 && <p className="hr-friends-note">Нет входящих запросов. Новые появятся здесь.</p>}
               {friends.incoming.map((record) => <FriendRow key={record.id} record={record} actions={<>
@@ -252,7 +253,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
               {friends.outgoing.map((record) => <FriendRow key={record.id} record={record} meta="Ждёт ответа" />)}
             </motion.section>
           ) : (
-            <motion.section key={view} className="hr-friends-list" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+            <motion.section key={view} className="hr-friends-list" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={motionTransition('fast', 'out')}>
               {loading && <p className="hr-friends-note">Загружаем список…</p>}
               {!loading && shownFriends.length === 0 && (
                 <div className="hr-friends-empty">
@@ -288,7 +289,7 @@ function FriendRow({ record, actions, meta, onContextMenu }: { record: FriendRec
   const name = record.user.display_name || record.user.username;
   const statusText = meta || record.user.custom_status || (record.user.status === 'online' ? 'В сети' : record.user.status === 'idle' ? 'Неактивен' : record.user.status === 'dnd' ? 'Не беспокоить' : 'Не в сети');
   return (
-    <motion.article className={`hr-friend-row ${record.user.status}`} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} layout
+    <motion.article className={`hr-friend-row ${record.user.status}`} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={motionTransition('fast', 'out')} layout
       title={onContextMenu ? 'Щёлкните правой кнопкой, чтобы создать группу' : undefined}
       onContextMenu={onContextMenu ? (event) => { event.preventDefault(); onContextMenu(event); } : undefined}>
       <Avatar user={record.user} size={40} showStatus />
