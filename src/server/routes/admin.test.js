@@ -16,8 +16,15 @@ function setup() {
   };
   register({
     app, ensureAuthenticated: auth, ensureDeveloper: developer,
-    selectUserById: { get: (id) => ({ id, email: 'dev@hearth.local', username: 'hearth', display_name: 'Hearth' }) },
-    rotateDeveloperPassword: (id) => ({ email: 'dev@hearth.local', username: 'hearth', password: 'one-time-password' }),
+    selectUserById: { get: (id) => ({ id, email: 'dev@hearth.invalid', username: 'hearth', display_name: 'Hearth' }) },
+    rotateDeveloperPassword: (_id, currentPassword) => {
+      if (currentPassword !== 'current-password') { const error = new Error('current password'); error.statusCode = 403; throw error; }
+      return { email: 'dev@hearth.invalid', username: 'hearth', password: 'one-time-password' };
+    },
+    changeDeveloperEmail: (_id, currentPassword, email) => {
+      if (currentPassword !== 'current-password') { const error = new Error('current password'); error.statusCode = 403; throw error; }
+      return { email };
+    },
     getDeveloperPremiumState: () => ({ enabled: true, active: true }),
     setDeveloperPremiumEnabled: (_userId, active) => ({ enabled: active, active }),
     banUser: ({ actorId, targetId, reason }) => {
@@ -48,7 +55,7 @@ function invoke(chain, query = {}) {
 
 test('admin routes require both an authenticated session and developer authorization', () => {
   const { routes, auth, developer } = setup();
-  for (const path of ['GET /api/admin/overview', 'GET /api/admin/users', 'PUT /api/admin/users/:userId/ban', 'DELETE /api/admin/users/:userId/ban', 'GET /api/admin/developer-premium', 'PUT /api/admin/developer-premium', 'GET /api/admin/developer-account', 'POST /api/admin/developer-account/password', 'GET /api/admin/audit']) {
+  for (const path of ['GET /api/admin/overview', 'GET /api/admin/users', 'PUT /api/admin/users/:userId/ban', 'DELETE /api/admin/users/:userId/ban', 'GET /api/admin/developer-premium', 'PUT /api/admin/developer-premium', 'GET /api/admin/developer-account', 'POST /api/admin/developer-account/password', 'PUT /api/admin/developer-account/email', 'GET /api/admin/audit']) {
     assert.equal(routes.get(path)[0], auth);
     assert.equal(routes.get(path)[1], developer);
   }
@@ -132,7 +139,19 @@ test('developer Plus controls are limited to the authenticated developer account
 test('developer account endpoint returns safe account identity and rotates password only on demand', () => {
   const { routes } = setup();
   const account = invokeWith(routes.get('GET /api/admin/developer-account'));
-  const rotated = invokeWith(routes.get('POST /api/admin/developer-account/password'));
-  assert.deepEqual(account.payload, { email: 'dev@hearth.local', username: 'hearth', display_name: 'Hearth' });
+  const rotated = invokeWith(routes.get('POST /api/admin/developer-account/password'), { body: { currentPassword: 'current-password' } });
+  assert.deepEqual(account.payload, { email: 'dev@hearth.invalid', username: 'hearth', display_name: 'Hearth' });
   assert.equal(rotated.payload.password, 'one-time-password');
 });
+test('developer password rotation requires the current password and email changes use the same check', () => {
+  const { routes } = setup();
+  assert.equal(invokeWith(routes.get('POST /api/admin/developer-account/password')).status, 403);
+  const changed = invokeWith(routes.get('PUT /api/admin/developer-account/email'), {
+    body: { currentPassword: 'current-password', email: 'new@hearth.invalid' }
+  });
+  assert.deepEqual(changed.payload, { email: 'new@hearth.invalid' });
+  assert.equal(invokeWith(routes.get('PUT /api/admin/developer-account/email'), {
+    body: { currentPassword: 'wrong', email: 'new@hearth.invalid' }
+  }).status, 403);
+});
+
