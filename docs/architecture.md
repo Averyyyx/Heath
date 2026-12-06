@@ -83,3 +83,10 @@ The full table and the size limits are in [engineering-rules.md](engineering-rul
 - A new server endpoint goes into a module in `src/server/routes`; logic shared by several routes goes into `src/server/services`.
 - Electron work goes into a module of `src/main`, never into the entry file.
 - Do not add code to a file that is over its limit. Split it first. `npm run check:structure` enforces this.
+
+
+## Hosted deployment boundary
+
+The server can run independently of Electron and serve the browser build from the same HTTPS origin. Hosted production configuration is validated in `src/server/config.js`: it requires absolute persistent `DATA_DIR`/`DB_PATH`, a shared `REDIS_URL`, an HTTPS `CLIENT_ORIGIN`, and `REQUIRE_HTTPS=true`; it rejects the SQLite-backed session fallback. `/healthz` is the liveness probe and `/readyz` checks the database and configured session backend before a platform routes traffic. See [deployment.md](deployment.md) for the topology, remaining single-instance limitations, and staged migration plan.
+
+This is only the first hosted-foundation step. Core data remains SQLite-backed, attachments remain on local disk, and realtime coordination is not yet shared across multiple server instances. A persistent volume can support a temporary single-host deployment, but it is not a multi-instance or high-availability architecture. PostgreSQL, object storage, a Socket.IO Redis adapter/shared realtime state, and TURN infrastructure remain required before horizontal scaling.
