@@ -96,7 +96,7 @@ export function useVirtualizedList<T>(
     const nextHeight = container.clientHeight || 640;
     setViewportHeight((current) => current === nextHeight ? current : nextHeight);
     updateRangeFromContainer();
-  }, [containerRef, estimatedHeight, updateRangeFromContainer, mountKey]);
+  }, [containerRef, updateRangeFromContainer]);
 
   const scrollToIndex = useCallback((index: number) => {
     const container = containerRef.current;
@@ -185,7 +185,7 @@ export function useVirtualizedList<T>(
       observer?.disconnect();
       observerRef.current = null;
     };
-  }, [containerRef, updateRangeFromContainer]);
+  }, [containerRef, estimatedHeight, updateRangeFromContainer, mountKey]);
 
   return {
     startIndex,
