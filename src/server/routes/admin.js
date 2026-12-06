@@ -68,6 +68,20 @@ function register(context) {
     return res.json({ servers, total, limit, offset });
   });
 
+  app.get('/api/admin/users/:userId/ban', ensureAuthenticated, ensureDeveloper, (req, res) => {
+    const targetId = Number(req.params.userId);
+    if (!Number.isSafeInteger(targetId) || targetId < 1) {
+      return res.status(400).json({ message: 'Некорректный ID пользователя.' });
+    }
+    const target = selectUserById.get(targetId);
+    if (!target) return res.status(404).json({ message: 'Пользователь не найден.' });
+    const ban = selectActiveUserBan.get(targetId);
+    return res.json({
+      banned: Boolean(ban),
+      reason: typeof ban?.reason === 'string' ? ban.reason : ''
+    });
+  });
+
   app.put('/api/admin/users/:userId/ban', ensureAuthenticated, ensureDeveloper, (req, res) => {
     const targetId = Number(req.params.userId);
     const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
