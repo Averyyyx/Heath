@@ -60,7 +60,8 @@ type ServerWorkspaceViewProps = {
 export function ServerWorkspaceView({
   servers, setShowCreateServer, showChannelSidebar, activeServer, activeChannelId, openMessageId, channelHistoryReady,
   setActiveChannelId, onOpenSettings, onEditChannel, activeChannel, setMessageSearchOpen,
-  setMessageSearchQuery, pinnedPanelOpen, togglePinnedPanel, showMembersPanel,
+  setMessageSearchQuery, messageSearchOpen, messageSearchQuery, messageSearchResults, jumpToSearchResult,
+  pinnedPanelOpen, togglePinnedPanel, showMembersPanel,
   setShowMembersPanel, pinnedMessages, setPinnedPanelOpen, loadingChannelMessages,
   hasMoreChannelMessages, loadingOlderChannelMessages, onLoadOlderChannelMessages,
   activeChannelMessages, animatedMessageIds, openMessageMenu, user,
