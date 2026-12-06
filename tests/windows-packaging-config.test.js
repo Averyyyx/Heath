@@ -29,7 +29,7 @@ test('the installer keeps its upgrade identity and preserves user data on uninst
 });
 
 test('the embedded server and native dependencies are available outside app.asar', () => {
-  assert.match(builder, /asarUnpack:[\s\S]*"node_modules\/\*\*\/\*\*"/);
+  assert.match(builder, /asarUnpack:[\s\S]*"node_modules\/\*\*\/\*"/);
   assert.match(builder, /"node_modules\/\*\*\/\*\.node"/);
   assert.match(appPaths, /app\.asar\.unpacked/);
   assert.match(appPaths, /serverWorkingDirectory: unpackedDirectory/);
