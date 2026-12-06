@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useLayoutEffect, useRef } from 'react';
 import { MessageCircle, Search, Pin, Phone, Monitor, X, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
 import { Button, Input, Textarea } from '../../components/ui';
@@ -21,11 +21,31 @@ export function DirectMessagesView({
   startCall, callState, endCall, shareScreen, toggleCamera, micMuted, onToggleMic,
   audioOutputId, deafened, pinnedMessages, setPinnedPanelOpen, messageSearchOpen,
   messageSearchQuery, messageSearchResults, jumpToSearchResult, loadingMessages,
+  hasMoreMessages, loadingOlderMessages, onLoadOlderMessages,
   activeMessages, animatedMessageIds, openMessageMenu, toggleMessageReaction,
   typingUser, callError, replyingTo, setReplyingTo, editingMessageId,
   setEditingMessageId, setComposerText, composerText, setUploadFile, uploadFile,
   composerRef, insertCodeBlock, sendTyping, handleSendMessage
 }: DirectMessagesViewProps) {
+    const messageStreamRef = useRef<HTMLDivElement>(null);
+    const previousScrollHeightRef = useRef<number | null>(null);
+
+    useLayoutEffect(() => {
+      const previousHeight = previousScrollHeightRef.current;
+      const stream = messageStreamRef.current;
+      if (previousHeight !== null && stream) {
+        stream.scrollTop += stream.scrollHeight - previousHeight;
+        previousScrollHeightRef.current = null;
+      }
+    }, [activeMessages.length]);
+
+    function handleMessageStreamScroll() {
+      const stream = messageStreamRef.current;
+      if (!stream || stream.scrollTop > 80 || !hasMoreMessages || loadingOlderMessages || loadingMessages) return;
+      previousScrollHeightRef.current = stream.scrollHeight;
+      onLoadOlderMessages();
+    }
+
     return (
       <div className={'workspace-grid ' + (showConversationList ? '' : 'embedded-dm')}>
         <aside className="conversation-list">
@@ -112,8 +132,9 @@ export function DirectMessagesView({
                   )) : <p>Ничего не найдено в загруженной истории.</p>}
                 </div>}
               </div>}
-              <div className="message-stream">
+              <div className="message-stream" ref={messageStreamRef} onScroll={handleMessageStreamScroll}>
                 {loadingMessages && <p className="muted">Загружаем…</p>}
+                {loadingOlderMessages && <p className="muted message-history-loading" role="status">Загружаем предыдущие сообщения…</p>}
                 {!loadingMessages &&
                   activeMessages.map((message, index) => {
                     const previous = activeMessages[index - 1];
