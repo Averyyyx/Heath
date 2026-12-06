@@ -228,10 +228,6 @@ export function MessengerWorkspace({
           fetchConversations={fetchConversations}
           setMessageSearchOpen={setMessageSearchOpen}
           setMessageSearchQuery={setMessageSearchQuery}
-          messageSearchOpen={messageSearchOpen}
-          messageSearchQuery={messageSearchQuery}
-          messageSearchResults={messageSearchResults}
-          jumpToSearchResult={jumpToSearchResult}
           pinnedPanelOpen={pinnedPanelOpen}
           togglePinnedPanel={togglePinnedPanel}
           startCall={startCall}
@@ -285,6 +281,10 @@ export function MessengerWorkspace({
           activeChannel={activeChannel}
           setMessageSearchOpen={setMessageSearchOpen}
           setMessageSearchQuery={setMessageSearchQuery}
+          messageSearchOpen={messageSearchOpen}
+          messageSearchQuery={messageSearchQuery}
+          messageSearchResults={messageSearchResults}
+          jumpToSearchResult={jumpToSearchResult}
           pinnedPanelOpen={pinnedPanelOpen}
           togglePinnedPanel={togglePinnedPanel}
           showMembersPanel={showMembersPanel}
