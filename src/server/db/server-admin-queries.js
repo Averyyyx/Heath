@@ -17,6 +17,7 @@ function createServerAdminQueries(db) {
       UPDATE premium_subscriptions SET status = 'cancelled', renews_at = CURRENT_TIMESTAMP
       WHERE user_id = ? AND status = 'active' AND metadata LIKE '%"dev":true%'
     `),
+    incrementUserAuthVersion: db.prepare('UPDATE users SET auth_version = COALESCE(auth_version, 0) + 1 WHERE id = ?'),
     selectActiveUserBan: db.prepare(`
       SELECT user_id, reason, banned_by, created_at, expires_at
       FROM user_bans
