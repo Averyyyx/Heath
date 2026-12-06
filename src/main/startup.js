@@ -10,8 +10,10 @@ function createStartupService(dependencies) {
   } = dependencies;
 
   async function start() {
-    // Profile migration must be guarded too: a filesystem failure here otherwise
-    // rejects app startup before the dedicated error window can be shown.
+    // A secondary instance must never touch the shared profile while the
+    // primary process may be migrating or using its database.
+    if (!gotSingleInstanceLock) return;
+
     try {
       app.setPath('userData', migrateLegacyUserData({
         appDataPath: app.getPath('appData'), fs, path, logger
@@ -21,16 +23,11 @@ function createStartupService(dependencies) {
       logger.error('Error:', error);
       logger.error('Error message:', error.message);
       logger.error('Error stack:', error.stack);
-      if (gotSingleInstanceLock) {
-        createStartupErrorWindow({ BrowserWindow, app, serverUrl, error, setTimeout });
-      }
+      createStartupErrorWindow({ BrowserWindow, app, serverUrl, error, setTimeout });
       return;
     }
 
-    if (!gotSingleInstanceLock) return;
-
     try {
-      // Register hearth:// for message links.
       try {
         app.setAsDefaultProtocolClient('hearth');
       } catch (error) {
@@ -54,7 +51,11 @@ function createStartupService(dependencies) {
       logger.log('Server Port:', dependencies.serverPort);
 
       createSplashWindow();
-      const startupUpdateTask = checkForUpdates({ interactive: false, startup: true });
+      const startupUpdateTask = Promise.resolve(checkForUpdates({ interactive: false, startup: true }))
+        .catch((error) => {
+          logger.warn('Startup update check failed:', error.message);
+          return null;
+        });
 
       logger.log('Starting embedded server...');
       const splashWindow = getSplashWindow();
@@ -68,7 +69,10 @@ function createStartupService(dependencies) {
       logger.log('Server is ready!');
 
       const startupUpdateResult = await startupUpdateTask;
-      if (startupUpdateResult?.status === 'installing' || app.isQuitting) return;
+      if (startupUpdateResult?.status === 'installing' || app.isQuitting) {
+        serverService.stop?.();
+        return;
+      }
 
       createTray();
       logger.log('Creating main window...');
@@ -89,18 +93,22 @@ function createStartupService(dependencies) {
         }
       });
 
+      // Register activation only after the server and main window have started.
+      app.on('activate', () => {
+        if (BrowserWindow.getAllWindows().length === 0) createWindow();
+      });
+
       logger.log('=== Hearth Started Successfully ===');
     } catch (error) {
+      serverService.stop?.();
+      const splash = getSplashWindow();
+      if (splash) splash.close();
       logger.error('=== Hearth Failed to Start ===');
       logger.error('Error:', error);
       logger.error('Error message:', error.message);
       logger.error('Error stack:', error.stack);
       createStartupErrorWindow({ BrowserWindow, app, serverUrl, error, setTimeout });
     }
-
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow();
-    });
   }
 
   return { start };
