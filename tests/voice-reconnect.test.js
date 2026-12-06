@@ -24,6 +24,11 @@ test('voice channel reconnect restores the authenticated server session before j
   assert.ok(reconnect[1].indexOf('if (!response.ok)') < reconnect[1].indexOf("socket.emit('channel:join'"));
 });
 
+test('voice reconnect mutes local capture until the restored permissions are known', () => {
+  assert.match(source, /localRef\.current\?\.getAudioTracks\(\)\.forEach\(\(track\) => \{ track\.enabled = false; \}\)/);
+  assert.match(source, /track\.enabled = !micMuted && localCanSpeak/);
+});
+
 test('voice reconnect listeners are removed when the room unmounts', () => {
   assert.match(source, /socket\.on\('disconnect', onSocketDisconnect\)/);
   assert.match(source, /socket\.on\('connect', onSocketConnect\)/);
