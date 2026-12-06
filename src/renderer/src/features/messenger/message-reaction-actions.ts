@@ -1,5 +1,5 @@
 import { apiFetch } from '../../lib/api';
-import type { Message, ChannelMessage, User } from '../../types';
+import type { Message, ChannelMessage } from '../../types';
 import type { MessengerMessageActionsOptions } from './useMessengerMessageActions';
 type Options = Pick<MessengerMessageActionsOptions,
   'user' | 'setMessageStore' | 'setChannelMessages' | 'setMessageContext'
