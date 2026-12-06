@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { motionTransition } from '../lib/motion';
 import {
   Palette,
   RefreshCw,
@@ -443,16 +444,18 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
     if (!server || !hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) return null;
     return <>
       <button className="ghost" type="button" onClick={() => setRoleEditorOpen(true)}>Открыть редактор ролей</button>
-      {roleEditorOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setRoleEditorOpen(false); }}>
+      <AnimatePresence>
+      {roleEditorOpen && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')} onMouseDown={(event) => { if (event.target === event.currentTarget) setRoleEditorOpen(false); }}>
         <motion.div className="modal-panel role-editor-window" role="dialog" aria-modal="true" aria-label="Редактор ролей"
-          initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .98 }}>
+          initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
           <RoleEditor server={server} roleDrafts={roleDrafts} status={roleStatus}
             onCreate={createRole}
             onDraftChange={(roleId, patch) => setRoleDrafts((prev) => ({ ...prev, [roleId]: { ...(prev[roleId] || server.roles.find((role) => role.id === roleId)!), ...patch } }))}
             onTogglePermission={togglePermission} onSave={saveRole} onDelete={deleteRole}
             onClose={() => setRoleEditorOpen(false)} />
         </motion.div>
-      </div>}
+      </motion.div>}
+      </AnimatePresence>
       <MemberRoleManager server={server} />
     </>;
   }
@@ -1046,7 +1049,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
 
   return (
     <div className={`settings-shell ${initialServerId ? 'server-context' : ''}`}>
-      {!initialServerId && <motion.aside className="settings-nav" initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>
+      {!initialServerId && <motion.aside className="settings-nav" initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={motionTransition('normal', 'out')}>
         <header>
           <h1>Настройки</h1>
           <p className="muted">Управляйте аккаунтом и внешним видом</p>
@@ -1088,13 +1091,13 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
           <button className="settings-close" onClick={onClose}><X size={16} />Закрыть</button>
         </div>
       </motion.aside>}
-      <motion.section className="settings-content" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+      <motion.section className="settings-content" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={motionTransition('normal', 'out')}>
         {initialServerId && <header className="hr-server-settings-context-header">
           <div><span>ПРОСТРАНСТВО</span><h1>{serverDetail?.name || 'Настройки пространства'}</h1></div>
           <button type="button" className="settings-close" onClick={onClose}><X size={16} />Вернуться</button>
         </header>}
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={section} initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .16 }}>
+          <motion.div key={section} initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={motionTransition('fast', 'out')}>
             {renderSection()}
           </motion.div>
         </AnimatePresence>
