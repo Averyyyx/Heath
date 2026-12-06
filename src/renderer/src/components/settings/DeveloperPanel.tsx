@@ -71,7 +71,7 @@ export function DeveloperPanel() {
           <article key={account.id} className="hr-developer-user">
             <div><strong>{account.display_name || account.username}</strong><small>@{account.username} · ID {account.id}</small>{account.is_banned && <small className="hr-developer-ban-reason">Заблокирован: {account.ban_reason} · {account.ban_expires_at ? `до ${new Date(account.ban_expires_at.replace(' ', 'T') + 'Z').toLocaleString()}` : 'бессрочно'}</small>}</div>
             <div><span>{account.email}</span><small>{account.created_at ? new Date(account.created_at).toLocaleDateString() : 'Дата неизвестна'}</small></div>
-            {account.badges.includes('dev') && <span className="hr-developer-badge">DEV</span>}
+            {account.badges.map((badge) => <span key={badge} className="hr-developer-badge">{badge === 'dev' ? 'DEV' : badge === 'confirmed' ? 'ПОДТВЕРЖДЁН' : badge === 'partner' ? 'ПАРТНЁР' : badge}</span>}
             {account.is_banned
               ? <Button variant="secondary" size="sm" disabled={panel.actionUserId === account.id} onClick={() => void panel.unbanUser(account.id)}>Снять бан</Button>
               : <div className="hr-developer-moderation">
