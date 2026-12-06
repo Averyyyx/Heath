@@ -8,7 +8,7 @@ function createService(state) {
   const fallback = () => {};
   const dependencies = new Proxy({
     db: { prepare: () => ({ get: () => null, all: () => [], run: () => ({}) }) },
-    PERMISSIONS: { ADMIN: 1 << 0, MANAGE_CHANNELS: 1 << 3, VIEW_CHANNEL: 1 << 4, CONNECT_VOICE: 1 << 7, SPEAK_VOICE: 1 << 8, STREAM: 1 << 9 },
+    PERMISSIONS: { ADMIN: 1 << 0, MANAGE_SERVER: 1 << 1, MANAGE_CHANNELS: 1 << 3, VIEW_CHANNEL: 1 << 4, CONNECT_VOICE: 1 << 7, SPEAK_VOICE: 1 << 8, STREAM: 1 << 9 },
     computeBasePermissions: (_serverId, userId) => state.permissionsByUser?.get(userId) ?? state.permissions ?? 0,
     hasPermission: (permissions, required) => (permissions & (1 << 0)) !== 0 || (permissions & required) === required,
     listChannelsForServer: { all: (serverId) => [...(state.channels?.values() || [])].filter((channel) => channel.server_id === serverId) },
@@ -349,4 +349,44 @@ test('permission refresh removes active voice sessions when connect access is re
   assert.equal(state.emitted.some((event) => event.event === 'voice:left' && event.room === 'channel:11'), true);
   const voiceState = state.emitted.find((event) => event.event === 'voice:state');
   assert.deepEqual(voiceState.payload.participants, []);
+});
+
+
+test('server management permission grants access to workspace settings', () => {
+  const state = {
+    servers: new Map([[7, { id: 7, owner_id: 99 }]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }]]),
+    conversations: new Map(), participants: new Map(),
+    permissionsByUser: new Map([[3, 1 << 1]])
+  };
+  const service = createService(state);
+  assert.equal(service.ensureServerOwnership(7, 3).id, 7);
+});
+
+test('channel management alone does not grant workspace-wide settings access', () => {
+  const state = {
+    servers: new Map([[7, { id: 7, owner_id: 99 }]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }]]),
+    conversations: new Map(), participants: new Map(),
+    permissionsByUser: new Map([[3, 1 << 3]])
+  };
+  const service = createService(state);
+  assert.throws(() => service.ensureServerOwnership(7, 3),
+    (error) => error.statusCode === 403 && error.message === 'Insufficient permissions.');
+});
+
+test('administrators and the space owner retain workspace settings access', () => {
+  const adminState = {
+    servers: new Map([[7, { id: 7, owner_id: 99 }]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }]]),
+    conversations: new Map(), participants: new Map(),
+    permissionsByUser: new Map([[3, 1]])
+  };
+  const ownerState = {
+    servers: new Map([[7, { id: 7, owner_id: 3 }]]),
+    members: new Map([['7:3', { server_id: 7, user_id: 3 }]]),
+    conversations: new Map(), participants: new Map()
+  };
+  assert.equal(createService(adminState).ensureServerOwnership(7, 3).id, 7);
+  assert.equal(createService(ownerState).ensureServerOwnership(7, 3).id, 7);
 });
