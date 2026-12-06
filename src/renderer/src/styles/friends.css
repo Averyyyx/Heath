@@ -23,7 +23,7 @@
 .hr-friends-group { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; color: var(--text-muted); font: 600 13px var(--font-sans); }
 .hr-friends-group b { color: var(--text-faint); font-weight: 500; }
 .hr-friends-note { margin: 2px 0 8px; color: var(--text-faint); font-size: 13px; }
-.hr-friend-row { display: flex; min-height: 62px; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; transition: background .14s ease; }
+.hr-friend-row { display: flex; min-height: 62px; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; transition: background var(--motion-normal) var(--ease-standard); }
 .hr-friend-row:hover { background: var(--surface-hover); }
 .hr-friend-identity { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .hr-friend-identity strong { overflow: hidden; color: var(--text); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
