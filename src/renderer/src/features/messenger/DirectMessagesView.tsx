@@ -19,7 +19,7 @@ import { useVirtualizedList } from '../../lib/useVirtualizedList';
 const getDirectMessageKey = (message: { id: number }) => message.id;
 
 export function DirectMessagesView({
-  showConversationList, onFindFriends, conversations, activeConversationId, openMessageId,
+  showConversationList, onFindFriends, conversations, activeConversationId, openMessageId, messageHistoryReady,
   setActiveConversationId, activeConversation, user, fetchConversations,
   setMessageSearchOpen, setMessageSearchQuery, pinnedPanelOpen, togglePinnedPanel,
   startCall, callState, endCall, shareScreen, toggleCamera, micMuted, onToggleMic,
@@ -95,10 +95,10 @@ export function DirectMessagesView({
         return;
       }
       const requestKey = `${activeConversationId ?? 'none'}:${openMessageId}`;
-      if (!activeMessages.length || processedOpenMessageRef.current === requestKey) return;
+      if (!messageHistoryReady || !activeMessages.length || processedOpenMessageRef.current === requestKey) return;
       processedOpenMessageRef.current = requestKey;
       void scrollToMessage(openMessageId);
-    }, [openMessageId, activeConversationId, activeMessages.length, scrollToMessage]);
+    }, [openMessageId, activeConversationId, activeMessages.length, messageHistoryReady, scrollToMessage]);
 
     function handleJumpToSearchResult(messageId: number) {
       void scrollToMessage(messageId).then(() => jumpToSearchResult(messageId));
