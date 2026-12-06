@@ -33,6 +33,8 @@ export function DirectMessagesView({
 }: DirectMessagesViewProps) {
     const messageStreamRef = useRef<HTMLDivElement>(null);
     const previousScrollHeightRef = useRef<number | null>(null);
+    const activeConversationIdRef = useRef(activeConversationId);
+    activeConversationIdRef.current = activeConversationId;
     const processedOpenMessageRef = useRef<string | null>(null);
     const activeMessagesRef = useRef(activeMessages);
     const hasMoreMessagesRef = useRef(hasMoreMessages);
@@ -69,8 +71,10 @@ export function DirectMessagesView({
     }, [activeConversationId, loadingMessages]);
 
     const scrollToMessage = useCallback(async (messageId: number) => {
+      const requestedConversationId = activeConversationIdRef.current;
       let index = activeMessagesRef.current.findIndex((message) => message.id === messageId);
       while (index < 0 && hasMoreMessagesRef.current) {
+        if (activeConversationIdRef.current !== requestedConversationId) return;
         if (loadingOlderMessagesRef.current) {
           await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
         } else {
@@ -83,7 +87,7 @@ export function DirectMessagesView({
         await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
         index = activeMessagesRef.current.findIndex((message) => message.id === messageId);
       }
-      if (index < 0) return;
+      if (index < 0 || activeConversationIdRef.current !== requestedConversationId) return;
       virtualMessages.scrollToIndex(index);
       await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
       document.getElementById(`hr-message-${messageId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
