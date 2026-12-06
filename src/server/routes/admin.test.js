@@ -34,6 +34,7 @@ function setup() {
       return { banned: true, user_id: targetId, reason };
     },
     unbanUser: ({ targetId }) => ({ banned: false, user_id: targetId }),
+    setUserBadge: ({ targetId, badge, enabled }) => ({ user_id: targetId, badges: enabled ? [badge] : [] }),
     listAdminAuditLog: { all: () => [] },
     selectAdminOverview: { get: () => ({ total_users: 12, total_servers: 4, total_conversations: 8, active_voice_sessions: 2, active_subscriptions: 1 }) },
     listAdminUsers: { all: (...args) => {
@@ -61,7 +62,7 @@ function invoke(chain, query = {}) {
 
 test('admin routes require both an authenticated session and developer authorization', () => {
   const { routes, auth, developer } = setup();
-  for (const path of ['GET /api/admin/overview', 'GET /api/admin/users', 'GET /api/admin/servers', 'GET /api/admin/users/:userId/ban', 'PUT /api/admin/users/:userId/ban', 'DELETE /api/admin/users/:userId/ban', 'GET /api/admin/developer-premium', 'PUT /api/admin/developer-premium', 'GET /api/admin/developer-account', 'POST /api/admin/developer-account/password', 'PUT /api/admin/developer-account/email', 'GET /api/admin/audit']) {
+  for (const path of ['GET /api/admin/overview', 'GET /api/admin/users', 'GET /api/admin/servers', 'GET /api/admin/users/:userId/ban', 'GET /api/admin/users/:userId/badges', 'PUT /api/admin/users/:userId/badges', 'PUT /api/admin/users/:userId/ban', 'DELETE /api/admin/users/:userId/ban', 'GET /api/admin/developer-premium', 'PUT /api/admin/developer-premium', 'GET /api/admin/developer-account', 'POST /api/admin/developer-account/password', 'PUT /api/admin/developer-account/email', 'GET /api/admin/audit']) {
     assert.equal(routes.get(path)[0], auth);
     assert.equal(routes.get(path)[1], developer);
   }
@@ -185,4 +186,20 @@ test('developer can inspect a user ban state without exposing private account fi
   assert.deepEqual(clear.payload, { banned: false, reason: '' });
   assert.equal(missing.status, 404);
   assert.equal(invokeWith(routes.get('GET /api/admin/users/:userId/ban'), { params: { userId: '0' } }).status, 400);
+});
+
+test('developer badge endpoints are protected and only accept supported badge state changes', () => {
+  const { routes } = setup();
+  const status = invokeWith(routes.get('GET /api/admin/users/:userId/badges'), { params: { userId: '8' } });
+  assert.deepEqual(status.payload, { badges: [] });
+  const granted = invokeWith(routes.get('PUT /api/admin/users/:userId/badges'), {
+    params: { userId: '8' }, body: { badge: 'confirmed', enabled: true }
+  });
+  assert.deepEqual(granted.payload, { user_id: 8, badges: ['confirmed'] });
+  assert.equal(invokeWith(routes.get('PUT /api/admin/users/:userId/badges'), {
+    params: { userId: '8' }, body: { badge: 'dev', enabled: true }
+  }).status, 400);
+  assert.equal(invokeWith(routes.get('PUT /api/admin/users/:userId/badges'), {
+    params: { userId: '8' }, body: { badge: 'partner', enabled: 'true' }
+  }).status, 400);
 });
