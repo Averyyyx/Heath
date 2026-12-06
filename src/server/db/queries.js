@@ -95,6 +95,7 @@ function createQueries(db) {
     FROM messages m
     JOIN users u ON u.id = m.author_id
     WHERE m.conversation_id = ?
+      AND (? IS NULL OR m.id < ?)
     ORDER BY m.id DESC
     LIMIT ?
     OFFSET ?
@@ -166,6 +167,7 @@ function createQueries(db) {
     FROM server_messages sm
     JOIN users u ON u.id = sm.author_id
     WHERE sm.channel_id = ?
+      AND (? IS NULL OR sm.id < ?)
     ORDER BY sm.id DESC
     LIMIT ?
     OFFSET ?
