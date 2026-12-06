@@ -21,15 +21,41 @@ function createServerConfig(env = process.env, baseDir = __dirname) {
   if (!env.NODE_ENV) env.NODE_ENV = 'production';
 
   const isDesktop = env.ELECTRON_DESKTOP === '1';
+  const isProduction = env.NODE_ENV === 'production';
   const dataDir = env.DATA_DIR || path.resolve(baseDir, '..', '..', 'data');
+  const dbPath = env.DB_PATH || path.join(dataDir, 'hearth.db');
   const publicDir = path.resolve(baseDir, '..', '..', 'public');
   const useMemorySession = env.USE_MEMORY_SESSION === 'true' || isDesktop;
   const useSQLiteSession = isDesktop || useMemorySession;
+
+  // A hosted production server must never silently fall back to process-local
+  // sessions or an ephemeral project-relative database directory.
+  if (isProduction && !isDesktop) {
+    if (!env.DATA_DIR || !path.isAbsolute(env.DATA_DIR)) {
+      throw new Error('Hosted production requires an absolute DATA_DIR on persistent storage.');
+    }
+    if (!env.DB_PATH || !path.isAbsolute(env.DB_PATH)) {
+      throw new Error('Hosted production requires an absolute DB_PATH on persistent storage.');
+    }
+    if (!env.REDIS_URL) {
+      throw new Error('Hosted production requires REDIS_URL for shared session storage.');
+    }
+    if (useSQLiteSession) {
+      throw new Error('Hosted production cannot use USE_MEMORY_SESSION; configure the shared Redis session store.');
+    }
+    if (!/^https:\/\//i.test(env.CLIENT_ORIGIN)) {
+      throw new Error('Hosted production requires an HTTPS CLIENT_ORIGIN.');
+    }
+    if (env.REQUIRE_HTTPS !== 'true') {
+      throw new Error('Hosted production requires REQUIRE_HTTPS=true behind its trusted HTTPS proxy.');
+    }
+  }
 
   return {
     isDesktop,
     PORT: env.PORT || 4000,
     dataDir,
+    dbPath,
     publicDir,
     uploadsDir: path.join(dataDir, 'uploads'),
     tempUploadsDir: path.join(dataDir, 'tmp'),
@@ -49,7 +75,7 @@ function createServerConfig(env = process.env, baseDir = __dirname) {
     ),
     PASSWORD_MIN_SCORE: Number(env.PASSWORD_MIN_SCORE || 3),
     REQUIRE_HTTPS: env.REQUIRE_HTTPS === 'true',
-    isProduction: env.NODE_ENV === 'production',
+    isProduction,
     PREMIUM_BRAND: env.PREMIUM_BRAND || brand.premium,
     HEARTH_DEVELOPER_EMAIL: String(env.HEARTH_DEVELOPER_EMAIL || '').trim().toLowerCase(),
     useMemorySession,
