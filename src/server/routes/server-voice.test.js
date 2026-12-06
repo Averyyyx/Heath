@@ -90,6 +90,12 @@ test('voice state rejects empty updates and users without a session', () => {
   assert.equal(invoke(routes.get(key), undefined, { muted: true }).status, 409);
 });
 
+test('voice state rejects users without channel visibility even if connect is granted', () => {
+  const key = 'PATCH /api/servers/:serverId/channels/:channelId/voice/state';
+  const { routes } = setup({ permissions: 2, currentSession: { channel_id: 12, muted: 0, deafened: 0 } });
+  assert.equal(invoke(routes.get(key), undefined, { muted: true }).status, 403);
+});
+
 test('leaving a voice channel is idempotent and broadcasts real departures', () => {
   const key = 'POST /api/servers/:serverId/channels/:channelId/voice/leave';
   const absent = setup();
