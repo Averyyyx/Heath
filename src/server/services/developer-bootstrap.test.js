@@ -7,12 +7,16 @@ const { createDeveloperBootstrapService } = require('./developer-bootstrap');
 function setup({ configuredEmail = '', existingDeveloper = null, existingEmail = null, plan = { id: 2 } } = {}) {
   const calls = [];
   let user = null;
+  let developerExists = Boolean(existingDeveloper);
   const service = createDeveloperBootstrapService({
     db: {
       prepare(sql) {
         return {
-          get: () => sql.includes('is_developer = 1') ? existingDeveloper : null,
-          run: (...args) => calls.push({ sql, args })
+          get: () => sql.startsWith('SELECT id FROM users WHERE is_developer = 1') && developerExists ? { id: 7 } : null,
+          run: (...args) => {
+            calls.push({ sql, args });
+            if (sql.includes('UPDATE users SET is_developer = 1')) developerExists = true;
+          }
         };
       },
       transaction(callback) { return () => callback(); }
@@ -42,6 +46,7 @@ test('bootstrap creates a unique invalid-domain developer identity and one-time 
   assert.deepEqual(premium.args.slice(0, 2), [7, 2]);
   assert.match(premium.sql, /renews_at,\s*metadata\)\s*VALUES[\s\S]*NULL/);
   assert.equal(JSON.stringify(calls).includes(result.password), false);
+  assert.throws(() => service.createDeveloperAccount(), { statusCode: 409 });
 });
 
 test('bootstrap refuses a second developer account', () => {
