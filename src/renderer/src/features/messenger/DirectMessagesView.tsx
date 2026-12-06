@@ -33,6 +33,7 @@ export function DirectMessagesView({
 }: DirectMessagesViewProps) {
     const messageStreamRef = useRef<HTMLDivElement>(null);
     const previousScrollHeightRef = useRef<number | null>(null);
+    const processedOpenMessageRef = useRef<string | null>(null);
     const activeMessagesRef = useRef(activeMessages);
     const hasMoreMessagesRef = useRef(hasMoreMessages);
     const loadingOlderMessagesRef = useRef(loadingOlderMessages);
@@ -89,8 +90,15 @@ export function DirectMessagesView({
     }, [virtualMessages.scrollToIndex]);
 
     useEffect(() => {
-      if (openMessageId) void scrollToMessage(openMessageId);
-    }, [openMessageId, activeConversationId, scrollToMessage]);
+      if (!openMessageId) {
+        processedOpenMessageRef.current = null;
+        return;
+      }
+      const requestKey = `${activeConversationId ?? 'none'}:${openMessageId}`;
+      if (!activeMessages.length || processedOpenMessageRef.current === requestKey) return;
+      processedOpenMessageRef.current = requestKey;
+      void scrollToMessage(openMessageId);
+    }, [openMessageId, activeConversationId, activeMessages.length, scrollToMessage]);
 
     function handleJumpToSearchResult(messageId: number) {
       void scrollToMessage(messageId).then(() => jumpToSearchResult(messageId));
