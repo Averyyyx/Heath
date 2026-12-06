@@ -41,6 +41,7 @@ export function ServerMemberManagement({ visible, server, userId, onClose, activ
   useEffect(() => {
     if (!visible || !server) return;
     let cancelled = false;
+    setMembers([]);
     setLoading(true);
     setError('');
     apiFetch(`/api/servers/${server.id}/members`)
@@ -82,7 +83,9 @@ export function ServerMemberManagement({ visible, server, userId, onClose, activ
 
   async function banMember(member: ServerMember) {
     if (!server || busy) return;
-    const reason = window.prompt(`Причина блокировки @${member.user.username} (необязательно):`) || '';
+    const enteredReason = window.prompt(`Причина блокировки @${member.user.username} (необязательно):`);
+    if (enteredReason === null) return;
+    const reason = enteredReason.trim();
     if (!window.confirm(`Заблокировать @${member.user.username} в пространстве «${server.name}»? Он не сможет вступить снова, пока блокировка не снята.`)) return;
     const serverId = server.id;
     setBusy(true);
