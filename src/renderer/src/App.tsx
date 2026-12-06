@@ -1434,8 +1434,10 @@ export default function App() {
       </ContextMenu>}
       {createSpaceOpen && <CreateServerModal onClose={() => setCreateSpaceOpen(false)} onCreate={createSpace} />}
 
-      {createChannelServerId !== null && <div className="modal-backdrop"><motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void createChannel(); }}
-        initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
+      <AnimatePresence>
+      {createChannelServerId !== null && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
+        <motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void createChannel(); }}
+          initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
         <header><h2>{createChannelType === 'category' ? 'Создать категорию' : 'Создать канал'}</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setCreateChannelServerId(null)}><X size={16} /></button></header>
         <Field label="Название"><Input value={createChannelName} onChange={(event) => setCreateChannelName(event.target.value)} minLength={3} maxLength={32} required /></Field>
         <Field label="Тип"><Select value={createChannelType} onChange={(event) => setCreateChannelType(event.target.value as 'text' | 'voice' | 'category')}><option value="text">Текстовый канал</option><option value="voice">Голосовой канал</option><option value="category">Категория</option></Select></Field>
@@ -1444,9 +1446,12 @@ export default function App() {
         {createChannelType !== 'category' && <Field label="Тема"><Textarea value={createChannelTopic} onChange={(event) => setCreateChannelTopic(event.target.value)} maxLength={240} rows={3} /></Field>}
         {createChannelStatus && <p className="status error">{createChannelStatus}</p>}
         <button type="submit" className="primary" disabled={createChannelStatus === 'Создаём канал…'}>{createChannelType === 'category' ? 'Создать категорию' : 'Создать канал'}</button>
-      </motion.form></div>}
-      {channelEditTarget && <div className="modal-backdrop"><motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void saveChannelSettings(); }}
-        initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
+      </motion.form></motion.div>}
+      </AnimatePresence>
+      <AnimatePresence>
+      {channelEditTarget && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
+        <motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void saveChannelSettings(); }}
+          initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
         <header><h2>{servers.find((server) => server.id === channelEditTarget.serverId)?.channels.find((channel) => channel.id === channelEditTarget.channelId)?.type === 'category' ? 'Настройки категории' : 'Настройки канала'}</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setChannelEditTarget(null)}><X size={16} /></button></header>
         <Field label="Название"><Input value={channelEditName} onChange={(event) => setChannelEditName(event.target.value)} minLength={3} maxLength={32} required /></Field>
         <Field label="Тема"><Textarea value={channelEditTopic} onChange={(event) => setChannelEditTopic(event.target.value)} maxLength={256} rows={3} /></Field>
@@ -1460,10 +1465,12 @@ export default function App() {
                 <button type="button" className="danger" onClick={() => void deleteChannel()}>Подтвердить удаление</button>
               </div>}
         </div>
-      </motion.form></div>}
-      {pendingVoiceInvite && <div className="modal-backdrop">
+      </motion.form></motion.div>}
+      </AnimatePresence>
+      <AnimatePresence>
+      {pendingVoiceInvite && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
         <motion.section className="modal-panel voice-incoming-invite" role="dialog" aria-modal="true" aria-label="Приглашение в голосовой канал"
-          initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
+          initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
           <header><h2>Приглашение в голосовой канал</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => {
             getSocket().emit('voice:invite-response', { to: pendingVoiceInvite.from, channelId: pendingVoiceInvite.channelId, accepted: false });
             setPendingVoiceInvite(null);
@@ -1483,7 +1490,8 @@ export default function App() {
             }}>Принять</button>
           </div>
         </motion.section>
-      </div>}
+      </motion.div>}
+      </AnimatePresence>
       {notificationUpdate && <div className="update-toast"><span>{notificationUpdate.message}</span>
         <button className="primary tiny" onClick={() => openSettingsTab('updates')}>Обновить</button>
         <button className="ghost-icon" aria-label="Позже" onClick={() => setNotificationUpdate(null)}><X size={14} /></button>
