@@ -96,7 +96,7 @@ test('invite redemption rejects malformed tokens before database mutation', () =
 test('invite redemption rejects users who are already members', () => {
   const { routes, calls } = setup({ member: { server_id: 3, user_id: 8 } });
   const result = invoke(routes.get('POST /api/invites/:token/join').at(-1), {
-    params: { token: '0123456789abcdef0123456789abcdef' }
+    params: { token: '0123456789abcdef0123456789abcdef01234567890' }
   });
   assert.equal(result.status, 409);
   assert.equal(calls.length, 0);
