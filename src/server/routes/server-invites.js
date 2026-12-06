@@ -83,7 +83,7 @@ function register(context) {
     `).get(hashToken(token));
     if (!invite) return res.status(404).json({ message: 'Приглашение недействительно, истекло или исчерпало лимит.' });
     try {
-      const outcome = db.transaction(() => {
+      const joinTransaction = db.transaction(() => {
         // Re-check all mutable access conditions inside the same transaction as the join.
         if (db.prepare('SELECT 1 FROM server_bans WHERE server_id = ? AND user_id = ?').get(invite.server_id, req.user.id)) {
           return 'banned';
@@ -105,7 +105,10 @@ function register(context) {
         db.prepare('INSERT INTO server_members (server_id, user_id, role, nickname) VALUES (?, ?, ?, ?)')
           .run(invite.server_id, req.user.id, 'member', '');
         return 'joined';
-      })();
+      });
+      // Acquire the SQLite write lock before reading ban/member state to avoid a
+      // read-to-write race between simultaneous redemptions.
+      const outcome = joinTransaction.immediate();
       if (outcome === 'banned') return res.status(403).json({ message: 'Вам запрещено вступать в это пространство.' });
       if (outcome === 'member') return res.status(409).json({ message: 'Вы уже состоите в этом пространстве.' });
       if (outcome !== 'joined') return res.status(404).json({ message: 'Приглашение уже использовано или отозвано.' });
