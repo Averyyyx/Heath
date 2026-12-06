@@ -39,7 +39,12 @@ function setup() {
       assert.deepEqual(args, ['yun', '%yun%', '%yun%', '%yun%', 25, 0]);
       return [{ id: 7, username: 'yuna', display_name: 'Yuna', email: 'yuna@example.com', created_at: 'today', is_developer: 1, password_hash: 'secret' }];
     } },
-    countAdminUsers: { get: () => ({ count: 1 }) }
+    countAdminUsers: { get: () => ({ count: 1 }) },
+    listAdminServers: { all: (...args) => {
+      assert.deepEqual(args, ['hearth', '%hearth%', '%hearth%', '%hearth%', 25, 0]);
+      return [{ id: 3, name: 'Hearth Community', description: 'Main space', created_at: 'today', owner_id: 7, owner_username: 'hearth', owner_display_name: 'Hearth', member_count: 12 }];
+    } },
+    countAdminServers: { get: () => ({ count: 1 }) }
   });
   return { routes, auth, developer };
 }
@@ -55,7 +60,7 @@ function invoke(chain, query = {}) {
 
 test('admin routes require both an authenticated session and developer authorization', () => {
   const { routes, auth, developer } = setup();
-  for (const path of ['GET /api/admin/overview', 'GET /api/admin/users', 'PUT /api/admin/users/:userId/ban', 'DELETE /api/admin/users/:userId/ban', 'GET /api/admin/developer-premium', 'PUT /api/admin/developer-premium', 'GET /api/admin/developer-account', 'POST /api/admin/developer-account/password', 'PUT /api/admin/developer-account/email', 'GET /api/admin/audit']) {
+  for (const path of ['GET /api/admin/overview', 'GET /api/admin/users', 'GET /api/admin/servers', 'PUT /api/admin/users/:userId/ban', 'DELETE /api/admin/users/:userId/ban', 'GET /api/admin/developer-premium', 'PUT /api/admin/developer-premium', 'GET /api/admin/developer-account', 'POST /api/admin/developer-account/password', 'PUT /api/admin/developer-account/email', 'GET /api/admin/audit']) {
     assert.equal(routes.get(path)[0], auth);
     assert.equal(routes.get(path)[1], developer);
   }
@@ -85,6 +90,20 @@ test('admin user pagination rejects unsafe bounds', () => {
   const { routes } = setup();
   assert.equal(invoke(routes.get('GET /api/admin/users'), { limit: '1000' }).status, 400);
   assert.equal(invoke(routes.get('GET /api/admin/users'), { offset: '-1' }).status, 400);
+});
+
+test('developer server inventory is searchable, paginated, and returns safe summaries', () => {
+  const { routes } = setup();
+  const result = invokeWith(routes.get('GET /api/admin/servers'), {
+    query: { q: 'hearth', limit: '25', offset: '0' }
+  });
+  assert.equal(result.status, 200);
+  assert.equal(result.payload.total, 1);
+  assert.deepEqual(result.payload.servers[0], {
+    id: 3, name: 'Hearth Community', description: 'Main space', created_at: 'today',
+    owner_id: 7, owner_username: 'hearth', owner_display_name: 'Hearth', member_count: 12
+  });
+  assert.equal(invokeWith(routes.get('GET /api/admin/servers'), { query: { limit: '1000' } }).status, 400);
 });
 
 
