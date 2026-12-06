@@ -183,7 +183,7 @@ export function DirectMessagesView({
               {pinnedPanelOpen && <div className="pinned-messages-panel">
                 <strong>Закреплённые сообщения</strong>
                 {pinnedMessages.length ? pinnedMessages.map((pin) => <button className="pinned-message-item" key={pin.id} type="button" onClick={() => { setPinnedPanelOpen(false); void scrollToMessage(pin.id); }}>
-                  <span>{pin.author.display_name || pin.author.username}</span><small>{pin.content || 'Вложение'}</small>
+                  <span>{pin.author.display_name || pin.author.username}{pin.author.is_banned && <small className="message-author-restricted">Заблокирован</small>}</span><small>{pin.content || 'Вложение'}</small>
                 </button>) : <p>Пока ничего не закреплено.</p>}
               </div>}
               <AnimatePresence>
@@ -211,7 +211,7 @@ export function DirectMessagesView({
                 {messageSearchQuery.trim() && <div className="message-search-results">
                   {messageSearchResults.length ? messageSearchResults.map((message) => (
                     <button className="message-search-result" key={message.id} type="button" onClick={() => handleJumpToSearchResult(message.id)}>
-                      <strong>{message.author.display_name || message.author.username}</strong>
+                      <strong>{message.author.display_name || message.author.username}</strong>{message.author.is_banned && <small className="message-author-restricted">Заблокирован</small>}
                       <span>{message.content || 'Вложение'}</span>
                       <time>{new Date(message.created_at).toLocaleDateString('ru-RU')}</time>
                     </button>
