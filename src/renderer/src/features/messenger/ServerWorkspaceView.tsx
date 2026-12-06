@@ -17,6 +17,7 @@ type ServerWorkspaceViewProps = {
   activeServer: Server | null;
   activeChannelId: number | null;
   openMessageId: number | null;
+  channelHistoryReady: boolean;
   setActiveChannelId: (id: number | null) => void;
   onOpenSettings?: () => void;
   onEditChannel?: () => void;
@@ -53,7 +54,7 @@ type ServerWorkspaceViewProps = {
 };
 
 export function ServerWorkspaceView({
-  servers, setShowCreateServer, showChannelSidebar, activeServer, activeChannelId, openMessageId,
+  servers, setShowCreateServer, showChannelSidebar, activeServer, activeChannelId, openMessageId, channelHistoryReady,
   setActiveChannelId, onOpenSettings, onEditChannel, activeChannel, setMessageSearchOpen,
   setMessageSearchQuery, pinnedPanelOpen, togglePinnedPanel, showMembersPanel,
   setShowMembersPanel, pinnedMessages, setPinnedPanelOpen, loadingChannelMessages,
@@ -124,10 +125,10 @@ export function ServerWorkspaceView({
         return;
       }
       const requestKey = `${activeServer?.id ?? 'none'}:${activeChannelId ?? 'none'}:${openMessageId}`;
-      if (!activeChannelMessages.length || processedOpenMessageRef.current === requestKey) return;
+      if (!channelHistoryReady || !activeChannelMessages.length || processedOpenMessageRef.current === requestKey) return;
       processedOpenMessageRef.current = requestKey;
       void scrollToMessage(openMessageId);
-    }, [openMessageId, activeServer?.id, activeChannelId, activeChannelMessages.length, scrollToMessage]);
+    }, [openMessageId, activeServer?.id, activeChannelId, activeChannelMessages.length, channelHistoryReady, scrollToMessage]);
 
     function handleMessageStreamScroll() {
       const stream = messageStreamRef.current;
