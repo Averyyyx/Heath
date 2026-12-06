@@ -16,6 +16,26 @@
   --text-2xl: 28px;
   --leading: 1.5;
 
+  /* Motion system: shared durations and curves for every interface transition. */
+  --motion-press: 80ms;
+  --motion-fast: 120ms;
+  --motion-normal: 200ms;
+  --motion-slow: 320ms;
+  --motion-enter: 280ms;
+  --motion-stagger: 350ms;
+  --motion-delay: 400ms;
+  --motion-glow: 650ms;
+  --motion-intro: 900ms;
+  --motion-call: 1200ms;
+  --motion-pulse: 1800ms;
+
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.42, 0, 0.58, 1);
+  --ease-linear: linear;
+  --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1.12);
+
   --bg: #faf9f5;
   --bg-secondary: #f0eee6;
   --surface: #ffffff;
