@@ -117,7 +117,7 @@ function register(context) {
     if (!validId(serverId) || !validId(memberId)) return res.status(400).json({ message: 'Некорректный идентификатор участника.' });
     const server = selectServerById.get(serverId);
     if (!server) return res.status(404).json({ message: 'Пространство не найдено.' });
-    if (memberId === req.user.id || memberId === server.owner_id) return res.status(400).json({ message: 'Нельзя заблокировать себя или владельца пространства.' });
+    if (memberId === Number(req.user.id) || memberId === Number(server.owner_id)) return res.status(400).json({ message: 'Нельзя заблокировать себя или владельца пространства.' });
     if (!selectServerMember.get(serverId, memberId)) return res.status(404).json({ message: 'Участник не найден.' });
     try {
       const permissions = ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_SERVER);
