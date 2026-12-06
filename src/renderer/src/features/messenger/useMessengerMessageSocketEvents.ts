@@ -6,12 +6,12 @@ import type { MessengerSocketEventsOptions } from './useMessengerSocketEvents.ty
 type Options = Pick<MessengerSocketEventsOptions,
   'user' | 'activeConversationId' | 'setConversations' | 'setMessageStore' |
   'setAnimatedMessageIds' | 'setTypingUser' | 'setPinnedMessages' |
-  'setChannelMessages' | 'setActiveChannelId'
+  'setChannelMessages' | 'setActiveChannelId' | 'activeChannelId' | 'setServers'
 >;
 export function useMessengerMessageSocketEvents({
   user, activeConversationId, setConversations, setMessageStore,
   setAnimatedMessageIds, setTypingUser, setPinnedMessages,
-  setChannelMessages, setActiveChannelId
+  setChannelMessages, setActiveChannelId, activeChannelId, setServers
 }: Options) {
   useEffect(() => {
     if (!user) return;
