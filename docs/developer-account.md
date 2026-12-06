@@ -21,3 +21,9 @@ The account receives the developer flag and Hearth Plus without a renewal date o
 The Developer panel requires the current password before changing the login email or generating a replacement random password. A replacement password is displayed once and cannot be retrieved later. Email changes are audited. Do not put credentials in issue reports, commits, screenshots, or application logs.
 
 The old `HEARTH_DEV_ACCOUNT` startup seeder and its plaintext credential file have been removed. Use the explicit bootstrap command instead.
+
+## Moderation and session revocation
+
+Developer-only friend context actions expose the protected Developer panel and account ban controls. The client can inspect a target account's current ban state only through a developer-authorized endpoint; the server checks the developer flag on every request and rejects self-bans and attempts to ban the protected developer account.
+
+A global account ban increments that user's `auth_version` in the same database transaction as the ban and audit entry. Passport HTTP sessions and Socket.IO handshakes carry the version they were issued with; after the version changes, old sessions remain invalid even if the ban is later lifted. Active sockets are disconnected and voice sessions are removed at ban time.
