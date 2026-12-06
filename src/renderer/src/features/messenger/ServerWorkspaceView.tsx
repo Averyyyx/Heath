@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type MutableRefObject } from 'react';
-import { Plus, Hash, Search, Pin, Users, Settings, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
+import { Plus, Hash, Search, Pin, Users, Settings, Paperclip, Code, SendHorizontal, Image as ImageIcon, X } from 'lucide-react';
 import type { Channel, ChannelMessage, Message, Server, User } from '../../types';
 import { Avatar } from '../../components/Avatar';
 import { Button, Input, Textarea } from '../../components/ui';
@@ -24,6 +24,10 @@ type ServerWorkspaceViewProps = {
   activeChannel: Channel | null;
   setMessageSearchOpen: (open: boolean) => void;
   setMessageSearchQuery: (query: string) => void;
+  messageSearchOpen: boolean;
+  messageSearchQuery: string;
+  messageSearchResults: Array<Message | ChannelMessage>;
+  jumpToSearchResult: (messageId: number) => void;
   pinnedPanelOpen: boolean;
   togglePinnedPanel: (kind: 'dm' | 'channel') => Promise<void>;
   showMembersPanel: boolean;
@@ -203,6 +207,23 @@ export function ServerWorkspaceView({
                   {onEditChannel && <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={onEditChannel} data-tooltip="Настройки канала" aria-label="Настройки канала"><Settings size={16} />Канал</Button>}
                 </div>
               </header>
+              {messageSearchOpen && <div className="message-search-panel">
+                <div className="message-search-input-wrap">
+                  <Search size={15} />
+                  <Input autoFocus value={messageSearchQuery} onChange={(event) => setMessageSearchQuery(event.target.value)}
+                    placeholder="Поиск по сообщениям и авторам…" aria-label="Поиск по сообщениям" />
+                  <button type="button" className="ghost-icon" onClick={() => setMessageSearchOpen(false)} aria-label="Закрыть поиск"><X size={15} /></button>
+                </div>
+                {messageSearchQuery.trim() && <div className="message-search-results">
+                  {messageSearchResults.length ? messageSearchResults.map((message) => (
+                    <button className="message-search-result" key={message.id} type="button" onClick={() => jumpToSearchResult(message.id)}>
+                      <strong>{message.author.display_name || message.author.username}</strong>{message.author.is_banned && <small className="message-author-restricted">Заблокирован</small>}
+                      <span>{message.content || 'Вложение'}</span>
+                      <time>{new Date(message.created_at).toLocaleDateString('ru-RU')}</time>
+                    </button>
+                  )) : <p>Ничего не найдено в загруженной истории.</p>}
+                </div>}
+              </div>}
               {pinnedPanelOpen && <div className="pinned-messages-panel">
                 <strong>Закреплённые сообщения</strong>
                 {pinnedMessages.length ? pinnedMessages.map((pin) => <button className="pinned-message-item" key={pin.id} type="button" onClick={() => { setPinnedPanelOpen(false); void scrollToMessage(pin.id); }}>
