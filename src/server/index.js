@@ -269,7 +269,7 @@ if (isDeveloperBootstrapCommand) {
       isValidEmail, configuredEmail: HEARTH_DEVELOPER_EMAIL
     });
     const credentials = bootstrap.createDeveloperAccount();
-    process.stdout.write(JSON.stringify(credentials, null, 2) + '\\n');
+    process.stdout.write(JSON.stringify(credentials, null, 2) + '\n');
     db.close();
     process.exit(0);
   } catch (error) {
