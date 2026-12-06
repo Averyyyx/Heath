@@ -25,7 +25,7 @@ export function useMessengerCalls(options: MessengerCallsOptions) {
   const { callState, callStateRef, setCallState, setCallError, videoInputId, micMuted = false } = options;
   const ensureGroupPeers = createGroupPeerManager(options);
   const endCall = createEndCallAction(options);
-  const startCall = (conversationId: number, callOptions?: { initiator?: boolean; initialSignal?: SignalData }, mediaType?: 'audio' | 'video') => startCallAction({ ...options, micMuted }, conversationId, callOptions, mediaType);
+  const startCall = (conversationId: number, callOptions?: { initiator?: boolean; initialSignal?: SignalData }, mediaType?: 'audio' | 'video') => startCallAction({ ...options, micMuted, endCall }, conversationId, callOptions, mediaType);
   const incomingActions = createIncomingCallActions({ ...options, startCall });
   const { toggleCamera, shareScreen } = useMessengerMediaControls({ callStateRef, setCallState, setCallError, videoInputId });
 

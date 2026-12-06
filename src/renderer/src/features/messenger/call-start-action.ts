@@ -5,7 +5,7 @@ type Options = Pick<MessengerCallsOptions,
   'user' | 'conversations' | 'socketRef' | 'callStateRef' | 'setCallState' |
   'setCallError' | 'awaitingCallAcceptRef' | 'queuedCallSignalsRef' |
   'micMuted' | 'audioInputId' | 'videoInputId'
->;
+> & { endCall: (notifyRemote?: boolean) => void };
 
 async function leaveActiveVoiceChannel(): Promise<boolean> {
   if (document.documentElement.dataset.hearthVoiceActive !== 'true') return true;
@@ -32,7 +32,7 @@ export async function startCallAction(
 ): Promise<boolean> {
   const { user, conversations, socketRef, callStateRef, setCallState,
     setCallError, awaitingCallAcceptRef, queuedCallSignalsRef, micMuted = false,
-    audioInputId, videoInputId } = dependencies;
+    audioInputId, videoInputId, endCall } = dependencies;
       if (!socketRef.current) return false;
       if (!(await leaveActiveVoiceChannel())) return false;
       setCallError('');
