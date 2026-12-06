@@ -27,6 +27,14 @@ export function useVirtualizedList<T>(
   const scrollTopRef = useRef(0);
   const [measurementVersion, setMeasurementVersion] = useState(0);
   const measuredHeightsRef = useRef(new Map<string, number>());
+  const previousMountKeyRef = useRef(mountKey);
+  if (previousMountKeyRef.current !== mountKey) {
+    // Message IDs are only unique inside their conversation/channel. Never reuse
+    // measured heights from a different history when the view changes scope.
+    measuredHeightsRef.current.clear();
+    scrollTopRef.current = 0;
+    previousMountKeyRef.current = mountKey;
+  }
   const rowNodesRef = useRef(new Map<string, HTMLDivElement>());
   const rowCallbacksRef = useRef(new Map<string, (node: HTMLDivElement | null) => void>());
   const observerRef = useRef<ResizeObserver | null>(null);
