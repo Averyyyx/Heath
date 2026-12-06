@@ -20,6 +20,8 @@ Hearth is a Windows desktop messenger for developers. The application keeps its 
 
 - **Messenger real-time events** — `features/messenger/useMessengerSocketEvents.ts` owns Socket.IO subscriptions for direct messages, channel messages, workspace updates, typing, and call signalling. The workspace component supplies state setters and call actions; the hook removes listeners and clears its socket reference when the user context changes or the component unmounts. Call and media lifecycle logic is isolated in `features/messenger/useMessengerCalls.ts`, including peer setup, group-call membership, media capture, camera and screen sharing, acceptance, and cleanup.
 
+- **Messenger message actions** — `features/messenger/useMessengerMessageActions.ts` owns message pinning, reactions, deletion, reply/edit flows, typing indicators, sending direct/channel messages, and workspace creation requests. It receives the relevant state setters and DOM refs from the workspace shell.
+
 ## Project layout
 
 - `docs` — architecture, development, release, and engineering notes.
