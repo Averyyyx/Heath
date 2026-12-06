@@ -244,7 +244,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
       });
     };
     const onLeft = ({ channelId, userId }: { channelId: number; userId: number }) => {
-      if (channelId === channel.id) closePeer(userId);
+      if (channelId === channel.id) { if (userId === user.id) window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId, action: 'leave' } })); else closePeer(userId); }
     };
     socket.on('voice:peers', onPeers);
     socket.on('voice:signal', onSignal);
