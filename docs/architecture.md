@@ -22,6 +22,8 @@ Hearth is a Windows desktop messenger for developers. The application keeps its 
 
 - **Messenger message actions** — `features/messenger/useMessengerMessageActions.ts` owns message pinning, reactions, deletion, reply/edit flows, typing indicators, sending direct/channel messages, and workspace creation requests. It receives the relevant state setters and DOM refs from the workspace shell.
 
+- **Direct messages view** — `features/messenger/DirectMessagesView.tsx` owns the personal conversation list, direct-message timeline, search, pinned messages, call overlay, and composer UI; the workspace passes state and actions through a typed props contract.
+
 ## Project layout
 
 - `docs` — architecture, development, release, and engineering notes.

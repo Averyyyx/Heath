@@ -46,10 +46,10 @@ import { Button, Input, Textarea, Slider, Switch, Select } from './ui';
 import { useMessengerSocketEvents, type CallState, type IncomingCall, type MessageStore, type ChannelMessageStore } from '../features/messenger/useMessengerSocketEvents';
 import { useMessengerCalls } from '../features/messenger/useMessengerCalls';
 import { useMessengerMessageActions } from '../features/messenger/useMessengerMessageActions';
+import { DirectMessagesView } from '../features/messenger/DirectMessagesView';
+import type { ReplyTarget } from '../features/messenger/DirectMessagesView.types';
 import { useActiveChannelAccess } from '../features/server-channels/useActiveChannelAccess';
 import { CreateServerModal } from './messenger/CreateServerModal';
-import { CallOverlay } from './messenger/CallOverlay';
-import { GroupConversationActions } from './messenger/GroupConversationActions';
 import { ServerMemberManagement } from './messenger/ServerMemberManagement';
 import {
   ServerSidebar,
@@ -140,7 +140,7 @@ export function MessengerWorkspace({
   const [composerText, setComposerText] = useState('');
   const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
   const [editingChannelMessageId, setEditingChannelMessageId] = useState<number | null>(null);
-  const [replyingTo, setReplyingTo] = useState<{ message: Message | ChannelMessage; kind: 'dm' | 'channel' } | null>(null);
+  const [replyingTo, setReplyingTo] = useState<ReplyTarget>(null);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
 
   const [servers, setServers] = useState<Server[]>([]);
@@ -554,183 +554,6 @@ export function MessengerWorkspace({
     setAnimatedMessageIds, setServerModalStatus, setShowCreateServer, setServers,
     setActiveServerId
   });
-  function renderDirectMessages() {
-    return (
-      <div className={'workspace-grid ' + (showConversationList ? '' : 'embedded-dm')}>
-        <aside className="conversation-list">
-          <header>
-            <h3><MessageCircle size={16} />Диалоги</h3>
-            {onFindFriends && <button type="button" className="ghost subtle" onClick={onFindFriends}>Найти людей</button>}
-          </header>
-          <div className="conversation-items">
-            {conversations.length === 0 && <p className="muted">Нет диалогов — добавьте друзей.</p>}
-            {conversations.map((conversation) => (
-              <button
-                key={conversation.id}
-                className={`conversation-item ${conversation.id === activeConversationId ? 'active' : ''}`}
-                onClick={() => setActiveConversationId(conversation.id)}
-              >
-                <Avatar user={conversation.counterpart} size={36} showStatus />
-                <div>
-                  <p>{conversation.title}</p>
-                  <small>
-                    {new Date(conversation.updated_at).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })}
-                  </small>
-                </div>
-              </button>
-            ))}
-          </div>
-        </aside>
-        <section className="chat-window">
-          {!activeConversation && <p className="muted">Выберите диалог, чтобы начать общение.</p>}
-          {activeConversation && (
-            <>
-              <header className="chat-header">
-                <div className="title">
-                  <MessageCircle size={15} />
-                  {activeConversation.title}
-                </div>
-                <div className="chat-actions">
-                  {activeConversation.type === 'group' && <GroupConversationActions key={activeConversation.id} conversation={activeConversation} currentUserId={user.id} onUpdated={fetchConversations} onLeft={() => { setActiveConversationId(null); void fetchConversations(); }} />}
-                  <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={() => { setMessageSearchOpen(true); setMessageSearchQuery(''); }} data-tooltip="Поиск по сообщениям (Ctrl+F)" aria-label="Поиск по сообщениям"><Search size={16} />Поиск</Button>
-                  <Button type="button" variant="ghost" size="sm" className={pinnedPanelOpen ? 'active chat-action' : 'chat-action'} onClick={() => void togglePinnedPanel('dm')} data-tooltip="Закреплённые сообщения"><Pin size={16} />Закреплённые</Button>
-                  <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={() => startCall(activeConversation.id, { initiator: true }, 'audio')}>
-                    <Phone size={16} />Голос
-                  </Button>
-                  <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={() => startCall(activeConversation.id, { initiator: true }, 'video')}>
-                    <Monitor size={16} />Видео
-                  </Button>
-                </div>
-              </header>
-              {pinnedPanelOpen && <div className="pinned-messages-panel">
-                <strong>Закреплённые сообщения</strong>
-                {pinnedMessages.length ? pinnedMessages.map((pin) => <button className="pinned-message-item" key={pin.id} type="button" onClick={() => { setPinnedPanelOpen(false); document.getElementById(`hr-message-${pin.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
-                  <span>{pin.author.display_name || pin.author.username}</span><small>{pin.content || 'Вложение'}</small>
-                </button>) : <p>Пока ничего не закреплено.</p>}
-              </div>}
-              {callState?.conversationId === activeConversation.id && <CallOverlay
-                state={callState}
-                peer={activeConversation.counterpart || activeConversation.participants.find((participant) => participant.id !== user.id) || null}
-                currentUser={user}
-                micMuted={micMuted}
-                onToggleMic={onToggleMic}
-                onHangUp={endCall}
-                onShareScreen={shareScreen}
-                onToggleCamera={toggleCamera}
-                audioOutputId={audioOutputId}
-                deafened={deafened}
-                participants={activeConversation.participants}
-              />}
-              {messageSearchOpen && <div className="message-search-panel">
-                <div className="message-search-input-wrap">
-                  <Search size={15} />
-                  <Input autoFocus value={messageSearchQuery} onChange={(event) => setMessageSearchQuery(event.target.value)}
-                    placeholder="Поиск по сообщениям и авторам…" aria-label="Поиск по сообщениям" />
-                  <button type="button" className="ghost-icon" onClick={() => setMessageSearchOpen(false)} aria-label="Закрыть поиск"><X size={15} /></button>
-                </div>
-                {messageSearchQuery.trim() && <div className="message-search-results">
-                  {messageSearchResults.length ? messageSearchResults.map((message) => (
-                    <button className="message-search-result" key={message.id} type="button" onClick={() => jumpToSearchResult(message.id)}>
-                      <strong>{message.author.display_name || message.author.username}</strong>
-                      <span>{message.content || 'Вложение'}</span>
-                      <time>{new Date(message.created_at).toLocaleDateString('ru-RU')}</time>
-                    </button>
-                  )) : <p>Ничего не найдено в загруженной истории.</p>}
-                </div>}
-              </div>}
-              <div className="message-stream">
-                {loadingMessages && <p className="muted">Загружаем…</p>}
-                {!loadingMessages &&
-                  activeMessages.map((message, index) => {
-                    const previous = activeMessages[index - 1];
-                    const grouped = Boolean(previous && previous.author.id === message.author.id &&
-                      new Date(message.created_at).getTime() - new Date(previous.created_at).getTime() < 5 * 60 * 1000);
-                    const authorName = message.author.display_name || message.author.username;
-                    const dayChanged = !previous || getMessageDayKey(previous.created_at) !== getMessageDayKey(message.created_at);
-                    return (
-                      <Fragment key={message.id}>
-                        {dayChanged && <div className="message-day-divider"><span>{getMessageDayLabel(message.created_at)}</span></div>}
-                        <article id={`hr-message-${message.id}`} className={`message-row ${grouped ? 'grouped' : ''} ${animatedMessageIds.includes(`dm:${message.id}`) ? 'message-arrived' : ''}`}
-                          onContextMenu={(event) => openMessageMenu(event, message, 'dm')}>
-                          {grouped ? <span className="message-avatar-spacer" /> : <Avatar user={message.author} size={34} />}
-                          <div className="message-body">
-                            {!grouped && <header><strong>{authorName}</strong><time className="message-time" data-tooltip={new Date(message.created_at).toLocaleString('ru-RU')}>{new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></header>}
-                            {message.reply_to && <MessageReplyPreview replyTo={message.reply_to} onClick={() => document.getElementById(`hr-message-${message.reply_to!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />}
-                            {message.content && <MessageContent content={message.content} />}
-                            {message.edited_at && <small className="message-edited-label">изменено</small>}
-                            {message.pin && <small className="message-pinned-label"><Pin size={11} />Закреплено</small>}
-                            {message.attachment && <AttachmentPreview attachment={message.attachment} />}
-                            <MessageReactions reactions={message.reactions || []} userId={user.id} onToggle={(emoji) => void toggleMessageReaction(message, 'dm', emoji)} />
-                            {activeConversation?.type === 'dm' && message.author.id === user.id && index === activeMessages.map((item) => item.author.id === user.id).lastIndexOf(true) &&
-                              (activeConversation.participants.find((participant) => participant.id !== user.id)?.last_read_message_id || 0) >= message.id &&
-                              <small className="message-read-receipt">Прочитано</small>}
-                            {activeConversation?.type === 'dm' && message.author.id === user.id && index === activeMessages.map((item) => item.author.id === user.id).lastIndexOf(true) && ((activeConversation.participants.find((participant) => participant.id !== user.id)?.last_read_message_id || 0) < message.id) && <small className="message-delivery-state">{(message.delivery?.delivered_count || 0) > 0 ? `Доставлено ${message.delivery?.delivered_count}/${message.delivery?.recipient_count}` : 'Отправлено'}</small>}
-                          </div>
-                        </article>
-                      </Fragment>
-                    );
-                  })}
-              </div>
-              {typingUser && <div className="typing-indicator">{typingUser.display_name || typingUser.username} печатает…</div>}
-              {callError && <p className="status error call-error">{callError}</p>}
-              {replyingTo?.kind === 'dm' && (
-                <div className="composer-editing-banner composer-replying-banner">
-                  <span>Ответ для {replyingTo.message.author.display_name || replyingTo.message.author.username}: {replyingTo.message.content || 'Вложение'}</span>
-                  <button type="button" className="link" onClick={() => setReplyingTo(null)}>Отмена</button>
-                </div>
-              )}
-              <div className={`composer ${editingMessageId !== null ? 'editing' : ''}`}>
-                {editingMessageId !== null && (
-                  <div className="composer-editing-banner">
-                    <span>Редактирование сообщения</span>
-                    <button type="button" className="link" onClick={() => { setEditingMessageId(null); setComposerText(''); }}>Отмена</button>
-                  </div>
-                )}
-                <label className="file-pill">
-                  <Paperclip size={16} />
-                  <Input
-                    type="file"
-                    hidden
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) setUploadFile(file);
-                    }}
-                  />
-                </label>
-                <button type="button" className="composer-code-button" data-tooltip="Вставить блок кода" aria-label="Вставить блок кода" onClick={() => insertCodeBlock(false)}><Code size={16} /></button>
-                <Textarea
-                  ref={composerRef}
-                  placeholder="Напишите сообщение..."
-                  value={composerText}
-                  onChange={(event) => { setComposerText(event.target.value); sendTyping(Boolean(event.target.value.trim())); }}
-                  onBlur={() => sendTyping(false)}
-                  onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void handleSendMessage(); } }}
-                  onPaste={(event) => { const file = Array.from(event.clipboardData.files)[0]; if (file) { event.preventDefault(); setUploadFile(file); } }}
-                  rows={1}
-                />
-                <button className="primary tiny" onClick={handleSendMessage}>
-                  <SendHorizontal size={16} />
-                </button>
-              </div>
-              {uploadFile && (
-                <div className="upload-preview">
-                  <ImageIcon size={16} />
-                  <span>{uploadFile.name}</span>
-                  <button className="link" onClick={() => setUploadFile(null)}>
-                    Удалить
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </section>
-      </div>
-    );
-  }
-
   function renderServerView() {
     if (servers.length === 0) {
       return (
@@ -873,7 +696,54 @@ export function MessengerWorkspace({
   return (
     <div className={'workspace-shell ' + (embedded ? 'workspace-shell-embedded' : '')}>
       <div className="workspace-main">
-        {mode === 'friends' ? renderDirectMessages() : renderServerView()}
+        {mode === 'friends' ? <DirectMessagesView
+          showConversationList={showConversationList}
+          onFindFriends={onFindFriends}
+          conversations={conversations}
+          activeConversationId={activeConversationId}
+          setActiveConversationId={setActiveConversationId}
+          activeConversation={activeConversation}
+          user={user}
+          fetchConversations={fetchConversations}
+          setMessageSearchOpen={setMessageSearchOpen}
+          setMessageSearchQuery={setMessageSearchQuery}
+          pinnedPanelOpen={pinnedPanelOpen}
+          togglePinnedPanel={togglePinnedPanel}
+          startCall={startCall}
+          callState={callState}
+          endCall={endCall}
+          shareScreen={shareScreen}
+          toggleCamera={toggleCamera}
+          micMuted={micMuted}
+          onToggleMic={onToggleMic}
+          audioOutputId={audioOutputId}
+          deafened={deafened}
+          pinnedMessages={pinnedMessages}
+          setPinnedPanelOpen={setPinnedPanelOpen}
+          messageSearchOpen={messageSearchOpen}
+          messageSearchQuery={messageSearchQuery}
+          messageSearchResults={messageSearchResults}
+          jumpToSearchResult={jumpToSearchResult}
+          loadingMessages={loadingMessages}
+          activeMessages={activeMessages}
+          animatedMessageIds={animatedMessageIds}
+          openMessageMenu={openMessageMenu}
+          toggleMessageReaction={toggleMessageReaction}
+          typingUser={typingUser}
+          callError={callError}
+          replyingTo={replyingTo}
+          setReplyingTo={setReplyingTo}
+          editingMessageId={editingMessageId}
+          setEditingMessageId={setEditingMessageId}
+          setComposerText={setComposerText}
+          composerText={composerText}
+          setUploadFile={setUploadFile}
+          uploadFile={uploadFile}
+          composerRef={composerRef}
+          insertCodeBlock={insertCodeBlock}
+          sendTyping={sendTyping}
+          handleSendMessage={handleSendMessage}
+        /> : renderServerView()}
       </div>
 
 
