@@ -8,6 +8,8 @@ export function DeveloperPanel() {
   const panel = useDeveloperPanel();
   const [searchDraft, setSearchDraft] = useState(panel.search);
   const [banReasons, setBanReasons] = useState<Record<number, string>>({});
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newDeveloperEmail, setNewDeveloperEmail] = useState('');
   useEffect(() => setSearchDraft(panel.search), [panel.search]);
   const overview = panel.overview;
 
@@ -20,7 +22,21 @@ export function DeveloperPanel() {
       {panel.developerAccount && <section className="hr-developer-account-control">
         <div><p className="eyebrow">ЗАЩИЩЁННАЯ УЧЁТНАЯ ЗАПИСЬ</p><strong>{panel.developerAccount.display_name || 'Hearth'}</strong>
           <small>@{panel.developerAccount.username} · {panel.developerAccount.email}</small></div>
-        <Button variant="secondary" disabled={panel.status.type === 'loading'} onClick={() => void panel.rotateDeveloperPassword()}>Создать новый пароль</Button>
+        <div className="hr-developer-credential-controls">
+          <Input type="password" autoComplete="current-password" value={currentPassword} maxLength={256}
+            placeholder="Текущий пароль" onChange={(event) => setCurrentPassword(event.target.value)} />
+          <Input type="email" autoComplete="email" value={newDeveloperEmail} maxLength={254}
+            placeholder="Новый email" onChange={(event) => setNewDeveloperEmail(event.target.value)} />
+          <Button variant="secondary" disabled={panel.status.type === 'loading' || !currentPassword.trim() || !newDeveloperEmail.trim()}
+            onClick={() => void panel.changeDeveloperEmail(currentPassword, newDeveloperEmail).then((changed) => {
+              if (changed) setNewDeveloperEmail('');
+            })}>Изменить email</Button>
+          <Button variant="secondary" disabled={panel.status.type === 'loading' || !currentPassword.trim()}
+            onClick={() => void panel.rotateDeveloperPassword(currentPassword).then((rotated) => {
+              if (rotated) setCurrentPassword('');
+            })}>Создать новый пароль</Button>
+          <small>Для смены email и создания нового пароля требуется текущий пароль.</small>
+        </div>
         {panel.generatedPassword && <div className="hr-developer-one-time-password">
           <strong>Новый пароль — сохраните его сейчас</strong>
           <code>{panel.generatedPassword}</code>
