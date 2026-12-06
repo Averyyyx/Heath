@@ -49,6 +49,7 @@ const { setupLogging } = require('./lib/logging');
 
 const { createUpdaterPreferences } = require('./updater/preferences');
 const { createUpdateDownloader } = require('./updater/download');
+const { createUpdateState } = require('./updater/state');
 const { createUpdateInstaller } = require('./updater/install');
 const { createUpdaterService } = require('./updater');
 const { createDeepLinkService } = require('./deeplink');
@@ -90,6 +91,7 @@ const { dispatchDeepLink } = deepLinkService;
 const updaterState = { skipUpdateRequested: false };
 let sendUpdaterStatus = () => {};
 const updatePreferences = createUpdaterPreferences({ app, fs, path });
+const updateState = createUpdateState({ app, fs, path, compareVersions: compareReleaseVersions });
 const updateDownloader = createUpdateDownloader({
   app, brand, fs, path, crypto: require('crypto'), fetch,
   Readable: require('stream').Readable,
@@ -102,11 +104,13 @@ const updateInstaller = createUpdateInstaller({
   app, spawn: require('child_process').spawn, dialog,
   getMainWindow: () => mainWindow,
   sendUpdateStatus: (...args) => sendUpdaterStatus(...args),
-  stopServer: () => serverService.stop()
+  stopServer: () => serverService.stop(),
+  updateState
 });
 const updaterService = createUpdaterService({
   app, fetch, compareReleaseVersions, brand,
   preferences: updatePreferences,
+  updateState,
   downloader: updateDownloader,
   installer: updateInstaller,
   getMainWindow: () => mainWindow,
