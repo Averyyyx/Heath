@@ -2,7 +2,6 @@
 
 function createServerAdminQueries(db) {
   return {
-    setDeveloperByEmail: db.prepare('UPDATE users SET is_developer = CASE WHEN LOWER(email) = LOWER(?) THEN 1 ELSE 0 END'),
     selectDeveloperPremiumPreference: db.prepare('SELECT developer_premium_enabled FROM users WHERE id = ?'),
     updateDeveloperPremiumPreference: db.prepare('UPDATE users SET developer_premium_enabled = ? WHERE id = ?'),
     selectDeveloperPremiumSubscription: db.prepare(`
