@@ -6,6 +6,7 @@ function createUpdaterService({
   brand,
   compareReleaseVersions,
   preferences,
+  updateState = null,
   downloader,
   installer,
   getMainWindow,
@@ -49,6 +50,22 @@ function createUpdaterService({
     updateCheckPromise = (async () => {
       sendUpdateStatus('checking', 'Проверяем обновления…');
       try {
+        if (startup && updateState) {
+          const recovery = updateState.reconcile(app.getVersion());
+          if (recovery.status === 'interrupted') {
+            const message = `Предыдущая установка Hearth ${recovery.version} не завершилась. Автоматический повтор остановлен; проверьте установщик и запустите обновление вручную.`;
+            sendUpdateStatus('error', message, recovery.version);
+            return { status: 'error', version: recovery.version, message };
+          }
+          if (recovery.status === 'corrupt') {
+            const message = 'Журнал предыдущего обновления повреждён. Автоматическая установка заблокирована; проверьте Hearth и запустите ручную проверку обновлений.';
+            sendUpdateStatus('error', message);
+            return { status: 'error', message };
+          }
+          if (recovery.status === 'installed') {
+            sendUpdateStatus('up-to-date', `Обновление Hearth ${recovery.version} установлено.`, recovery.version);
+          }
+        }
         const response = await fetch(`https://api.github.com/repos/${brand.repo.owner}/${brand.repo.name}/releases?per_page=30`, {
           headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': brand.userAgent },
           signal: AbortSignal.timeout(8000)

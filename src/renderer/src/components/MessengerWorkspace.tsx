@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { type SignalData } from 'simple-peer';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { Socket } from 'socket.io-client';
 import type { ChannelMessage, Conversation, Message, Server, User } from '../types';
 import { useMessengerSocketEvents, type CallState, type IncomingCall } from '../features/messenger/useMessengerSocketEvents';
@@ -19,6 +20,7 @@ import { useMessengerNavigationEffects } from '../features/messenger/useMessenge
 import { MessageContextMenu, type MessageContext } from '../features/messenger/MessageContextMenu';
 import { IncomingCallModal } from '../features/messenger/IncomingCallModal';
 import { CreateServerModal } from './messenger/CreateServerModal';
+import { motionTransition } from '../lib/motion';
 
 type WorkspaceMode = 'servers' | 'friends';
 
@@ -120,7 +122,10 @@ export function MessengerWorkspace({
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const channelComposerRef = useRef<HTMLTextAreaElement>(null);
 
-  const { fetchConversations, fetchServers, loadMessages, loadChannelMessages } = useMessengerWorkspaceData({
+  const {
+    fetchConversations, fetchServers, loadMessages, loadOlderMessages,
+    loadChannelMessages, loadOlderChannelMessages, messagePages, channelPages
+  } = useMessengerWorkspaceData({
     user, openConversationId, openServerId, activeConversationId, activeServerId,
     setConversations, setActiveConversationId, setServers, setActiveServerId,
     setMessageStore, setLoadingMessages, setChannelMessages, setLoadingChannelMessages
@@ -215,6 +220,8 @@ export function MessengerWorkspace({
           onFindFriends={onFindFriends}
           conversations={conversations}
           activeConversationId={activeConversationId}
+          openMessageId={openMessageId ?? null}
+          messageHistoryReady={activeConversationId ? Boolean(messagePages[activeConversationId]) : false}
           setActiveConversationId={setActiveConversationId}
           activeConversation={activeConversation}
           user={user}
@@ -239,6 +246,9 @@ export function MessengerWorkspace({
           messageSearchResults={messageSearchResults}
           jumpToSearchResult={jumpToSearchResult}
           loadingMessages={loadingMessages}
+          hasMoreMessages={activeConversationId ? messagePages[activeConversationId]?.hasMore === true : false}
+          loadingOlderMessages={activeConversationId ? messagePages[activeConversationId]?.loadingOlder === true : false}
+          onLoadOlderMessages={() => activeConversationId ? loadOlderMessages(activeConversationId) : Promise.resolve(false)}
           activeMessages={activeMessages}
           animatedMessageIds={animatedMessageIds}
           openMessageMenu={openMessageMenu}
@@ -263,12 +273,18 @@ export function MessengerWorkspace({
           showChannelSidebar={showChannelSidebar}
           activeServer={activeServer}
           activeChannelId={activeChannelId}
+          openMessageId={openMessageId ?? null}
+          channelHistoryReady={activeChannelId ? Boolean(channelPages[activeChannelId]) : false}
           setActiveChannelId={setActiveChannelId}
           onOpenSettings={onOpenSettings}
           onEditChannel={onEditChannel}
           activeChannel={activeChannel}
           setMessageSearchOpen={setMessageSearchOpen}
           setMessageSearchQuery={setMessageSearchQuery}
+          messageSearchOpen={messageSearchOpen}
+          messageSearchQuery={messageSearchQuery}
+          messageSearchResults={messageSearchResults}
+          jumpToSearchResult={jumpToSearchResult}
           pinnedPanelOpen={pinnedPanelOpen}
           togglePinnedPanel={togglePinnedPanel}
           showMembersPanel={showMembersPanel}
@@ -276,6 +292,11 @@ export function MessengerWorkspace({
           pinnedMessages={pinnedMessages}
           setPinnedPanelOpen={setPinnedPanelOpen}
           loadingChannelMessages={loadingChannelMessages}
+          hasMoreChannelMessages={activeChannelId ? channelPages[activeChannelId]?.hasMore === true : false}
+          loadingOlderChannelMessages={activeChannelId ? channelPages[activeChannelId]?.loadingOlder === true : false}
+          onLoadOlderChannelMessages={() => activeServerId && activeChannelId
+            ? loadOlderChannelMessages(activeServerId, activeChannelId)
+            : Promise.resolve(false)}
           activeChannelMessages={activeChannelMessages}
           animatedMessageIds={animatedMessageIds}
           openMessageMenu={openMessageMenu}
@@ -315,16 +336,20 @@ export function MessengerWorkspace({
         onReject={rejectIncomingCall}
         onAccept={acceptIncomingCall}
       />
+      <AnimatePresence>
       {showCreateServer && (
-        <CreateServerModal
-          status={serverModalStatus}
-          onClose={() => {
-            setShowCreateServer(false);
-            setServerModalStatus({ type: 'idle' });
-          }}
-          onSubmit={handleCreateServer}
-        />
+        <motion.div key="create-server-dialog" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
+          <CreateServerModal
+            status={serverModalStatus}
+            onClose={() => {
+              setShowCreateServer(false);
+              setServerModalStatus({ type: 'idle' });
+            }}
+            onSubmit={handleCreateServer}
+          />
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

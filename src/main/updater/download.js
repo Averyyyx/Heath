@@ -23,8 +23,25 @@ function createUpdateDownloader({
       throw new Error(`Некорректная ссылка на ${label}.`);
     }
     const releasePrefix = `/${brand.repo.owner}/${brand.repo.name}/releases/download/`;
-    if (parsed.protocol !== 'https:' || parsed.hostname !== 'github.com' || !parsed.pathname.startsWith(releasePrefix)) {
-      throw new Error(`Ссылка на ${label} должна вести на HTTPS-ресурс GitHub Releases этого проекта.`);
+    const segments = parsed.pathname.startsWith(releasePrefix)
+      ? parsed.pathname.slice(releasePrefix.length).split('/')
+      : [];
+    let decodedSegments = [];
+    try {
+      decodedSegments = segments.map((segment) => decodeURIComponent(segment));
+    } catch {}
+    const safePath = decodedSegments.length === 2 &&
+      decodedSegments.every((segment) => segment && segment !== '.' && segment !== '..' && !segment.includes('/') && !segment.includes('\\') && ![...segment].some((character) => character.charCodeAt(0) < 32));
+    if (
+      parsed.protocol !== 'https:' ||
+      parsed.hostname !== 'github.com' ||
+      parsed.username ||
+      parsed.password ||
+      parsed.port ||
+      parsed.hash ||
+      !safePath
+    ) {
+      throw new Error(`Ссылка на ${label} должна вести на конкретный файл HTTPS GitHub Releases этого проекта.`);
     }
     return parsed.href;
   }
@@ -49,6 +66,12 @@ function createUpdateDownloader({
   async function downloadAndVerifyUpdate(asset, expectedHash, version) {
     if (!Number.isSafeInteger(asset.size) || asset.size <= 1024) {
       throw new Error('В релизе указан некорректный размер установщика.');
+    }
+    if (typeof expectedHash !== 'string' || !/^[a-f0-9]{64}$/i.test(expectedHash)) {
+      throw new Error('Для установщика не задана корректная контрольная сумма SHA-256.');
+    }
+    if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)) {
+      throw new Error('Некорректная версия обновления.');
     }
     const downloadUrl = requireHttpsUrl(asset.browser_download_url, 'установщика');
     const updatesDirectory = path.join(app.getPath('userData'), 'updates');

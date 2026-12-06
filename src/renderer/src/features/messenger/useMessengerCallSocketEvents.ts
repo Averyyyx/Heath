@@ -21,6 +21,14 @@ export function useMessengerCallSocketEvents({
   useEffect(() => {
     if (!user) return;
     const socket = getSocket();
+const onSocketDisconnect = () => {
+if (callStateRef.current) endCall(false);
+if (incomingCall) {
+setIncomingCall(null);
+pendingIncomingSignalRef.current = null;
+onIncomingCallHandled?.();
+}
+};
 const onCallInvite = (payload: IncomingCall) => {
 if (payload.conversationId !== activeConversationId) return;
 setIncomingCall({ ...payload, mediaType: payload.mediaType === 'video' ? 'video' : 'audio' });
@@ -116,6 +124,7 @@ setCallState(next);
 peer?.destroy();
 };
 
+socket.on('disconnect', onSocketDisconnect);
 socket.on('call:ring', onCallInvite);
 socket.on('call:signal', onCallSignal);
 socket.on('call:accept', onCallAccept);
@@ -125,6 +134,7 @@ socket.on('call:error', onCallError);
 socket.on('call:end', onCallEnd);
 socket.on('call:participant-left', onCallParticipantLeft);
     return () => {
+      socket.off('disconnect', onSocketDisconnect);
       socket.off('call:ring', onCallInvite);
       socket.off('call:signal', onCallSignal);
       socket.off('call:accept', onCallAccept);

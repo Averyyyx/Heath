@@ -10,6 +10,8 @@ export type DirectMessagesViewProps = {
   onFindFriends?: () => void;
   conversations: Conversation[];
   activeConversationId: number | null;
+  openMessageId: number | null;
+  messageHistoryReady: boolean;
   setActiveConversationId: (id: number | null) => void;
   activeConversation: Conversation | null;
   user: User;
@@ -34,6 +36,9 @@ export type DirectMessagesViewProps = {
   messageSearchResults: Array<Message | ChannelMessage>;
   jumpToSearchResult: (messageId: number) => void;
   loadingMessages: boolean;
+  hasMoreMessages: boolean;
+  loadingOlderMessages: boolean;
+  onLoadOlderMessages: () => Promise<boolean>;
   activeMessages: Message[];
   animatedMessageIds: string[];
   openMessageMenu: (event: ReactMouseEvent, message: Message, kind: 'dm' | 'channel') => void;

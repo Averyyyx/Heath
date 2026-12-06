@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { motionTransition } from '../../lib/motion';
 import { Button, Field, Input, Select, Textarea } from '../../components/ui';
 import './CreateServerModal.css';
 
@@ -25,6 +26,8 @@ export function CreateServerModal({ onClose, onCreate }: {
   onClose: () => void;
   onCreate: (input: CreateServerInput) => Promise<void>;
 }) {
+  const [isOpen, setIsOpen] = useState(true);
+  const requestClose = () => setIsOpen(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [icon, setIcon] = useState('');
@@ -50,14 +53,28 @@ export function CreateServerModal({ onClose, onCreate }: {
   }
 
   return (
-    <div className="modal-backdrop hr-create-server-backdrop" onMouseDown={(event) => {
-      if (event.target === event.currentTarget && status.type !== 'loading') onClose();
-    }}>
+    <AnimatePresence onExitComplete={onClose}>
+      {isOpen && <motion.div key="create-server-backdrop" className="modal-backdrop hr-create-server-backdrop"
+        initial="hidden" animate="visible" exit="exit"
+        variants={{
+          hidden: { opacity: 0 },
+          visible: { opacity: 1 },
+          exit: { opacity: 0 }
+        }}
+        transition={motionTransition('slow', 'out')}
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget && status.type !== 'loading') requestClose();
+        }}>
       <motion.form className="modal-panel hr-create-server-modal" onSubmit={submit}
-        initial={{ opacity: 0, y: 12, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+        variants={{
+          hidden: { opacity: 0, y: 12, scale: .98 },
+          visible: { opacity: 1, y: 0, scale: 1 },
+          exit: { opacity: 0, y: 8, scale: .98 }
+        }}
+        transition={motionTransition('enter', 'spring')}>
         <header>
           <div><p className="eyebrow">НОВОЕ ПРОСТРАНСТВО</p><h2>Создай место для своей команды</h2></div>
-          <button type="button" className="ghost-icon" onClick={onClose} disabled={status.type === 'loading'} aria-label="Закрыть">×</button>
+          <button type="button" className="ghost-icon" onClick={requestClose} disabled={status.type === 'loading'} aria-label="Закрыть">×</button>
         </header>
         <section className="hr-create-server-templates">
           <h3>С чего начнём?</h3>
@@ -103,10 +120,11 @@ export function CreateServerModal({ onClose, onCreate }: {
         </div>
         {status.message && <p className={`status ${status.type === 'loading' ? 'muted' : 'error'}`}>{status.message}</p>}
         <footer>
-          <Button type="button" variant="secondary" onClick={onClose} disabled={status.type === 'loading'}>Отмена</Button>
+          <Button type="button" variant="secondary" onClick={requestClose} disabled={status.type === 'loading'}>Отмена</Button>
           <Button type="submit" variant="primary" disabled={status.type === 'loading' || name.trim().length < 3}>Создать пространство</Button>
         </footer>
       </motion.form>
-    </div>
+      </motion.div>}
+    </AnimatePresence>
   );
 }

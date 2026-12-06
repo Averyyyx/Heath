@@ -109,6 +109,7 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
       FOREIGN KEY(author_id) REFERENCES users(id)
     )
   `).run();
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_messages_conversation_id_id ON messages(conversation_id, id DESC)').run();
   
   db.prepare(`
     CREATE TABLE IF NOT EXISTS message_deliveries (
@@ -230,6 +231,7 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
       FOREIGN KEY(author_id) REFERENCES users(id)
     )
   `).run();
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_server_messages_channel_id_id ON server_messages(channel_id, id DESC)').run();
   
   db.prepare(`
     CREATE TABLE IF NOT EXISTS message_reactions (

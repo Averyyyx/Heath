@@ -17,7 +17,7 @@
   align-items: center;
   gap: 2px;
   opacity: 0.62;
-  transition: opacity 120ms ease;
+  transition: opacity var(--motion-fast) var(--ease-standard);
 }
 
 .sidebar-server:hover .sidebar-server-actions,

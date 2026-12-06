@@ -14,8 +14,11 @@ test('database schema creates core tables and required user columns', () => {
     for (const table of ['http_sessions', 'users', 'conversations', 'messages', 'servers', 'channels', 'voice_sessions']) {
       assert.equal(tables.has(table), true, table + ' should exist');
     }
+    const indexes = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all().map((row) => row.name));
+    assert.equal(indexes.has('idx_messages_conversation_id_id'), true);
+    assert.equal(indexes.has('idx_server_messages_channel_id_id'), true);
     const columns = new Set(db.prepare('PRAGMA table_info(users)').all().map((column) => column.name));
-    for (const column of ['display_name', 'discriminator', 'profile_complete', 'avatar_preset', 'status', 'custom_status']) {
+    for (const column of ['display_name', 'discriminator', 'profile_complete', 'avatar_preset', 'status', 'custom_status', 'auth_version', 'badges']) {
       assert.equal(columns.has(column), true, column + ' should exist');
     }
   } finally {

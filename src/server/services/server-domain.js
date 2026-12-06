@@ -1,5 +1,7 @@
 'use strict';
 
+const { normalizeUserBadges } = require('../utils/users');
+
 function createServerDomainServices(dependencies) {
   const {
     PERMISSIONS, Server, computeBasePermissions,
@@ -237,7 +239,7 @@ function listServerMembersSerialized(serverId) {
       display_name: member.display_name,
       avatar_url: member.avatar_url,
       avatar_color: member.avatar_color || '#D97757',
-      badges: member.is_developer ? ['dev'] : []
+      badges: normalizeUserBadges(member.user_badges, member.is_developer)
     },
     role: member.role,
     nickname: member.nickname,
@@ -268,7 +270,7 @@ function listVoiceParticipants(channelId) {
         display_name: session.display_name,
         avatar_url: session.avatar_url,
         avatar_color: session.avatar_color || '#D97757',
-        badges: session.is_developer ? ['dev'] : []
+        badges: normalizeUserBadges(session.user_badges, session.is_developer)
       },
       muted: Boolean(session.muted),
       deafened: Boolean(session.deafened),

@@ -1,5 +1,7 @@
 'use strict';
 
+const { parseMessagePage } = require('../utils/message-pagination');
+
 function register(context) {
   const {
     PERMISSIONS, app, computeBasePermissions, createChannelMessage, db,
@@ -17,13 +19,14 @@ app.get('/api/servers/:serverId/channels/:channelId/messages', ensureAuthenticat
   if (!Number.isFinite(serverId) || !Number.isFinite(channelId)) {
     return res.status(400).json({ message: 'Invalid identifiers.' });
   }
-  const limit = Math.min(Number(req.query.limit) || 50, 200);
-  const offset = Number(req.query.offset) || 0;
+  const page = parseMessagePage(req.query, { defaultLimit: 50, maxLimit: 200 });
+  if (page.error) return res.status(400).json({ message: page.error });
   try {
     ensureChannelAccess(serverId, channelId, req.user.id);
-    const rows = listChannelMessages.all(channelId, limit, offset);
-    const messages = rows.map(serializeServerMessage).reverse();
-    return res.json({ messages });
+    const rows = listChannelMessages.all(channelId, page.beforeId, page.beforeId, page.limit + 1, page.offset);
+    const hasMore = rows.length > page.limit;
+    const messages = rows.slice(0, page.limit).map(serializeServerMessage).reverse();
+    return res.json({ messages, hasMore, nextBeforeId: messages[0]?.id ?? null });
   } catch (error) {
     return res.status(error.statusCode || 500).json({ message: error.message });
   }
@@ -139,12 +142,7 @@ app.patch('/api/servers/:serverId/channels/:channelId/messages/:messageId', ensu
     if (!existing) return res.status(404).json({ message: 'Сообщение не найдено.' });
     if (existing.author_id !== req.user.id) return res.status(403).json({ message: 'Можно редактировать только свои сообщения.' });
     db.prepare('UPDATE server_messages SET content = ?, edited_at = CURRENT_TIMESTAMP WHERE id = ? AND server_id = ? AND channel_id = ?').run(content, messageId, serverId, channelId);
-    const row = db.prepare(`
-      SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color
-      FROM server_messages sm JOIN users u ON u.id = sm.author_id
-      WHERE sm.id = ?
-    `).get(messageId);
-    const message = serializeServerMessage(row);
+    const message = serializeServerMessage(selectServerMessageWithAuthor.get(messageId));
     io.to(getChannelRoom(channelId)).emit('server:message:update', { serverId, channelId, message });
     return res.json({ message });
   } catch (error) {

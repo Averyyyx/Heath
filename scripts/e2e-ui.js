@@ -151,22 +151,48 @@ async function waitForStableModal(page, modal) {
       data: { requestId: friendRequest.request.id, action: 'accept' }
     }), 'Friend request acceptance');
 
-    await expectOk(await apiA.post('/api/conversations/dm', {
+    const directConversationResult = await expectOk(await apiA.post('/api/conversations/dm', {
       data: { username: userB.username }
     }), 'Direct conversation creation');
+    const directConversationId = Number(directConversationResult.conversation?.id);
+    if (!Number.isSafeInteger(directConversationId) || directConversationId <= 0) {
+      throw new Error('The direct conversation did not return a valid ID.');
+    }
 
     if (!process.env.DB_PATH) throw new Error('DB_PATH is required to seed a temporary group conversation.');
     const groupTitle = 'E2E Group ' + suffix;
     const db = new Database(process.env.DB_PATH);
     db.pragma('busy_timeout = 5000');
-    const groupConversationId = db.transaction(() => {
-      const inserted = db.prepare("INSERT INTO conversations (type, title) VALUES ('group', ?)").run(groupTitle);
-      const conversationId = Number(inserted.lastInsertRowid);
+    const performanceFixture = db.transaction(() => {
+      const insertMessage = db.prepare('INSERT INTO messages (conversation_id, author_id, content) VALUES (?, ?, ?)');
+      let firstMessageId = 0;
+      for (let index = 0; index < 5000; index += 1) {
+        const content = 'Virtualization fixture #' + (index + 1) + ' — ' + 'sample content '.repeat(index % 5);
+        const inserted = insertMessage.run(directConversationId, Number(userA.id), content);
+        if (index === 0) firstMessageId = Number(inserted.lastInsertRowid);
+      }
+      const insertedGroup = db.prepare("INSERT INTO conversations (type, title) VALUES ('group', ?)").run(groupTitle);
+      const groupConversationId = Number(insertedGroup.lastInsertRowid);
       const insertParticipant = db.prepare('INSERT INTO conversation_participants (conversation_id, user_id, role) VALUES (?, ?, ?)');
-      [userA, userB, userC].forEach((participant) => insertParticipant.run(conversationId, Number(participant.id), 'member'));
-      return conversationId;
+      [userA, userB, userC].forEach((participant) => insertParticipant.run(groupConversationId, Number(participant.id), 'member'));
+      return { groupConversationId, firstMessageId };
     })();
     db.close();
+
+    const initialPerformancePage = await expectOk(
+      await apiA.get('/api/conversations/' + directConversationId + '/messages?limit=40'),
+      'Initial performance fixture page'
+    );
+    const firstPageCursor = initialPerformancePage.messages?.[0]?.id;
+    const olderPerformancePage = await expectOk(
+      await apiA.get('/api/conversations/' + directConversationId + '/messages?limit=40&beforeId=' + firstPageCursor),
+      'Older performance fixture page'
+    );
+    const olderPageNewestId = olderPerformancePage.messages?.[olderPerformancePage.messages.length - 1]?.id;
+    if (!performanceFixture.firstMessageId || !olderPageNewestId) {
+      throw new Error('The 5,000-message performance fixture could not be paged.');
+    }
+    const groupConversationId = performanceFixture.groupConversationId;
 
     const serverResult = await expectOk(await apiA.post('/api/servers', {
       data: { name: 'E2E Space ' + suffix, description: 'Temporary Playwright voice-channel test space' }
@@ -183,7 +209,7 @@ async function waitForStableModal(page, modal) {
 
     browser = await chromium.launch({
       headless: true,
-      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-features=WebRtcHideLocalIpsWithMdns']
+      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-features=WebRtcHideLocalIpsWithMdns', '--js-flags=--expose-gc']
     });
     const contextA = await browser.newContext({
       viewport: { width: 1440, height: 900 },
@@ -244,6 +270,77 @@ async function waitForStableModal(page, modal) {
       openDm(pageB, userA.display_name || userA.username)
     ]);
     await Promise.all([assertActiveDmTabMatchesHeader(pageA), assertActiveDmTabMatchesHeader(pageB)]);
+
+    await expect.poll(() => pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item').count()).toBeGreaterThan(0);
+    await expect.poll(() => pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item').count()).toBeLessThanOrEqual(60);
+    await pageA.locator('.message-stream.virtualized-message-stream').evaluate((stream) => { stream.scrollTop = 0; });
+    await pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item[data-virtual-key="' + olderPageNewestId + '"]').waitFor({ state: 'attached', timeout: 15000 });
+    const virtualizationMetrics = await pageA.evaluate(async () => {
+      const stream = document.querySelector('.message-stream.virtualized-message-stream');
+      if (!stream) throw new Error('Virtualized message stream was not mounted.');
+      const longTasks = [];
+      let frames = 0;
+      let firstFrame = 0;
+      let lastFrame = 0;
+      let running = true;
+      let observer = null;
+      if (typeof PerformanceObserver !== 'undefined') {
+        try {
+          observer = new PerformanceObserver((entries) => {
+            for (const entry of entries.getEntries()) longTasks.push(entry.duration);
+          });
+          observer.observe({ type: 'longtask', buffered: true });
+        } catch { observer = null; }
+      }
+      const frame = (time) => {
+        if (!firstFrame) firstFrame = time;
+        lastFrame = time;
+        frames += 1;
+        if (running) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+      for (let index = 0; index < 50; index += 1) {
+        stream.scrollTop = index % 2 === 0 ? 0 : stream.scrollHeight;
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      running = false;
+      observer?.disconnect();
+      const elapsed = Math.max(1, lastFrame - firstFrame);
+      return {
+        renderedRows: stream.querySelectorAll('.virtual-message-item').length,
+        averageFps: frames / (elapsed / 1000),
+        longTaskCount: longTasks.length,
+        longestTaskMs: Math.max(0, ...longTasks)
+      };
+    });
+    if (virtualizationMetrics.renderedRows > 60) throw new Error('Virtualization rendered too many rows: ' + JSON.stringify(virtualizationMetrics));
+    if (virtualizationMetrics.averageFps < 30) throw new Error('Message list average FPS fell below 30: ' + JSON.stringify(virtualizationMetrics));
+    if (virtualizationMetrics.longTaskCount > 5 || virtualizationMetrics.longestTaskMs > 200) {
+      throw new Error('Message list exceeded the long-task budget: ' + JSON.stringify(virtualizationMetrics));
+    }
+    console.log('[message virtualization performance]', JSON.stringify(virtualizationMetrics));
+
+    const heapBeforeCycles = await pageA.evaluate(() => {
+      if (typeof window.gc === 'function') window.gc();
+      return performance.memory?.usedJSHeapSize || 0;
+    });
+    for (let cycle = 0; cycle < 200; cycle += 1) {
+      await pageA.locator('.hr-tab.active .tab-close').click();
+      await pageA.locator('.message-stream.virtualized-message-stream').waitFor({ state: 'detached', timeout: 5000 });
+      await openDm(pageA, userB.display_name || userB.username);
+      await pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item').first().waitFor({ state: 'attached', timeout: 10000 });
+    }
+    const memoryAfterCycles = await pageA.evaluate(() => {
+      if (typeof window.gc === 'function') window.gc();
+      return performance.memory?.usedJSHeapSize || 0;
+    });
+    const mountedStreamCount = await pageA.locator('.message-stream.virtualized-message-stream').count();
+    if (mountedStreamCount !== 1) throw new Error('Expected exactly one mounted message stream after 200 open/close cycles; found ' + mountedStreamCount);
+    if (heapBeforeCycles > 0 && memoryAfterCycles - heapBeforeCycles > 64 * 1024 * 1024) {
+      throw new Error('Renderer heap grew by more than 64 MiB after 200 chat mount/unmount cycles: ' + JSON.stringify({ heapBeforeCycles, memoryAfterCycles }));
+    }
+    console.log('[message view lifecycle]', JSON.stringify({ cycles: 200, heapBeforeCycles, memoryAfterCycles, mountedStreamCount }));
     if (await pageA.locator('.sidebar-section-toggle small').filter({ hasText: '0' }).count()) {
       throw new Error('An empty sidebar section still displays a zero counter.');
     }

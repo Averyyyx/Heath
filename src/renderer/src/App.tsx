@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { motionTransition } from './lib/motion';
 import {
   Home, Users, MessageCircle, Settings, Plus, X, Minus, Square, ChevronDown, ChevronRight,
   ChevronLeft, ChevronRight as ChevronRightIcon, Pin, Search, Command,
@@ -33,6 +34,7 @@ import { Avatar } from './components/Avatar';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { WHATS_NEW } from './content/whats-new';
 import { markWhatsNewSeenForUser, registerWhatsNewVersion, shouldShowWhatsNewForUser } from './lib/whats-new-state.mjs';
+import { acknowledgeDelivered } from './features/messenger/deliveryReceipts';
 import { apiFetch } from './lib/api';
 import { hasServerPermission, SERVER_PERMISSION } from './lib/server-permissions';
 import { applyServerUpsert, countUserMentions, pinStorageKey, sidebarStorageKey, statusChoices, tabStorageKey, unreadStorageKey } from './lib/workspace-state';
@@ -60,12 +62,14 @@ type IncomingCallInfo = { conversationId: number; from: number; user: User; medi
 type VoiceInviteInfo = { serverId: number; channelId: number; serverName: string; channelName: string; from: number; user: User };
 type DeepLinkPayload = { type: 'dm'; conversationId: number; messageId?: number } | { type: 'channel'; serverId: number; channelId: number; messageId?: number } | { type: 'invite'; token: string };
 type ActiveCallInfo = { conversationId: number; title: string; startedAt: number; group?: boolean };
+type AccountBanNotice = { reason: string; expiresAt: string | null; appeal: string };
 
 const tabHome: WorkspaceTab = { id: 'home', kind: 'home', title: 'Главная', pinned: true };
 
 export default function App() {
   const [theme, setTheme] = useState<ThemeChoice>('system');
   const [user, setUser] = useState<User | null>(null);
+  const [accountBanNotice, setAccountBanNotice] = useState<AccountBanNotice | null>(null);
   const [loading, setLoading] = useState(true);
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
   const [loadingError, setLoadingError] = useState('');
@@ -304,6 +308,7 @@ export default function App() {
         const payload = await sessionResponse.json();
         const currentUser = payload.user as User | null;
         if (cancelled) return;
+        if (!currentUser && payload.banNotice) setAccountBanNotice(payload.banNotice as AccountBanNotice);
         if (currentUser) {
           setUser(currentUser);
           const settingsResponse = await apiFetch('/api/settings/me');
@@ -379,6 +384,11 @@ export default function App() {
   useEffect(() => {
     if (!user) return;
     const socket = getSocket();
+    const onAccountBanned = (notice: AccountBanNotice) => {
+      setAccountBanNotice(notice);
+      setUser(null);
+      setWorkspaceRestored(false);
+    };
     const onUserUpdate = ({ user: updated }: { user: User }) => {
       if (!updated) return;
       setConversations((current) => current.map((conversation) => ({
@@ -402,7 +412,8 @@ export default function App() {
       }));
     };
     socket.on('user:update', onUserUpdate);
-    return () => { socket.off('user:update', onUserUpdate); };
+    socket.on('account:banned', onAccountBanned);
+    return () => { socket.off('user:update', onUserUpdate); socket.off('account:banned', onAccountBanned); };
   }, [user?.id, conversations]);
 
   // Keep restored/open group tabs in sync when the conversation title changes.
@@ -518,11 +529,7 @@ export default function App() {
     const onMessage = ({ conversationId, message }: { conversationId: number; message?: Message }) => {
       if (message?.author?.id === user.id) return;
       if (message?.id) {
-        void apiFetch(`/api/conversations/${conversationId}/delivered`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messageIds: [message.id] })
-        }).catch(() => {});
+        acknowledgeDelivered(conversationId, [message.id]);
       }
       const id = `dm:${conversationId}`;
       const isVisibleConversation = id === activeTabId && document.visibilityState === 'visible' && document.hasFocus();
@@ -1144,16 +1151,16 @@ export default function App() {
   if (loading) {
     return (
       <div className="app-loading-screen">
-        <motion.div className="hr-loading-logo" initial={{ opacity: 0, scale: .94 }} animate={{ opacity: 1, scale: 1 }}>
+        <motion.div className="hr-loading-logo" initial={{ opacity: 0, scale: .94 }} animate={{ opacity: 1, scale: 1 }} transition={motionTransition('intro', 'spring')}>
           <span className="brand-mark">N</span>
         </motion.div>
         <p className="loading-brand">Hearth</p>
         <span className="loading-caption">YOUR SPACE TO CONNECT</span>
         <AnimatePresence mode="wait"><motion.p key={loadingPhraseIndex} className="loading-phrase"
           initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: .25 }}>{loadingPhrases[loadingPhraseIndex]}</motion.p></AnimatePresence>
+          transition={motionTransition('normal', 'out')}>{loadingPhrases[loadingPhraseIndex]}</motion.p></AnimatePresence>
         <div className="loading-track"><motion.span animate={{ scaleX: [.12, .72, .35, .94] }}
-          transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }} /></div>
+          transition={{ ...motionTransition('pulse', 'in-out'), repeat: Infinity }} /></div>
         <span className="loading-footnote">HEARTH DESKTOP · ALPHA</span>
       </div>
     );
@@ -1207,7 +1214,7 @@ export default function App() {
             <div className="hr-tabs" ref={tabStripRef}>
               <AnimatePresence initial={false}>
               {tabs.map((tab) => (
-                <motion.button key={tab.id} initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: tab.pinned ? 42 : 'auto' }} exit={{ opacity: 0, width: 0 }} transition={{ duration: .18 }} layoutId={tab.pinned ? undefined : `tab-${tab.id}`}
+                <motion.button key={tab.id} initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: tab.pinned ? 42 : 'auto' }} exit={{ opacity: 0, width: 0 }} transition={motionTransition('normal', 'out')} layoutId={tab.pinned ? undefined : `tab-${tab.id}`}
                   ref={(node) => { tabNodeRefs.current[tab.id] = node; }}
                   type="button" draggable={tab.kind !== 'home'}
                   className={`hr-tab ${activeTabId === tab.id ? 'active' : ''} ${tab.pinned ? 'pinned' : ''}`}
@@ -1342,6 +1349,7 @@ export default function App() {
                     }}
                     initialGroupFriendId={groupSeedFriendId}
                     onInitialGroupHandled={() => setGroupSeedFriendId(null)}
+                    onOpenDeveloperPanel={() => openSettingsTab('developer')}
                     onOpenConversation={(friend) => void handleOpenFriend(friend.username)}
                     onCreateGroup={(conversation) => {
                       setConversations((current) => [conversation, ...current.filter((item) => item.id !== conversation.id)]);
@@ -1392,9 +1400,13 @@ export default function App() {
         </>
       )}
 
-      {paletteOpen && <CommandPalette entries={paletteEntries} query={paletteQuery} activeIndex={paletteActiveIndex}
-        setQuery={setPaletteQuery} onKeyDown={handlePaletteKeyDown} onClose={() => setPaletteOpen(false)}
-        onRun={(entry) => { entry.run(); setPaletteOpen(false); }} />}
+      <AnimatePresence>
+      {paletteOpen && <motion.div key="command-palette" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('fast', 'out')}>
+        <CommandPalette entries={paletteEntries} query={paletteQuery} activeIndex={paletteActiveIndex}
+          setQuery={setPaletteQuery} onKeyDown={handlePaletteKeyDown} onClose={() => setPaletteOpen(false)}
+          onRun={(entry) => { entry.run(); setPaletteOpen(false); }} />
+      </motion.div>}
+      </AnimatePresence>
       {contextMenu && <ContextMenu x={contextMenu.x} y={contextMenu.y} onClose={() => setContextMenu(null)}>
         {contextMenu.tabId && <>
           <MenuAction icon={<Pin size={14} />} label={tabs.find((tab) => tab.id === contextMenu.tabId)?.pinned ? 'Открепить' : 'Закрепить'} onClick={() => { pinTab(contextMenu.tabId!); setContextMenu(null); }} />
@@ -1433,8 +1445,10 @@ export default function App() {
       </ContextMenu>}
       {createSpaceOpen && <CreateServerModal onClose={() => setCreateSpaceOpen(false)} onCreate={createSpace} />}
 
-      {createChannelServerId !== null && <div className="modal-backdrop"><motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void createChannel(); }}
-        initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
+      <AnimatePresence>
+      {createChannelServerId !== null && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
+        <motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void createChannel(); }}
+          initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
         <header><h2>{createChannelType === 'category' ? 'Создать категорию' : 'Создать канал'}</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setCreateChannelServerId(null)}><X size={16} /></button></header>
         <Field label="Название"><Input value={createChannelName} onChange={(event) => setCreateChannelName(event.target.value)} minLength={3} maxLength={32} required /></Field>
         <Field label="Тип"><Select value={createChannelType} onChange={(event) => setCreateChannelType(event.target.value as 'text' | 'voice' | 'category')}><option value="text">Текстовый канал</option><option value="voice">Голосовой канал</option><option value="category">Категория</option></Select></Field>
@@ -1443,9 +1457,12 @@ export default function App() {
         {createChannelType !== 'category' && <Field label="Тема"><Textarea value={createChannelTopic} onChange={(event) => setCreateChannelTopic(event.target.value)} maxLength={240} rows={3} /></Field>}
         {createChannelStatus && <p className="status error">{createChannelStatus}</p>}
         <button type="submit" className="primary" disabled={createChannelStatus === 'Создаём канал…'}>{createChannelType === 'category' ? 'Создать категорию' : 'Создать канал'}</button>
-      </motion.form></div>}
-      {channelEditTarget && <div className="modal-backdrop"><motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void saveChannelSettings(); }}
-        initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
+      </motion.form></motion.div>}
+      </AnimatePresence>
+      <AnimatePresence>
+      {channelEditTarget && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
+        <motion.form className="modal-panel" onSubmit={(event) => { event.preventDefault(); void saveChannelSettings(); }}
+          initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
         <header><h2>{servers.find((server) => server.id === channelEditTarget.serverId)?.channels.find((channel) => channel.id === channelEditTarget.channelId)?.type === 'category' ? 'Настройки категории' : 'Настройки канала'}</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => setChannelEditTarget(null)}><X size={16} /></button></header>
         <Field label="Название"><Input value={channelEditName} onChange={(event) => setChannelEditName(event.target.value)} minLength={3} maxLength={32} required /></Field>
         <Field label="Тема"><Textarea value={channelEditTopic} onChange={(event) => setChannelEditTopic(event.target.value)} maxLength={256} rows={3} /></Field>
@@ -1459,10 +1476,12 @@ export default function App() {
                 <button type="button" className="danger" onClick={() => void deleteChannel()}>Подтвердить удаление</button>
               </div>}
         </div>
-      </motion.form></div>}
-      {pendingVoiceInvite && <div className="modal-backdrop">
+      </motion.form></motion.div>}
+      </AnimatePresence>
+      <AnimatePresence>
+      {pendingVoiceInvite && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
         <motion.section className="modal-panel voice-incoming-invite" role="dialog" aria-modal="true" aria-label="Приглашение в голосовой канал"
-          initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}>
+          initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
           <header><h2>Приглашение в голосовой канал</h2><button type="button" className="ghost-icon" aria-label="Закрыть" onClick={() => {
             getSocket().emit('voice:invite-response', { to: pendingVoiceInvite.from, channelId: pendingVoiceInvite.channelId, accepted: false });
             setPendingVoiceInvite(null);
@@ -1482,14 +1501,37 @@ export default function App() {
             }}>Принять</button>
           </div>
         </motion.section>
-      </div>}
+      </motion.div>}
+      </AnimatePresence>
+      <AnimatePresence>
+      {accountBanNotice && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
+        <motion.section className="modal-panel" role="dialog" aria-modal="true" aria-label="Учётная запись заблокирована"
+          initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
+          <header><h2>Учётная запись заблокирована</h2></header>
+          <p><strong>Причина:</strong> {accountBanNotice.reason}</p>
+          <p><strong>Срок:</strong> {accountBanNotice.expiresAt ? new Date(accountBanNotice.expiresAt.replace(' ', 'T') + 'Z').toLocaleString() : 'Бессрочно'}</p>
+          <p>{accountBanNotice.appeal}</p>
+          <div className="channel-settings-actions">
+            <button type="button" className="primary" onClick={() => setAccountBanNotice(null)}>Понятно</button>
+          </div>
+        </motion.section>
+      </motion.div>}
+      </AnimatePresence>
       {notificationUpdate && <div className="update-toast"><span>{notificationUpdate.message}</span>
         <button className="primary tiny" onClick={() => openSettingsTab('updates')}>Обновить</button>
         <button className="ghost-icon" aria-label="Позже" onClick={() => setNotificationUpdate(null)}><X size={14} /></button>
       </div>}
 
-      {showWhatsNew && user && <WhatsNewModal version={appVersion} onClose={closeWhatsNew} />}
-      {welcomeKind && <WelcomeOverlay kind={welcomeKind} name={welcomeName} onClose={() => setWelcomeKind(null)} />}
+      <AnimatePresence>
+      {showWhatsNew && user && <motion.div key="whats-new-modal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
+        <WhatsNewModal version={appVersion} onClose={closeWhatsNew} />
+      </motion.div>}
+      </AnimatePresence>
+      <AnimatePresence>
+      {welcomeKind && <motion.div key="welcome-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('slow', 'out')}>
+        <WelcomeOverlay kind={welcomeKind} name={welcomeName} onClose={() => setWelcomeKind(null)} />
+      </motion.div>}
+      </AnimatePresence>
     </div>
   );
 }

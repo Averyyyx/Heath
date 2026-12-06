@@ -117,7 +117,7 @@ a:hover {
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .window-control:hover {
@@ -125,7 +125,48 @@ a:hover {
   color: var(--text);
 }
 
+/* Small, consistent feedback for interactive glyphs without moving their hit targets. */
+.ghost-icon svg,
+.window-control svg,
+.menu-action svg,
+.tab-add svg,
+.sidebar-toggle-button svg {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.ghost-icon:hover svg,
+.menu-action:hover svg,
+.tab-add:hover svg,
+.sidebar-toggle-button:hover svg {
+  transform: scale(1.06);
+}
+
+.window-control:active svg,
+.ghost-icon:active svg,
+.menu-action:active svg,
+.tab-add:active svg,
+.sidebar-toggle-button:active svg {
+  transform: scale(.92);
+}
+
 .window-control.close:hover {
   background: var(--danger);
   color: var(--on-accent);
 }
+
+/* Account trust badges are rendered by the shared Avatar component. */
+.hr-avatar { position: relative; }
+.hr-avatar-developer-badge,
+.hr-avatar-confirmed-badge,
+.hr-avatar-partner-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  padding: 1px;
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.hr-avatar-developer-badge { right: -3px; color: var(--accent); }
+.hr-avatar-confirmed-badge { right: 8px; color: #4388d5; }
+.hr-avatar-partner-badge { right: 22px; color: var(--accent); }

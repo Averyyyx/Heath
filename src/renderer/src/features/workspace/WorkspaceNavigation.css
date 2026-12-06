@@ -32,7 +32,7 @@
   background: var(--surface);
   color: var(--text-muted);
   cursor: pointer;
-  transition: border-radius 140ms ease, border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  transition: border-radius var(--motion-normal) var(--ease-standard), border-color var(--motion-normal) var(--ease-standard), background-color var(--motion-normal) var(--ease-standard), color var(--motion-normal) var(--ease-standard);
 }
 
 .hr-server-rail-button:hover,
@@ -244,7 +244,7 @@
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 
 .hr-navigation-friend:hover {
@@ -318,7 +318,7 @@
   overflow: hidden;
   border-right: 1px solid var(--border);
   background: var(--bg-secondary);
-  transition: width 120ms ease;
+  transition: width var(--motion-fast) var(--ease-standard);
 }
 
 .hr-workspace-sidebar.collapsed {

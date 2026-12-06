@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { motion } from 'framer-motion';
+import { motionTransition } from '../lib/motion';
 import {
   ChevronDown, ChevronRight, MessageCircle, Command, Search, CornerDownLeft
 } from 'lucide-react';
@@ -151,7 +152,7 @@ export function CommandPalette({ entries, query, activeIndex, setQuery, onKeyDow
   const filtered = entries.filter((entry) => fuzzyMatch(`${entry.title} ${entry.subtitle || ''}`, query));
   let index = -1;
   return <div className="command-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <motion.div className="command-palette" initial={{ opacity: 0, y: 12, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: .99 }}>
+    <motion.div className="command-palette" initial={{ opacity: 0, y: 12, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: .99 }} transition={motionTransition('enter', 'spring')}>
       <div className="command-search"><Search size={18} /><Input className="command-palette-input" value={query} onChange={(event) => setQuery(event.target.value)}
         onKeyDown={onKeyDown} placeholder="Куда перейти или что выполнить?" /><kbd>ESC</kbd></div>
       <div className="command-results">
@@ -193,16 +194,16 @@ export function MenuAction({ icon, label, onClick }: { icon?: ReactNode; label: 
 }
 
 export function WelcomeOverlay({ kind, name, onClose }: { kind: 'back' | 'new'; name: string; onClose: () => void }) {
-  return <motion.div className="welcome-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-    <motion.div className="welcome-content" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 95, damping: 18 }}>
+  return <motion.div className="welcome-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('slow', 'out')} onClick={onClose}>
+    <motion.div className="welcome-content" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={motionTransition('enter', 'spring')}>
       <div className="welcome-copy">
-        <motion.h1 initial={{ opacity: 0, filter: 'blur(6px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={{ duration: .9 }}>
+        <motion.h1 initial={{ opacity: 0, filter: 'blur(6px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={motionTransition('intro', 'out')}>
           {kind === 'back' ? 'Рады видеть снова,' : 'Добро пожаловать,'}
         </motion.h1>
-        <motion.strong initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .35, duration: .65 }}>{name}</motion.strong>
+        <motion.strong initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...motionTransition('glow', 'out'), delay: motionTransition('stagger').duration }}>{name}</motion.strong>
       </div>
       <motion.span className="welcome-line center" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }}
-        transition={{ delay: .35, duration: .9, ease: [0.22, 1, 0.36, 1] }} />
+        transition={{ ...motionTransition('intro', 'out'), delay: motionTransition('stagger').duration }} />
     </motion.div>
   </motion.div>;
 }

@@ -1,28 +1,12 @@
-// Адрес API.
-// Если страницу отдаёт сам сервер (Electron на http://127.0.0.1:4000, боевой деплой), API живёт на том же
-// origin — используем его. Раньше в Electron жёстко стоял http://localhost:4000, а окно открыто на
-// 127.0.0.1: это разные сайты для cookie, и сессия/сокет не работали.
-// Только в режиме `vite dev` (порт 5173) и при открытии не по http(s) берём VITE_API_BASE.
-export const API_BASE = (() => {
-  const explicitBase: string | undefined = import.meta.env.VITE_API_BASE;
-  const isElectron =
-    typeof navigator !== 'undefined' && navigator.userAgent.toLowerCase().includes('electron');
+import { resolveApiOrigin } from '../../../shared/api-origin.mjs';
 
-  // В вебе с отдельно размещённым клиентом явный VITE_API_BASE по-прежнему главнее.
-  if (!isElectron && explicitBase) {
-    return explicitBase;
-  }
-
-  if (typeof window !== 'undefined') {
-    const { protocol, origin, port } = window.location;
-    const isHttp = protocol === 'http:' || protocol === 'https:';
-    const isViteDevServer = port === '5173';
-    if (isHttp && !isViteDevServer) {
-      return origin;
-    }
-  }
-  return explicitBase || 'http://localhost:4000';
-})();
+// VITE_API_BASE is compiled into both the browser and Electron builds. This lets
+// the desktop shell keep loading its local UI while account data and sockets use
+// the shared hosted service. Without it, a page uses its own origin.
+export const API_BASE = resolveApiOrigin(
+  import.meta.env.VITE_API_BASE,
+  typeof window !== 'undefined' ? window.location : undefined
+);
 
 const CSRF_HEADER = 'X-CSRF-Token';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
@@ -89,4 +73,3 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
 
   return response;
 }
-

@@ -49,6 +49,7 @@ const { setupLogging } = require('./lib/logging');
 
 const { createUpdaterPreferences } = require('./updater/preferences');
 const { createUpdateDownloader } = require('./updater/download');
+const { createUpdateState } = require('./updater/state');
 const { createUpdateInstaller } = require('./updater/install');
 const { createUpdaterService } = require('./updater');
 const { createDeepLinkService } = require('./deeplink');
@@ -90,6 +91,7 @@ const { dispatchDeepLink } = deepLinkService;
 const updaterState = { skipUpdateRequested: false };
 let sendUpdaterStatus = () => {};
 const updatePreferences = createUpdaterPreferences({ app, fs, path });
+const updateState = createUpdateState({ app, fs, path, compareVersions: compareReleaseVersions });
 const updateDownloader = createUpdateDownloader({
   app, brand, fs, path, crypto: require('crypto'), fetch,
   Readable: require('stream').Readable,
@@ -101,11 +103,14 @@ const updateDownloader = createUpdateDownloader({
 const updateInstaller = createUpdateInstaller({
   app, spawn: require('child_process').spawn, dialog,
   getMainWindow: () => mainWindow,
-  sendUpdateStatus: (...args) => sendUpdaterStatus(...args)
+  sendUpdateStatus: (...args) => sendUpdaterStatus(...args),
+  stopServer: () => serverService.stop(),
+  updateState
 });
 const updaterService = createUpdaterService({
   app, fetch, compareReleaseVersions, brand,
   preferences: updatePreferences,
+  updateState,
   downloader: updateDownloader,
   installer: updateInstaller,
   getMainWindow: () => mainWindow,
@@ -197,11 +202,37 @@ app.on('window-all-closed', () => {
   console.log('All windows closed, keeping app running in background');
 });
 
-app.on('before-quit', () => {
-  // Без этого флага обработчик 'close' окна отменяет закрытие (прячет в трей),
-  // и приложение не завершается при выходе из меню, перезагрузке или выключении системы.
+let shutdownComplete = false;
+let shutdownPromise = null;
+app.on('before-quit', (event) => {
+  // Keep Electron alive until the embedded server has actually exited. This is
+  // especially important for Windows updates, where the installer replaces app files.
+  if (shutdownComplete) return;
+
+  event.preventDefault();
   app.isQuitting = true;
-  serverService.stop();
+  if (!shutdownPromise) {
+    shutdownPromise = serverService.stop()
+      .catch((error) => {
+        console.error('Failed to stop embedded server during shutdown:', error);
+        return { stopped: false };
+      })
+      .then((result) => {
+        if (result?.stopped === false) {
+          // Do not release files while the child server may still be using them.
+          // Keep the app alive so the user can retry or terminate it explicitly.
+          app.isQuitting = false;
+          shutdownPromise = null;
+          dialog.showErrorBox(
+            'Hearth не удалось безопасно закрыть',
+            'Встроенный сервер всё ещё работает. Hearth оставлен открытым, чтобы избежать повреждения данных и файлов. Закройте зависший процесс и повторите выход.'
+          );
+          return;
+        }
+        shutdownComplete = true;
+        app.quit();
+      });
+  }
 });
 
 if (process.defaultApp) {
