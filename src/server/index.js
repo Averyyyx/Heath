@@ -517,12 +517,19 @@ const io = new Server(server, {
 
 io.use((socket, next) => {
   sessionMiddleware(socket.request, {}, () => {
-    const userId = socket.request.session?.passport?.user;
-    if (!userId) {
+    const sessionUser = socket.request.session?.passport?.user;
+    const userId = typeof sessionUser === 'object' && sessionUser ? sessionUser.id : sessionUser;
+    const sessionAuthVersion = typeof sessionUser === 'object' && sessionUser
+      ? Number(sessionUser.authVersion)
+      : 0;
+    if (!Number.isSafeInteger(Number(userId)) || Number(userId) < 1) {
       return next(new Error('Unauthorized'));
     }
-    const socketAccount = selectUserById.get(userId);
-    socket.user = selectActiveUserBan.get(userId) ? null : sanitizeUser(socketAccount);
+    const socketAccount = selectUserById.get(Number(userId));
+    const versionMatches = socketAccount && Number(socketAccount.auth_version || 0) === sessionAuthVersion;
+    socket.user = !versionMatches || selectActiveUserBan.get(Number(userId))
+      ? null
+      : sanitizeUser(socketAccount);
     if (!socket.user) {
       return next(new Error('Unauthorized'));
     }
@@ -614,13 +621,22 @@ const { createPasswordPolicy } = require('./services/password-policy');
 const { validatePasswordStrength } = createPasswordPolicy({ minimumScore: PASSWORD_MIN_SCORE });
 
 passport.serializeUser((user, done) => {
-  done(null, user.id);
+  done(null, { id: user.id, authVersion: Number(user.auth_version) || 0 });
 });
 
-passport.deserializeUser((id, done) => {
+passport.deserializeUser((serializedUser, done) => {
   try {
-    const user = selectUserById.get(id);
-    if (user && selectActiveUserBan.get(id)) return done(null, false);
+    // Numeric IDs are legacy sessions created before auth-version support. Treat them as version 0.
+    const id = typeof serializedUser === 'object' && serializedUser
+      ? Number(serializedUser.id)
+      : Number(serializedUser);
+    const authVersion = typeof serializedUser === 'object' && serializedUser
+      ? Number(serializedUser.authVersion)
+      : 0;
+    const user = Number.isSafeInteger(id) && id > 0 ? selectUserById.get(id) : null;
+    if (!user || selectActiveUserBan.get(id) || Number(user.auth_version || 0) !== authVersion) {
+      return done(null, false);
+    }
     done(null, sanitizeUser(user));
   } catch (error) {
     done(error);
