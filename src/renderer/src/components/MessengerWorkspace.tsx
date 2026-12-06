@@ -220,6 +220,7 @@ export function MessengerWorkspace({
           onFindFriends={onFindFriends}
           conversations={conversations}
           activeConversationId={activeConversationId}
+          openMessageId={openMessageId ?? null}
           setActiveConversationId={setActiveConversationId}
           activeConversation={activeConversation}
           user={user}
@@ -271,6 +272,7 @@ export function MessengerWorkspace({
           showChannelSidebar={showChannelSidebar}
           activeServer={activeServer}
           activeChannelId={activeChannelId}
+          openMessageId={openMessageId ?? null}
           setActiveChannelId={setActiveChannelId}
           onOpenSettings={onOpenSettings}
           onEditChannel={onEditChannel}
