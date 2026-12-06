@@ -62,7 +62,7 @@ export function DeveloperPanel() {
         <article><Crown size={18} /><span>Hearth Plus</span><strong>{overview.active_subscriptions.toLocaleString()}</strong></article>
       </div>}
       <form className="hr-developer-search" onSubmit={(event) => { event.preventDefault(); panel.setSearch(searchDraft.trim()); }}>
-        <Input value={searchDraft} maxLength={80} placeholder="Поиск по имени, handle или email" onChange={(event) => setSearchDraft(event.target.value)} />
+        <Input value={searchDraft} maxLength={80} placeholder="Поиск по имени, handle, email или серверу" onChange={(event) => setSearchDraft(event.target.value)} />
         <Button type="submit" variant="primary" disabled={panel.status.type === 'loading'}><Search size={14} />Найти</Button>
       </form>
       <div className="hr-developer-user-list">
@@ -84,6 +84,24 @@ export function DeveloperPanel() {
         ))}
         {!panel.users.length && panel.status.type !== 'loading' && <p className="muted">Пользователи не найдены.</p>}
       </div>
+      <section className="hr-developer-server-list">
+        <div className="hr-developer-user-heading">
+          <strong>Серверы</strong>
+          <span>{panel.serverTotal.toLocaleString()} найдено</span>
+        </div>
+        {panel.servers.map((server) => (
+          <article key={server.id} className="hr-developer-server">
+            <div className="hr-developer-server-name">
+              <strong><Server size={15} />{server.name}</strong>
+              {server.description && <small>{server.description}</small>}
+            </div>
+            <div><small>Владелец</small><span>{server.owner_display_name || server.owner_username} · @{server.owner_username}</span></div>
+            <div><small>Участники</small><strong>{server.member_count.toLocaleString()}</strong></div>
+            <time>{server.created_at ? new Date(server.created_at).toLocaleDateString() : 'Дата неизвестна'}</time>
+          </article>
+        ))}
+        {!panel.servers.length && panel.status.type !== 'loading' && <p className="muted">Серверы не найдены.</p>}
+      </section>
       <section className="hr-developer-audit">
         <div className="hr-developer-user-heading"><strong>Последние действия</strong><span>Журнал модерации</span></div>
         {panel.audit.map((entry) => <article key={entry.id}>
