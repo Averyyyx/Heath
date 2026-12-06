@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type MutableRefObject } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type MutableRefObject } from 'react';
 import { Plus, Hash, Search, Pin, Users, Settings, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
 import type { Channel, ChannelMessage, Message, Server, User } from '../../types';
 import { Avatar } from '../../components/Avatar';
@@ -78,6 +78,13 @@ export function ServerWorkspaceView({
       previousScrollHeightRef.current = stream.scrollHeight;
       onLoadOlderChannelMessages();
     }
+
+    useEffect(() => {
+      const stream = messageStreamRef.current;
+      if (!stream || stream.scrollHeight > stream.clientHeight + 80 || !hasMoreChannelMessages || loadingOlderChannelMessages || loadingChannelMessages || !activeChannelId || !activeServer) return;
+      previousScrollHeightRef.current = stream.scrollHeight;
+      onLoadOlderChannelMessages();
+    }, [activeChannelMessages.length, hasMoreChannelMessages, loadingOlderChannelMessages, loadingChannelMessages, activeChannelId, activeServer, onLoadOlderChannelMessages]);
 
     if (servers.length === 0) {
       return (
