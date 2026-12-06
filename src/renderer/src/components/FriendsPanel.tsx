@@ -47,6 +47,9 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
     setFriendBadges(null);
     if (!isDeveloper) return;
     const targetId = record.user.id;
+    if (!record.user.badges?.includes('dev')) {
+      setFriendBanStatus({ userId: targetId, banned: false, reason: '', expiresAt: null, loading: true });
+    }
     setFriendBadges({ userId: targetId, badges: [], loading: true });
     const badgeRequest = apiFetch(`/api/admin/users/${targetId}/badges`)
       .then(async (response) => {
