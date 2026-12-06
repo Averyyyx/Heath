@@ -1208,7 +1208,7 @@ export default function App() {
             <div className="hr-tabs" ref={tabStripRef}>
               <AnimatePresence initial={false}>
               {tabs.map((tab) => (
-                <motion.button key={tab.id} initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: tab.pinned ? 42 : 'auto' }} exit={{ opacity: 0, width: 0 }} transition={{ duration: .18 }} layoutId={tab.pinned ? undefined : `tab-${tab.id}`}
+                <motion.button key={tab.id} initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: tab.pinned ? 42 : 'auto' }} exit={{ opacity: 0, width: 0 }} transition={motionTransition('normal', 'out')} layoutId={tab.pinned ? undefined : `tab-${tab.id}`}
                   ref={(node) => { tabNodeRefs.current[tab.id] = node; }}
                   type="button" draggable={tab.kind !== 'home'}
                   className={`hr-tab ${activeTabId === tab.id ? 'active' : ''} ${tab.pinned ? 'pinned' : ''}`}
