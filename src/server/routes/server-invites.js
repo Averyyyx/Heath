@@ -45,6 +45,8 @@ function register(context) {
       const invites = db.prepare(`
         SELECT id, created_by, created_at, expires_at, max_uses, uses
         FROM server_invites WHERE server_id = ? AND revoked_at IS NULL
+          AND julianday(expires_at) > julianday('now')
+          AND (max_uses = 0 OR uses < max_uses)
         ORDER BY id DESC LIMIT 100
       `).all(serverId);
       return res.json({ invites });
