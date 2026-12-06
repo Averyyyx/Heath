@@ -11,7 +11,7 @@ function createServerAdminQueries(db) {
     `),
     insertDeveloperPremiumSubscription: db.prepare(`
       INSERT INTO premium_subscriptions (user_id, plan_id, status, started_at, renews_at, metadata)
-      VALUES (?, ?, 'active', CURRENT_TIMESTAMP, DATETIME('now', '+100 years'), ?)
+      VALUES (?, ?, 'active', CURRENT_TIMESTAMP, NULL, ?)
     `),
     cancelDeveloperPremiumSubscriptions: db.prepare(`
       UPDATE premium_subscriptions SET status = 'cancelled', renews_at = CURRENT_TIMESTAMP
