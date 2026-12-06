@@ -1,5 +1,7 @@
 'use strict';
 
+const { normalizeUserBadges } = require('../utils/users');
+
 function createMessageSerializers({
   db,
   selectMessagePin,
@@ -15,7 +17,7 @@ function createMessageSerializers({
     if (!replyToMessageId) return null;
     const row = scope === 'dm'
       ? db.prepare(`
-          SELECT m.id, m.content, m.attachment, u.id AS author_id, u.username, u.display_name, u.is_developer
+          SELECT m.id, m.content, m.attachment, u.id AS author_id, u.username, u.display_name, u.is_developer, u.badges AS user_badges
           FROM messages m JOIN users u ON u.id = m.author_id WHERE m.id = ?
         `).get(replyToMessageId)
       : db.prepare(`
@@ -26,7 +28,7 @@ function createMessageSerializers({
     return {
       id: row.id,
       content: row.content || (row.attachment ? (serializeAttachment(row.attachment)?.name || 'Вложение') : ''),
-      author: { id: row.author_id, username: row.username, display_name: row.display_name, badges: row.is_developer ? ['dev'] : [] }
+      author: { id: row.author_id, username: row.username, display_name: row.display_name, badges: normalizeUserBadges(row.user_badges, row.is_developer) }
     };
   }
 
