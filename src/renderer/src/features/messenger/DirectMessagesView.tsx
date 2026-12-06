@@ -44,7 +44,7 @@ export function DirectMessagesView({
     hasMoreMessagesRef.current = hasMoreMessages;
     loadingOlderMessagesRef.current = loadingOlderMessages;
     onLoadOlderMessagesRef.current = onLoadOlderMessages;
-    const virtualMessages = useVirtualizedList(activeMessages, messageStreamRef, getDirectMessageKey, 112, 8);
+    const virtualMessages = useVirtualizedList(activeMessages, messageStreamRef, getDirectMessageKey, 112, 8, 2, activeConversation?.id ?? null);
     const lastOwnMessageIndex = useMemo(
       () => activeMessages.reduce((last, message, index) => message.author.id === user.id ? index : last, -1),
       [activeMessages, user.id]
