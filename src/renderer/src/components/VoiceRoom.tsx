@@ -257,6 +257,9 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
         peer.destroy();
       });
       peers.current.clear();
+      // A transport loss must fail closed: do not keep capturing/sending audio
+      // while the signaling channel is unavailable.
+      localRef.current?.getAudioTracks().forEach((track) => { track.enabled = false; });
       setRemoteStreams({});
       setBusy(true);
       setError('Соединение потеряно. Восстанавливаем голосовой канал…');
@@ -276,7 +279,10 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
           const payload = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(payload.message || 'Не удалось восстановить голосовое подключение.');
           if (disposed || !joinedRef.current || !socket.connected) return;
-          setParticipants(payload.participants || []);
+          const restoredParticipants = payload.participants || [];
+          setParticipants(restoredParticipants);
+          const localCanSpeak = restoredParticipants.find((participant: VoiceMember) => participant.user.id === user.id)?.canSpeak !== false;
+          localRef.current?.getAudioTracks().forEach((track) => { track.enabled = !micMuted && localCanSpeak; });
           setError('');
           socket.emit('channel:join', { serverId: server.id, channelId: channel.id });
         } catch (reason) {
