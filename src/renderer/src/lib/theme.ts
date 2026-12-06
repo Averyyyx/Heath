@@ -4,8 +4,8 @@ export type ThemeChoice = 'light' | 'dark' | 'system';
 
 export const THEME_CHOICES: ThemeChoice[] = ['light', 'dark', 'system'];
 
-export type PaletteChoice = 'hearth' | 'graphite' | 'sage' | 'ocean' | 'plum' | 'sand';
-export const PALETTE_CHOICES: PaletteChoice[] = ['hearth', 'graphite', 'sage', 'ocean', 'plum', 'sand'];
+export type PaletteChoice = 'hearth' | 'graphite' | 'sage' | 'ocean' | 'plum' | 'sand' | 'ember-gradient' | 'coast-gradient';
+export const PALETTE_CHOICES: PaletteChoice[] = ['hearth', 'graphite', 'sage', 'ocean', 'plum', 'sand', 'ember-gradient', 'coast-gradient'];
 
 export function isPaletteChoice(value: unknown): value is PaletteChoice {
   return PALETTE_CHOICES.includes(value as PaletteChoice);
