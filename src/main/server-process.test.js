@@ -14,9 +14,10 @@ function createService({ terminateOn = 'SIGTERM', gracePeriodMs = 20, forceWaitM
   child.exitCode = null;
   child.signalCode = null;
   const signals = [];
+  let expectedSignal = terminateOn;
   child.kill = (signal) => {
     signals.push(signal);
-    if (signal === terminateOn) {
+    if (signal === expectedSignal) {
       setImmediate(() => {
         child.signalCode = signal;
         child.emit('exit', null, signal);
@@ -43,7 +44,7 @@ function createService({ terminateOn = 'SIGTERM', gracePeriodMs = 20, forceWaitM
   });
   service.startServer();
   child.emit('spawn');
-  return { service, child, signals, getForkCount: () => forkCount };
+  return { service, child, signals, getForkCount: () => forkCount, setTerminateOn: (signal) => { expectedSignal = signal; } };
 }
 
 test('stop waits for a graceful child exit and is idempotent', async () => {
@@ -71,10 +72,15 @@ test('stop escalates to SIGKILL when the embedded server ignores SIGTERM', async
 });
 
 test('stop reports failure when the child survives both shutdown deadlines', async () => {
-  const { service, signals, child } = createService({ terminateOn: null, gracePeriodMs: 5, forceWaitMs: 5 });
+  const { service, signals, child, setTerminateOn } = createService({ terminateOn: null, gracePeriodMs: 5, forceWaitMs: 5 });
   const result = await service.stop();
 
   assert.deepEqual(result, { stopped: false, forced: true });
   assert.deepEqual(signals, ['SIGTERM', 'SIGKILL']);
   assert.equal(service.getProcess(), child);
+
+  setTerminateOn('SIGTERM');
+  const retry = await service.stop();
+  assert.deepEqual(retry, { stopped: true, forced: false });
+  assert.equal(service.getProcess(), null);
 });
