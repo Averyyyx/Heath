@@ -20,7 +20,10 @@ function setup() {
     insertAdminAuditLog: { run: (...args) => calls.push(['audit', ...args]) },
     incrementUserAuthVersion: { run: (id) => calls.push(['session-revoke', id]) },
     deleteVoiceSessionsForUser: { run: (id) => calls.push(['voice-cleanup', id]) },
-    io: { in: (room) => ({ disconnectSockets: (close) => calls.push(['disconnect', room, close]) }) },
+    io: {
+      to: (room) => ({ emit: (event, payload) => calls.push(['notify', room, event, payload]) }),
+      in: (room) => ({ disconnectSockets: (close) => calls.push(['disconnect', room, close]) })
+    },
     getUserRoom: (id) => `user:${id}`
   });
   return { service, calls };
@@ -36,6 +39,7 @@ test('ban records a reason, writes audit history, clears voice sessions and disc
     ['session-revoke', 8],
     ['audit', 7, 'user.ban', 8, 'Abuse'],
     ['voice-cleanup', 8],
+    ['notify', 'user:8', 'account:banned', { reason: 'Abuse', expiresAt: null, appeal: 'Если вы считаете блокировку ошибочной, обратитесь к команде Hearth через официальный канал поддержки.' }],
     ['disconnect', 'user:8', true]
   ]);
 });
