@@ -133,6 +133,14 @@ export function useMessengerWorkspaceData({
         nextBeforeId: Number.isSafeInteger(data.nextBeforeId) ? data.nextBeforeId : older[0]?.id ?? null,
         loadingOlder: false
       });
+      const incomingIds = older.filter((message) => message.author.id !== user.id).map((message) => message.id);
+      if (incomingIds.length) {
+        void apiFetch(`/api/conversations/${conversationId}/delivered`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messageIds: incomingIds })
+        }).catch(() => {});
+      }
     } catch (error) {
       console.error(error);
       updateMessagePage(conversationId, { ...page, loadingOlder: false });
