@@ -439,7 +439,7 @@ export default function App() {
           if (firstTextChannel) openChannelTab(joinedServer, firstTextChannel.id);
           else setActiveTabId('home');
         } catch (error) {
-          window.dispatchEvent(new CustomEvent('hearth-toast', { detail: { type: 'error', message: (error as Error).message } }));
+          window.alert((error as Error).message || 'Не удалось вступить по приглашению.');
         }
       })();
       return;
