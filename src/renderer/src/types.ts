@@ -103,7 +103,7 @@ export type MessagePin = { pinned_at: string; pinned_by: number };
 export type MessageReply = {
   id: number;
   content: string;
-  author: Pick<MessageAuthor, 'id' | 'username' | 'display_name' | 'is_banned'>;
+  author: Pick<MessageAuthor, 'id' | 'username' | 'display_name' | 'is_banned' | 'badges'>;
 };
 
 export type MessageDelivery = { delivered_count: number; recipient_count: number };
