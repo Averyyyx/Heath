@@ -77,8 +77,8 @@ test('banned account authors are marked without removing historical messages', (
     selectParticipants: { all: () => [] }, selectLastMessageForConversation: { get: () => null },
     sanitizeUser: (user) => user, serializeAttachment: (raw) => raw ? JSON.parse(raw) : null
   });
-  const dm = serializers.serializeMessage({ id: 21, conversation_id: 4, author_id: 2, username: 'two', display_name: 'Two', content: 'kept', attachment: null, created_at: '2026-01-01', user_badges: '["confirmed"]', is_developer: 0, author_is_banned: 1 });
-  const channel = serializers.serializeServerMessage({ id: 22, server_id: 3, channel_id: 5, author_id: 2, username: 'two', display_name: 'Two', content: 'also kept', attachment: null, created_at: '2026-01-01', user_badges: '["partner"]', is_developer: 0, author_is_banned: 1 });
-  assert.equal(dm.content, 'kept'); assert.equal(dm.author.is_banned, true); assert.deepEqual(dm.author.badges, ['confirmed']);
-  assert.equal(channel.content, 'also kept'); assert.equal(channel.author.is_banned, true); assert.deepEqual(channel.author.badges, ['partner']);
+  const dm = serializers.serializeMessage({ id: 21, conversation_id: 4, author_id: 2, username: 'two', display_name: 'Two', content: 'kept', attachment: null, created_at: '2026-01-01', user_badges: '["confirmed"]', is_developer: 0, author_is_banned: 1, reply_to_message_id: 20 });
+  const channel = serializers.serializeServerMessage({ id: 22, server_id: 3, channel_id: 5, author_id: 2, username: 'two', display_name: 'Two', content: 'also kept', attachment: null, created_at: '2026-01-01', user_badges: '["partner"]', is_developer: 0, author_is_banned: 1, reply_to_message_id: 20 });
+  assert.equal(dm.content, 'kept'); assert.equal(dm.author.is_banned, true); assert.deepEqual(dm.author.badges, ['confirmed']); assert.equal(dm.reply_to.author.is_banned, true); assert.deepEqual(dm.reply_to.author.badges, ['confirmed']);
+  assert.equal(channel.content, 'also kept'); assert.equal(channel.author.is_banned, true); assert.deepEqual(channel.author.badges, ['partner']); assert.equal(channel.reply_to.author.is_banned, true); assert.deepEqual(channel.reply_to.author.badges, ['confirmed']);
 });
