@@ -202,7 +202,7 @@ export function MessengerWorkspace({
     replyingTo, uploadFile, channelComposer, channelUpload, socketRef,
     typingTimerRef, lastTypingSentRef, composerRef, channelComposerRef,
     setMessageStore, setChannelMessages, setPinnedMessages, setPinnedPanelOpen,
-    setMessageContext, setReplyingTo, setEditingMessageId, setEditingChannelMessageId,
+    setMessageContext, setMessageSearchOpen, setReplyingTo, setEditingMessageId, setEditingChannelMessageId,
     setChannelUpload, setChannelComposer, setUploadFile, setComposerText,
     setAnimatedMessageIds, setServerModalStatus, setShowCreateServer, setServers,
     setActiveServerId

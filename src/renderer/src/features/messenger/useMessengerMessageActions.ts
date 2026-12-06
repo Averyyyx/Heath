@@ -20,7 +20,7 @@ export type MessengerMessageActionsOptions = {
   channelComposerRef: MutableRefObject<HTMLTextAreaElement | null>;
   setMessageStore: Setter<MessageStore>; setChannelMessages: Setter<ChannelMessageStore>;
   setPinnedMessages: Setter<Array<Message | ChannelMessage>>; setPinnedPanelOpen: Setter<boolean>;
-  setMessageContext: Setter<MessageContext>; setReplyingTo: Setter<ReplyTarget>;
+  setMessageContext: Setter<MessageContext>; setMessageSearchOpen: Setter<boolean>; setReplyingTo: Setter<ReplyTarget>;
   setEditingMessageId: Setter<number | null>; setEditingChannelMessageId: Setter<number | null>;
   setChannelUpload: Setter<File | null>; setChannelComposer: Setter<string>;
   setUploadFile: Setter<File | null>; setComposerText: Setter<string>;
@@ -35,7 +35,7 @@ export function useMessengerMessageActions(options: MessengerMessageActionsOptio
   composerText, editingMessageId, editingChannelMessageId, replyingTo, uploadFile,
   channelComposer, channelUpload, socketRef, typingTimerRef, lastTypingSentRef,
   composerRef, channelComposerRef, setMessageStore, setChannelMessages, setPinnedMessages,
-  setPinnedPanelOpen, setMessageContext, setReplyingTo, setEditingMessageId,
+  setPinnedPanelOpen, setMessageContext, setMessageSearchOpen, setReplyingTo, setEditingMessageId,
   setEditingChannelMessageId, setChannelUpload, setChannelComposer, setUploadFile,
   setComposerText, setAnimatedMessageIds, setServerModalStatus, setShowCreateServer,
   setServers, setActiveServerId
