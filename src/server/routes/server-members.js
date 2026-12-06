@@ -15,7 +15,7 @@ function register(context) {
     }
     const server = selectServerById.get(serverId);
     if (!server) return res.status(404).json({ message: 'Пространство не найдено.' });
-    if (memberId === req.user.id || memberId === server.owner_id) {
+    if (memberId === Number(req.user.id) || memberId === Number(server.owner_id)) {
       return res.status(400).json({ message: 'Нельзя исключить себя или владельца пространства.' });
     }
     if (!selectServerMember.get(serverId, memberId)) {
@@ -24,7 +24,7 @@ function register(context) {
 
     try {
       const permissions = ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_SERVER);
-      const administrator = server.owner_id === req.user.id
+      const administrator = Number(server.owner_id) === Number(req.user.id)
         || hasPermission(permissions, PERMISSIONS.ADMIN);
       if (!administrator) {
         const actorRoles = selectMemberRoles.all(serverId, req.user.id);
