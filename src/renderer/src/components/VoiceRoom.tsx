@@ -263,6 +263,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
     };
     const onSocketConnect = () => {
       if (disposed || !joinedRef.current || !hasJoinedOnceRef.current || reconnectInFlightRef.current) return;
+      setBusy(true);
       reconnectInFlightRef.current = true;
       const attemptVersion = connectionVersion;
       void (async () => {
