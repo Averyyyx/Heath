@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent, MouseEvent, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { motionTransition } from '../lib/motion';
-import { Ban, Check, Copy, LockKeyhole, MessageCircle, Search, ShieldCheck, Unlock, UserPlus, Users, X } from 'lucide-react';
+import { Ban, Check, Copy, MessageCircle, Search, ShieldCheck, Unlock, UserPlus, Users, X } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { getSocket } from '../lib/socket';
 import { Avatar } from './Avatar';
