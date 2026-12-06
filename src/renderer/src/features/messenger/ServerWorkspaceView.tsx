@@ -72,6 +72,7 @@ export function ServerWorkspaceView({
       const stream = messageStreamRef.current;
       if (previousHeight !== null && stream) {
         stream.scrollTop += stream.scrollHeight - previousHeight;
+        virtualMessages.syncScroll();
         previousScrollHeightRef.current = null;
       }
     }, [activeChannelMessages.length]);
@@ -80,7 +81,10 @@ export function ServerWorkspaceView({
       previousScrollHeightRef.current = null;
       if (loadingChannelMessages) return;
       const stream = messageStreamRef.current;
-      if (stream) stream.scrollTop = stream.scrollHeight;
+      if (stream) {
+        stream.scrollTop = stream.scrollHeight;
+        virtualMessages.syncScroll();
+      }
     }, [activeServer?.id, activeChannelId, loadingChannelMessages]);
 
     function handleMessageStreamScroll() {
