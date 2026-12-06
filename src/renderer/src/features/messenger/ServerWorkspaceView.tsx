@@ -66,6 +66,14 @@ export function ServerWorkspaceView({
 }: ServerWorkspaceViewProps) {
     const messageStreamRef = useRef<HTMLDivElement>(null);
     const previousScrollHeightRef = useRef<number | null>(null);
+    const activeChannelMessagesRef = useRef(activeChannelMessages);
+    const hasMoreChannelMessagesRef = useRef(hasMoreChannelMessages);
+    const loadingOlderChannelMessagesRef = useRef(loadingOlderChannelMessages);
+    const onLoadOlderChannelMessagesRef = useRef(onLoadOlderChannelMessages);
+    activeChannelMessagesRef.current = activeChannelMessages;
+    hasMoreChannelMessagesRef.current = hasMoreChannelMessages;
+    loadingOlderChannelMessagesRef.current = loadingOlderChannelMessages;
+    onLoadOlderChannelMessagesRef.current = onLoadOlderChannelMessages;
     const virtualMessages = useVirtualizedList(activeChannelMessages, messageStreamRef, getChannelMessageKey, 112, 8);
 
     useLayoutEffect(() => {
@@ -88,11 +96,36 @@ export function ServerWorkspaceView({
       }
     }, [activeServer?.id, activeChannelId, loadingChannelMessages]);
 
+    const scrollToMessage = useCallback(async (messageId: number) => {
+      let index = activeChannelMessagesRef.current.findIndex((message) => message.id === messageId);
+      while (index < 0 && hasMoreChannelMessagesRef.current) {
+        if (loadingOlderChannelMessagesRef.current) {
+          await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+        } else {
+          const loaded = await onLoadOlderChannelMessagesRef.current();
+          if (!loaded) {
+            await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+            if (!loadingOlderChannelMessagesRef.current) break;
+          }
+        }
+        await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+        index = activeChannelMessagesRef.current.findIndex((message) => message.id === messageId);
+      }
+      if (index < 0) return;
+      virtualMessages.scrollToIndex(index);
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      document.getElementById(`hr-channel-message-${messageId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, [activeServer?.id, activeChannelId, virtualMessages.scrollToIndex]);
+
+    useEffect(() => {
+      if (openMessageId) void scrollToMessage(openMessageId);
+    }, [openMessageId, activeServer?.id, activeChannelId, scrollToMessage]);
+
     function handleMessageStreamScroll() {
       const stream = messageStreamRef.current;
       if (!stream || stream.scrollTop > 80 || !hasMoreChannelMessages || loadingOlderChannelMessages || loadingChannelMessages || !activeChannelId || !activeServer) return;
       previousScrollHeightRef.current = stream.scrollHeight;
-      onLoadOlderChannelMessages();
+      void onLoadOlderChannelMessages();
     }
 
     useEffect(() => {
@@ -150,7 +183,7 @@ export function ServerWorkspaceView({
               </header>
               {pinnedPanelOpen && <div className="pinned-messages-panel">
                 <strong>Закреплённые сообщения</strong>
-                {pinnedMessages.length ? pinnedMessages.map((pin) => <button className="pinned-message-item" key={pin.id} type="button" onClick={() => { setPinnedPanelOpen(false); document.getElementById(`hr-channel-message-${pin.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
+                {pinnedMessages.length ? pinnedMessages.map((pin) => <button className="pinned-message-item" key={pin.id} type="button" onClick={() => { setPinnedPanelOpen(false); void scrollToMessage(pin.id); }}>
                   <span>{pin.author.display_name || pin.author.username}</span><small>{pin.content || 'Вложение'}</small>
                 </button>) : <p>Пока ничего не закреплено.</p>}
               </div>}
@@ -174,7 +207,7 @@ export function ServerWorkspaceView({
                           {grouped ? <span className="message-avatar-spacer" /> : <Avatar user={message.author} size={34} />}
                           <div className="message-body">
                             {!grouped && <header><strong>{authorName}</strong><time data-tooltip={new Date(message.created_at).toLocaleString('ru-RU')}>{new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></header>}
-                            {message.reply_to && <MessageReplyPreview replyTo={message.reply_to} onClick={() => document.getElementById(`hr-channel-message-${message.reply_to!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />}
+                            {message.reply_to && <MessageReplyPreview replyTo={message.reply_to} onClick={() => void scrollToMessage(message.reply_to!.id)} />}
                             {message.content && <MessageContent content={message.content} />}
                             {message.pin && <small className="message-pinned-label"><Pin size={11} />Закреплено</small>}
                             {message.author.id === user.id && message.read_receipt && message.read_receipt.read_count > 0 && <small className="message-read-receipt">Прочитано {message.read_receipt.read_count}/{message.read_receipt.member_count}</small>}
