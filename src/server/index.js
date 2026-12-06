@@ -540,7 +540,7 @@ const {
   selectMessageDeliverySummary, selectMessagePin, selectMessageWithAuthor, selectOverridesForChannel,
   selectParticipant, selectParticipants, selectRolesForServer, selectServerById,
   selectServerMember, selectServerMessageWithAuthor, selectServerSettings, selectUserById,
-  selectUserSettings, selectVoiceSessionsByChannel, serializeAttachment, server,
+  selectUserSettings, selectVoiceSessionByChannelAndUser, selectVoiceSessionsByChannel, deleteVoiceSession, serializeAttachment, server,
   session, updateConversationTimestamp, updateServerSettings, updateUserSettings
 });
 const { createServerCreationService } = require('./services/server-creation');
