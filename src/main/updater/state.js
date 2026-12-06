@@ -21,6 +21,8 @@ function createUpdateState({ app, fs, path, compareVersions, now = () => new Dat
         !VALID_PHASES.has(value.phase) ||
         typeof value.version !== 'string' ||
         !VALID_VERSION.test(value.version) ||
+        typeof value.installerName !== 'string' ||
+        !/^Hearth-[0-9A-Za-z.+-]+-Setup\\.exe$/i.test(value.installerName) ||
         typeof value.startedAt !== 'string' ||
         !Number.isFinite(Date.parse(value.startedAt)) ||
         typeof value.updatedAt !== 'string' ||
