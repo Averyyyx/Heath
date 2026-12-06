@@ -48,7 +48,6 @@ type MessengerWorkspaceProps = {
 
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
 
-
 export function MessengerWorkspace({
   user,
   openConversationId = null,
@@ -130,16 +129,6 @@ export function MessengerWorkspace({
     composerRef, channelComposerRef, composerText, channelComposer, setComposerText, setChannelComposer
   });
 
-
-
-
-
-
-
-
-
-
-
   const {
     ensureGroupPeers, startCall, acceptIncomingCall, rejectIncomingCall,
     endCall, toggleCamera, shareScreen
@@ -164,16 +153,6 @@ export function MessengerWorkspace({
     onIncomingCallHandled, ringtoneMuted, setCallError, endCall
   });
 
-
-
-
-
-
-
-
-
-
-
   const activeConversation = useMemo(
     () => conversations.find((conversation) => conversation.id === activeConversationId) || null,
     [conversations, activeConversationId]
@@ -181,10 +160,7 @@ export function MessengerWorkspace({
 
   const activeMessages = activeConversationId ? messageStore[activeConversationId] || [] : [];
 
-
-
-
-
+  const activeServer = useMemo(
     () => servers.find((server) => server.id === activeServerId) || null,
     [servers, activeServerId]
   );
@@ -204,9 +180,6 @@ export function MessengerWorkspace({
     setPinnedMessages, setEditingMessageId, setComposerText, setUploadFile
   });
 
-
-
-
   useActiveChannelAccess(activeServerId, activeChannelId, activeChannel, setActiveChannelId, setChannelMessages);
 
   useMessengerReadReceipts({
@@ -218,10 +191,6 @@ export function MessengerWorkspace({
     activeChannel, activeChannelMessages, activeMessages, openMessageId,
     mode, activeConversationId, activeServerId, activeChannelId
   });
-
-
-
-
 
   const {
     toggleMessagePin, togglePinnedPanel, toggleMessageReaction, deleteMessage,
@@ -325,7 +294,6 @@ export function MessengerWorkspace({
           activeServerIdRef={activeServerIdRef}
         />}
       </div>
-
 
       <MessageContextMenu
         context={messageContext}
