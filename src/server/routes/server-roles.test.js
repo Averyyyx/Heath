@@ -6,7 +6,7 @@ const { register } = require('./server-roles');
 
 const PERMISSIONS = { ADMIN: 1, MANAGE_SERVER: 1 << 1, MANAGE_ROLES: 1 << 2 };
 
-function setup({ actorPermissions = PERMISSIONS.MANAGE_ROLES, roles = [] } = {}) {
+function setup({ actorPermissions = PERMISSIONS.MANAGE_ROLES, roles = [], ownerId = 99 } = {}) {
   const routes = new Map();
   const inserted = [];
   const updated = [];
@@ -22,7 +22,7 @@ function setup({ actorPermissions = PERMISSIONS.MANAGE_ROLES, roles = [] } = {})
     ensureAuthenticated: (_req, _res, next) => next(),
     ensurePermission: () => actorPermissions,
     hasPermission: (permissions, required) => (permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN || (permissions & required) === required,
-    selectServerById: { get: (id) => id === 3 ? { id, owner_id: 99 } : null },
+    selectServerById: { get: (id) => id === 3 ? { id, owner_id: ownerId } : null },
     selectMemberRoles: { all: (_serverId, userId) => userId === 8 ? [{ id: 5, position: 10, permissions: PERMISSIONS.MANAGE_ROLES }] : [] },
     selectDefaultRole: { get: () => ({ id: 1, position: 0, is_default: true }) },
     selectRolesForServer: { all: () => [...registerRoles.values()] },
@@ -284,4 +284,32 @@ test('administrators may move and edit roles across the ordinary hierarchy ceili
   assert.equal(updated.length, 1);
   assert.equal(updated[0][2], 900);
   assert.equal(updated[0][3], PERMISSIONS.MANAGE_SERVER);
+});
+
+
+test('string-form owner ids retain administrator authority in role management', () => {
+  const { routes, updated } = setup({
+    ownerId: '8',
+    roles: [{ id: 27, server_id: 3, name: 'Lead', color: '#123456', position: 10, permissions: 0, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '27' },
+    body: { position: 900 },
+    user: { id: 8 }
+  });
+  assert.equal(result.status, 200);
+  assert.equal(updated.length, 1);
+});
+
+test('role lookup accepts numeric database ids represented as strings', () => {
+  const { routes, updated } = setup({
+    actorPermissions: PERMISSIONS.ADMIN,
+    roles: [{ id: 28, server_id: '3', name: 'Helper', color: '#123456', position: 5, permissions: 0, is_default: 0 }]
+  });
+  const result = invoke(routes.get('PUT /api/servers/:serverId/roles/:roleId').at(-1), {
+    params: { serverId: '3', roleId: '28' },
+    body: { name: 'Updated Helper' }
+  });
+  assert.equal(result.status, 200);
+  assert.equal(updated.length, 1);
 });
