@@ -52,3 +52,16 @@
   font-weight: 700;
   letter-spacing: .06em;
 }
+
+.hr-theme-palette-card[data-palette='ember-gradient'] .hr-theme-palette-preview {
+  background: linear-gradient(128deg, #a95f44 0%, #c38a63 54%, #7d8b72 100%);
+}
+.hr-theme-palette-card[data-palette='ember-gradient'] .hr-theme-palette-preview i {
+  background: linear-gradient(160deg, #e0ad85, #a95f44 72%);
+}
+.hr-theme-palette-card[data-palette='coast-gradient'] .hr-theme-palette-preview {
+  background: linear-gradient(128deg, #5d8090 0%, #76a6a0 52%, #c6b89a 100%);
+}
+.hr-theme-palette-card[data-palette='coast-gradient'] .hr-theme-palette-preview i {
+  background: linear-gradient(160deg, #b4d2cb, #5d8090 72%);
+}
