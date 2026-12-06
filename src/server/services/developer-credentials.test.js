@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createDeveloperCredentialsService } = require('./developer-credentials');
 
-function setup({ account = { id: 7, is_developer: 1, email: 'dev@hearth.invalid', username: 'hearth', password_hash: 'stored-hash' }, configuredPassword = '', existingEmail = null, passwordMatches = true } = {}) {
+function setup({ account = { id: 7, is_developer: 1, email: 'dev@hearth.invalid', username: 'hearth', password_hash: 'stored-hash' }, existingEmail = null, passwordMatches = true } = {}) {
   const writes = [];
   const service = createDeveloperCredentialsService({
     db: { transaction: (callback) => callback },
@@ -19,7 +19,6 @@ function setup({ account = { id: 7, is_developer: 1, email: 'dev@hearth.invalid'
     updateUserEmail: { run: (...args) => writes.push(['email', ...args]) },
     insertAdminAuditLog: { run: (...args) => writes.push(['audit', ...args]) },
     isValidEmail: (email) => /^[^\s@]+@[^\s@]+$/.test(email),
-    configuredPassword
   });
   return { service, writes };
 }
@@ -42,11 +41,9 @@ test('password rotation rejects missing or incorrect current passwords', () => {
   assert.throws(() => service.rotatePassword(7, ''), { statusCode: 403 });
 });
 
-test('credential changes refuse non-developer accounts and environment-managed passwords', () => {
+test('credential changes refuse non-developer accounts', () => {
   const regular = setup({ account: { id: 8, is_developer: 0 } });
   assert.throws(() => regular.service.rotatePassword(8, 'current-password'), { statusCode: 404 });
-  const managed = setup({ configuredPassword: 'configured-secret' });
-  assert.throws(() => managed.service.rotatePassword(7, 'current-password'), { statusCode: 409 });
 });
 
 test('developer email changes require the current password and write an audit entry', () => {
