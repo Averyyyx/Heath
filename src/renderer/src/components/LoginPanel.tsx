@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { motion } from 'framer-motion';
+import { motionTransition } from '../lib/motion';
 import { Github } from 'lucide-react';
 import { API_BASE, apiFetch } from '../lib/api';
 import { t } from '../lib/strings';
@@ -102,7 +103,7 @@ export function LoginPanel({ onSuccess }: LoginPanelProps) {
           onSubmit={handleSubmit}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
+          transition={motionTransition('normal', 'out')}
         >
           <Field label={t('email')}><Input type="email" placeholder="you@example.com" value={email}
               onChange={(event) => setEmail(event.target.value)} autoComplete="email" required /></Field>
@@ -124,7 +125,7 @@ export function LoginPanel({ onSuccess }: LoginPanelProps) {
               <span>{t('rememberDevice')}</span>
             </label>
           )}
-          <motion.button type="submit" className="primary" whileTap={{ scale: 0.98 }}
+          <motion.button type="submit" className="primary" whileTap={{ scale: 0.98 }} transition={motionTransition('press', 'out')}
             disabled={status.type === 'loading'}>
             {status.type === 'loading' ? 'Подождите…' : mode === 'login' ? t('login') : t('register')}
           </motion.button>
@@ -148,7 +149,7 @@ export function LoginPanel({ onSuccess }: LoginPanelProps) {
           </>
         )}
         <motion.p className={`status ${status.type}`} initial={{ opacity: 0 }}
-          animate={{ opacity: status.message ? 1 : 0.6 }} transition={{ duration: 0.15 }}>
+          animate={{ opacity: status.message ? 1 : 0.6 }} transition={motionTransition('fast', 'out')}>
           {status.message || (mode === 'login'
             ? 'Ваши диалоги и настройки останутся на месте.'
             : 'После регистрации выберите имя, ник и цвет профиля.')}
