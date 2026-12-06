@@ -88,7 +88,7 @@ function ensureServerOwnership(serverId, userId) {
   const { server } = ensureServerMembership(serverId, userId);
   if (server.owner_id !== userId) {
     const permissions = computeBasePermissions(serverId, userId);
-    if (!hasPermission(permissions, PERMISSIONS.ADMIN | PERMISSIONS.MANAGE_SERVER)) {
+    if (!hasPermission(permissions, PERMISSIONS.MANAGE_SERVER)) {
       const error = new Error('Insufficient permissions.');
       error.statusCode = 403;
       throw error;
