@@ -17,7 +17,9 @@ function setup() {
       calls.push(['badges', id, badges]);
       users.get(id).badges = badges;
     } },
-    insertAdminAuditLog: { run: (...args) => calls.push(['audit', ...args]) }
+    insertAdminAuditLog: { run: (...args) => calls.push(['audit', ...args]) },
+    sanitizeUser: (user) => ({ ...user, badges: JSON.parse(user.badges) }),
+    broadcastUserUpdate: (user) => calls.push(['broadcast', user.id, user.badges])
   });
   return { service, calls, users };
 }
@@ -39,6 +41,7 @@ test('developer can grant and revoke supported public badges with audit entries'
     ['audit', 7, 'user.badge.revoke', 8, 'confirmed']
   ]);
   assert.equal(users.get(8).badges, '["partner"]');
+  assert.deepEqual(calls.filter((call) => call[0] === 'broadcast').at(-1), ['broadcast', 8, ['partner']]);
 });
 
 test('unsupported badges and missing accounts are rejected', () => {
