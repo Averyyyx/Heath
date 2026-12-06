@@ -18,7 +18,7 @@ function setup({ configuredEmail = '', existingDeveloper = null, existingEmail =
       transaction(callback) { return () => callback(); }
     },
     randomBytes: (size) => ({ toString: (encoding) => encoding === 'hex' ? '0123456789abcdef' : 'P'.repeat(32) }),
-    bcrypt: { hashSync: (password, rounds) => `hash:${password}:${rounds}` },
+    bcrypt: { hashSync: (password, rounds) => `hash:length-${password.length}:${rounds}` },
     selectUserByEmail: { get: (email) => email === existingEmail ? { id: 4 } : null },
     insertUser: { run: (...args) => { calls.push({ insert: args }); return { lastInsertRowid: 7 }; } },
     markProfile: { run: (...args) => calls.push({ profile: args }) },
@@ -36,7 +36,7 @@ test('bootstrap creates a unique invalid-domain developer identity and one-time 
   const result = service.createDeveloperAccount();
   assert.equal(result.email, 'dev-0123456789abcdef@hearth.invalid');
   assert.equal(result.password.length, 32);
-  assert.equal(calls[0].insert[2], `hash:${result.password}:12`);
+  assert.equal(calls[0].insert[2], `hash:length-${result.password.length}:12`);
   assert.equal(calls.some((call) => call.sql?.includes('is_developer = 1, developer_premium_enabled = 1')), true);
   const premium = calls.find((call) => call.sql?.includes('INSERT INTO premium_subscriptions'));
   assert.deepEqual(premium.args.slice(0, 2), [7, 2]);
