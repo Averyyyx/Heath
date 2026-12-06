@@ -112,6 +112,8 @@ export function useDeveloperPanel() {
   }
 
   async function rotateDeveloperPassword(currentPassword: string): Promise<boolean> {
+    setGeneratedPassword('');
+    setStatus({ type: 'loading', message: 'Создаём новый пароль…' });
     try {
       const response = await apiFetch('/api/admin/developer-account/password', {
         method: 'POST',
@@ -130,6 +132,7 @@ export function useDeveloperPanel() {
   }
 
   async function changeDeveloperEmail(currentPassword: string, email: string): Promise<boolean> {
+    setStatus({ type: 'loading', message: 'Изменяем email…' });
     try {
       const response = await apiFetch('/api/admin/developer-account/email', {
         method: 'PUT',
@@ -139,6 +142,7 @@ export function useDeveloperPanel() {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось изменить email разработчика.');
       setDeveloperAccount((account) => account ? { ...account, email: payload.email } : account);
+      setGeneratedPassword('');
       setStatus({ type: 'success', message: 'Email защищённой учётной записи изменён.' });
       return true;
     } catch (error) {
