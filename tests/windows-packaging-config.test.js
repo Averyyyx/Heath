@@ -34,7 +34,8 @@ test('the embedded server and native dependencies are available outside app.asar
   assert.match(appPaths, /app\.asar\.unpacked/);
   assert.match(appPaths, /serverWorkingDirectory: unpackedDirectory/);
   assert.match(serverProcess, /ELECTRON_RUN_AS_NODE/);
-  assert.match(serverProcess, /cwd: paths\.serverWorkingDirectory/);
+  assert.match(serverProcess, /const serverCwd = paths\.serverWorkingDirectory/);
+  assert.match(serverProcess, /cwd: serverCwd/);
   assert.match(serverProcess, /paths\.serverPath/);
 });
 
