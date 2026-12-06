@@ -34,6 +34,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
   const [groupTitle, setGroupTitle] = useState('');
   const [friendContextMenu, setFriendContextMenu] = useState<{ x: number; y: number; record: FriendRecord } | null>(null);
   const [friendBanStatus, setFriendBanStatus] = useState<{ userId: number; banned: boolean; reason: string; loading: boolean; error?: string } | null>(null);
+  const [friendBadges, setFriendBadges] = useState<{ userId: number; badges: string[]; loading: boolean; error?: string } | null>(null);
   const [banDialogTarget, setBanDialogTarget] = useState<FriendRecord | null>(null);
   const [banReason, setBanReason] = useState('');
   const [banActionLoading, setBanActionLoading] = useState(false);
@@ -42,16 +43,40 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
   async function openFriendContextMenu(event: MouseEvent<HTMLElement>, record: FriendRecord) {
     setFriendContextMenu({ x: event.clientX, y: event.clientY, record });
     setFriendBanStatus(null);
-    if (!isDeveloper || record.user.badges?.includes('dev')) return;
-    setFriendBanStatus({ userId: record.user.id, banned: false, reason: '', loading: true });
-    try {
-      const response = await apiFetch(`/api/admin/users/${record.user.id}/ban`);
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || 'Не удалось получить состояние блокировки.');
-      setFriendBanStatus({ userId: record.user.id, banned: Boolean(payload.banned), reason: payload.reason || '', loading: false });
-    } catch (error) {
-      setFriendBanStatus({ userId: record.user.id, banned: false, reason: '', loading: false, error: (error as Error).message });
+    setFriendBadges(null);
+    if (!isDeveloper) return;
+    const targetId = record.user.id;
+    setFriendBadges({ userId: targetId, badges: [], loading: true });
+    const badgeRequest = apiFetch(`/api/admin/users/${targetId}/badges`)
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.message || 'Не удалось получить значки пользователя.');
+        setFriendBadges({ userId: targetId, badges: payload.badges || [], loading: false });
+      })
+      .catch((error) => setFriendBadges({ userId: targetId, badges: [], loading: false, error: (error as Error).message }));
+    const banRequest = record.user.badges?.includes('dev') ? Promise.resolve() : apiFetch(`/api/admin/users/${targetId}/ban`)
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.message || 'Не удалось получить состояние блокировки.');
+        setFriendBanStatus({ userId: targetId, banned: Boolean(payload.banned), reason: payload.reason || '', loading: false });
+      })
+      .catch((error) => setFriendBanStatus({ userId: targetId, banned: false, reason: '', loading: false, error: (error as Error).message }));
+    await Promise.all([badgeRequest, banRequest]);
+  }
+
+  async function updateFriendBadge(record: FriendRecord, badge: 'confirmed' | 'partner', enabled: boolean) {
+    const response = await apiFetch(`/api/admin/users/${record.user.id}/badges`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ badge, enabled })
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setStatus({ type: 'error', message: payload.message || 'Не удалось изменить значок пользователя.' });
+      return;
     }
+    setFriendBadges({ userId: record.user.id, badges: payload.badges || [], loading: false });
+    setStatus({ type: 'success', message: enabled ? 'Значок выдан.' : 'Значок снят.' });
   }
 
   async function submitFriendBan() {
@@ -345,6 +370,18 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
               onOpenDeveloperPanel?.();
               setFriendContextMenu(null);
             }} />
+            <div className="hr-developer-context-badges" aria-label="Значки аккаунта">
+              {friendBadges?.userId === friendContextMenu.record.user.id && friendBadges.loading
+                ? <span className="hr-developer-context-note">Загружаем значки…</span>
+                : friendBadges?.userId === friendContextMenu.record.user.id && friendBadges.error
+                  ? <span className="hr-developer-context-note">Не удалось загрузить значки: {friendBadges.error}</span>
+                  : <>
+                      <label><Checkbox aria-label="Подтверждённый аккаунт" checked={friendBadges?.userId === friendContextMenu.record.user.id && friendBadges.badges.includes('confirmed')}
+                        onChange={(event) => void updateFriendBadge(friendContextMenu.record, 'confirmed', event.target.checked)} />Подтверждённый</label>
+                      <label><Checkbox aria-label="Партнёр Hearth" checked={friendBadges?.userId === friendContextMenu.record.user.id && friendBadges.badges.includes('partner')}
+                        onChange={(event) => void updateFriendBadge(friendContextMenu.record, 'partner', event.target.checked)} />Партнёр Hearth</label>
+                    </>}
+            </div>
             {friendContextMenu.record.user.badges?.includes('dev') ? (
               <span className="hr-developer-context-note">Защищённая учётная запись</span>
             ) : friendBanStatus?.userId === friendContextMenu.record.user.id && friendBanStatus.loading ? (
