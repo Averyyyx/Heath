@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { motion } from 'framer-motion';
+import { motionTransition } from '../lib/motion';
 import { Check, Palette } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import type { User } from '../types';
@@ -87,7 +88,7 @@ export function ProfileSetup({ user, onComplete }: ProfileSetupProps) {
 
   return (
     <div className="profile-panel">
-      <motion.div className="profile-intro" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+      <motion.div className="profile-intro" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={motionTransition('normal', 'out')}>
         <p className="eyebrow">ШАГ 2 ИЗ 2 · ВАШ ПРОФИЛЬ</p>
         <h1>Создайте своё присутствие</h1>
         <p className="muted">Выберите имя и уникальный ник, по которому вас смогут найти.</p>
@@ -129,13 +130,13 @@ export function ProfileSetup({ user, onComplete }: ProfileSetupProps) {
         </div>
 
         <motion.button type="submit" className="primary" disabled={status.type === 'loading' || handleState === 'taken'}
-          whileTap={{ scale: 0.98 }}>
+          whileTap={{ scale: 0.98 }} transition={motionTransition('press', 'out')}>
           {status.type === 'loading' ? 'Сохраняем…' : 'Продолжить'}
         </motion.button>
       </form>
 
       <motion.p className={`status ${status.type}`} initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: status.message ? 1 : 0.6, y: 0 }}>
+        animate={{ opacity: status.message ? 1 : 0.6, y: 0 }} transition={motionTransition('fast', 'out')}>
         {status.message || 'Профиль можно изменить позже в настройках аккаунта.'}
       </motion.p>
     </div>
