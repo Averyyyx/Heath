@@ -156,7 +156,7 @@ export function MessageReactions({ reactions, userId, onToggle }: {
 export function MessageReplyPreview({ replyTo, onClick }: { replyTo: MessageReply; onClick: () => void }) {
   return (
     <button type="button" className="message-reply-preview" onClick={onClick} data-tooltip="Перейти к исходному сообщению">
-      <span className="message-reply-author">{replyTo.author.display_name || replyTo.author.username}</span>
+      <span className="message-reply-author">{replyTo.author.display_name || replyTo.author.username}{replyTo.author.is_banned && <small className="message-author-restricted">Заблокирован</small>}</span>
       <span className="message-reply-content">{replyTo.content || 'Сообщение без текста'}</span>
     </button>
   );
