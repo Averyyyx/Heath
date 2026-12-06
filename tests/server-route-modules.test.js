@@ -50,6 +50,34 @@ const expectedRoutes = [
   ],
   [
     "POST",
+    "/api/servers/:serverId/invites"
+  ],
+  [
+    "GET",
+    "/api/servers/:serverId/invites"
+  ],
+  [
+    "DELETE",
+    "/api/servers/:serverId/invites/:inviteId"
+  ],
+  [
+    "POST",
+    "/api/invites/:token/join"
+  ],
+  [
+    "POST",
+    "/api/servers/:serverId/members/:memberId/ban"
+  ],
+  [
+    "GET",
+    "/api/servers/:serverId/bans"
+  ],
+  [
+    "DELETE",
+    "/api/servers/:serverId/bans/:memberId"
+  ],
+  [
+    "POST",
     "/api/servers/:serverId/roles"
   ],
   [
