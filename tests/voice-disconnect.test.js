@@ -25,3 +25,61 @@ test('a socket that disconnects during a direct call ends the call instead of cr
   assert.equal(activeCallParticipants.has(10), false);
   assert.deepEqual(emitted[0], ['user:2', 'call:end', { conversationId: 10, from: 1 }]);
 });
+
+
+function createVoiceSocketHarness(permissionsByUser, activeSessions = [1, 2]) {
+  const handlers = new Map();
+  const socketEvents = [];
+  const serverEvents = [];
+  const socket = {
+    user: { id: 1 },
+    on: (event, handler) => handlers.set(event, handler),
+    join: () => {},
+    emit: (event, payload) => socketEvents.push({ event, payload })
+  };
+  const PERMISSIONS = { VIEW_CHANNEL: 1, CONNECT_VOICE: 2, SPEAK_VOICE: 4, STREAM: 8 };
+  const context = {
+    PERMISSIONS,
+    activeCallParticipants: new Map(),
+    ensureChannelAccess: (_serverId, _channelId, userId) => ({
+      channel: { id: 12, type: 'voice', name: 'lounge' },
+      server: { name: 'Space' },
+      permissions: permissionsByUser.get(userId) || 0
+    }),
+    hasPermission: (permissions, required) => (permissions & required) === required,
+    getConversationParticipants: () => [],
+    getUserRoom: (id) => `user:${id}`,
+    getChannelRoom: (id) => `channel:${id}`,
+    selectServerMember: { get: () => ({ user_id: 2 }) },
+    sanitizeUser: (user) => user,
+    listVoiceParticipants: () => [],
+    broadcastVoiceState: () => {},
+    deleteVoiceSessionsForUser: () => {},
+    db: {
+      prepare: (sql) => ({
+        get: (...args) => sql.includes('SELECT server_id FROM channels')
+          ? { server_id: 3 }
+          : sql.includes('FROM voice_sessions') && activeSessions.includes(args[1]) ? { id: 1 } : null,
+        all: () => [],
+        run: () => ({})
+      })
+    },
+    io: { to: (room) => ({ emit: (event, payload) => serverEvents.push({ room, event, payload }) }) }
+  };
+  registerVoiceHandlers(socket, context);
+  return { handlers, socketEvents, serverEvents };
+}
+
+test('voice invitations require the sender to view and connect to the channel', () => {
+  const harness = createVoiceSocketHarness(new Map([[1, 2], [2, 3]]));
+  harness.handlers.get('voice:invite')({ serverId: 3, channelId: 12, to: 2 });
+  assert.equal(harness.serverEvents.some((event) => event.event === 'voice:invite'), false);
+  assert.equal(harness.socketEvents.some((event) => event.event === 'error'), true);
+});
+
+test('voice signaling is not forwarded to a recipient who lost channel access', () => {
+  const harness = createVoiceSocketHarness(new Map([[1, 3], [2, 2]]));
+  harness.handlers.get('voice:signal')({ channelId: 12, to: 2, payload: { candidate: 'candidate' } });
+  assert.equal(harness.serverEvents.some((event) => event.event === 'voice:signal'), false);
+  assert.equal(harness.socketEvents.some((event) => event.event === 'error'), true);
+});
