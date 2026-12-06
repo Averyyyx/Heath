@@ -3,7 +3,7 @@
 function register(context) {
   const {
     app, db, ensureAuthenticated, ensureDeveloper, selectAdminOverview,
-    listAdminUsers, countAdminUsers, listAdminAuditLog, banUser, unbanUser,
+    listAdminUsers, countAdminUsers, listAdminServers, countAdminServers, listAdminAuditLog, banUser, unbanUser,
     getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, changeDeveloperEmail, selectUserById
   } = context;
 
@@ -42,6 +42,30 @@ function register(context) {
     }));
     const total = Number(countAdminUsers.get(...params)?.count) || 0;
     return res.json({ users, total, limit, offset });
+  });
+
+  app.get('/api/admin/servers', ensureAuthenticated, ensureDeveloper, (req, res) => {
+    const search = typeof req.query?.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+    const limit = req.query?.limit === undefined ? 25 : Number(req.query.limit);
+    const offset = req.query?.offset === undefined ? 0 : Number(req.query.offset);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50 ||
+        !Number.isSafeInteger(offset) || offset < 0 || offset > 1000000) {
+      return res.status(400).json({ message: 'Некорректные параметры списка серверов.' });
+    }
+    const pattern = search ? `%${search}%` : '%%';
+    const params = [search, pattern, pattern, pattern];
+    const servers = listAdminServers.all(...params, limit, offset).map((server) => ({
+      id: server.id,
+      name: server.name,
+      description: server.description || '',
+      created_at: server.created_at,
+      owner_id: server.owner_id,
+      owner_username: server.owner_username || 'unknown',
+      owner_display_name: server.owner_display_name || '',
+      member_count: Number(server.member_count) || 0
+    }));
+    const total = Number(countAdminServers.get(...params)?.count) || 0;
+    return res.json({ servers, total, limit, offset });
   });
 
   app.put('/api/admin/users/:userId/ban', ensureAuthenticated, ensureDeveloper, (req, res) => {
