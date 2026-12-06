@@ -7,7 +7,9 @@ const palettes: Array<{ id: PaletteChoice; name: string; detail: string; plus: b
   { id: 'sage', name: 'Sage', detail: 'Приглушённые природные оттенки', plus: true },
   { id: 'ocean', name: 'Ocean', detail: 'Спокойный сине-бирюзовый тон', plus: true },
   { id: 'plum', name: 'Plum', detail: 'Мягкий сливовый акцент', plus: true },
-  { id: 'sand', name: 'Sand', detail: 'Тёплый песочный минимализм', plus: true }
+  { id: 'sand', name: 'Sand', detail: 'Тёплый песочный минимализм', plus: true },
+  { id: 'ember-gradient', name: 'Ember Dusk', detail: 'Терракота, медь и шалфей в мягком градиенте', plus: true },
+  { id: 'coast-gradient', name: 'Coastal Mist', detail: 'Стальной синий, морская пена и песок', plus: true }
 ];
 
 type ThemePalettePickerProps = {
