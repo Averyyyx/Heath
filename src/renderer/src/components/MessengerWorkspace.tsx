@@ -1685,7 +1685,7 @@ export function MessengerWorkspace({
           )}
         </section>
         <ServerMemberManagement visible={showMembersPanel} server={activeServer} userId={user.id}
-          onClose={() => setShowMembersPanel(false)} activeServerIdRef={activeServerIdRef} />}
+          onClose={() => setShowMembersPanel(false)} activeServerIdRef={activeServerIdRef} />
       </div>
     );
   }
