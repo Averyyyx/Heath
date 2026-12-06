@@ -153,3 +153,17 @@ a:hover {
   background: var(--danger);
   color: var(--on-accent);
 }
+
+/* Account trust badges are rendered by the shared Avatar component. */
+.hr-avatar-confirmed-badge,
+.hr-avatar-partner-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  padding: 1px;
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.hr-avatar-confirmed-badge { color: #4388d5; }
+.hr-avatar-partner-badge { right: 8px; color: var(--accent); }
