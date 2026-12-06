@@ -1,32 +1,55 @@
-const fs = require('fs');
-const path = require('path');
+'use strict';
 
-const root = path.join(__dirname, '..');
-const source = path.join(root, 'src', 'renderer', 'dist');
-const target = path.join(root, 'public');
+const fs = require('node:fs');
+const path = require('node:path');
 
-function copyRecursive(from, to) {
-  if (!fs.existsSync(from)) {
+function copyRecursive(from, to, fsApi = fs, pathApi = path) {
+  if (!fsApi.existsSync(from)) {
     throw new Error(`Missing build output: ${from}. Run "npm run build:client" first.`);
   }
 
-  fs.mkdirSync(to, { recursive: true });
+  fsApi.mkdirSync(to, { recursive: true });
 
-  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
-    const srcPath = path.join(from, entry.name);
-    const destPath = path.join(to, entry.name);
+  for (const entry of fsApi.readdirSync(from, { withFileTypes: true })) {
+    const srcPath = pathApi.join(from, entry.name);
+    const destPath = pathApi.join(to, entry.name);
 
     if (entry.isDirectory()) {
-      copyRecursive(srcPath, destPath);
+      copyRecursive(srcPath, destPath, fsApi, pathApi);
     } else {
-      fs.copyFileSync(srcPath, destPath);
+      fsApi.copyFileSync(srcPath, destPath);
     }
   }
 }
 
-if (fs.existsSync(target)) {
-  fs.rmSync(target, { recursive: true, force: true });
+function preparePublic({ root = path.join(__dirname, '..'), fsApi = fs, pathApi = path, log = console.log } = {}) {
+  const source = pathApi.join(root, 'src', 'renderer', 'dist');
+  const target = pathApi.join(root, 'public');
+  if (!fsApi.existsSync(source) || !fsApi.statSync(source).isDirectory()) {
+    throw new Error(`Missing build output: ${source}. Run "npm run build:client" first.`);
+  }
+
+  const staging = fsApi.mkdtempSync(pathApi.join(root, '.public-staging-'));
+  try {
+    copyRecursive(source, staging, fsApi, pathApi);
+    if (fsApi.existsSync(target)) fsApi.rmSync(target, { recursive: true, force: true });
+    fsApi.renameSync(staging, target);
+  } catch (error) {
+    fsApi.rmSync(staging, { recursive: true, force: true });
+    throw error;
+  }
+
+  log(`Copied client build to ${target}`);
+  return target;
 }
 
-copyRecursive(source, target);
-console.log(`Copied client build to ${target}`);
+if (require.main === module) {
+  try {
+    preparePublic();
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  }
+}
+
+module.exports = { preparePublic, copyRecursive };
