@@ -5,21 +5,25 @@ const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { createUpdateInstaller } = require('./install');
 
-function createInstaller({ stopResult = { stopped: true }, updateState = null, failFirstLaunch = false } = {}) {
+function createInstaller({ stopResult = { stopped: true }, updateState = null, failFirstLaunch = false, failAllLaunches = false } = {}) {
   const events = [];
   let quitCount = 0;
   let spawnCount = 0;
+  const app = { isQuitting: false, quit() { quitCount += 1; } };
   const installer = createUpdateInstaller({
-    app: { quit() { quitCount += 1; } },
+    app,
     spawn(_path, args) {
       spawnCount += 1;
       events.push('spawn');
       const child = new EventEmitter();
-      if (failFirstLaunch && spawnCount === 1) queueMicrotask(() => child.emit('error', new Error('spawn failed')));
+      if (failAllLaunches || (failFirstLaunch && spawnCount === 1)) queueMicrotask(() => child.emit('error', new Error('spawn failed')));
       else queueMicrotask(() => child.emit('spawn'));
       return child;
     },
-    dialog: { showMessageBox: async () => ({ response: 0 }) },
+    dialog: {
+      showMessageBox: async () => ({ response: 0 }),
+      showErrorBox(_title, message) { events.push('error-box'); events.push(message); }
+    },
     getMainWindow: () => null,
     sendUpdateStatus: (status) => events.push(status),
     stopServer: async () => {
@@ -31,7 +35,7 @@ function createInstaller({ stopResult = { stopped: true }, updateState = null, f
       markFailed(code) { events.push('journal-failed'); return updateState.markFailed?.(code); }
     } : null
   });
-  return { installer, events, getQuitCount: () => quitCount, getSpawnCount: () => spawnCount };
+  return { installer, events, getQuitCount: () => quitCount, getSpawnCount: () => spawnCount, app };
 }
 
 test('installer waits for the embedded server before spawning the installer', async () => {
@@ -93,7 +97,20 @@ test('installer does not launch when the update journal cannot be written', asyn
 
   assert.equal(result.status, 'error');
   assert.equal(state.getSpawnCount(), 0);
-  assert.equal(state.getQuitCount(), 0);
+  assert.equal(state.getQuitCount(), 1);
+  assert.equal(state.app.isQuitting, true);
+  assert.ok(state.events.includes('error-box'));
+});
+
+test('both installer launch attempts failing closes Hearth after server shutdown', async () => {
+  const state = createInstaller({ failAllLaunches: true });
+  const result = await state.installer.installUpdate('/tmp/Hearth-0.2.0-Setup.exe', '0.2.0', { silent: true });
+
+  assert.equal(result.status, 'error');
+  assert.equal(state.getSpawnCount(), 2);
+  assert.equal(state.getQuitCount(), 1);
+  assert.equal(state.app.isQuitting, true);
+  assert.ok(state.events.includes('error-box'));
 });
 
 test('failed quiet launch is journaled before the visible installer fallback', async () => {
