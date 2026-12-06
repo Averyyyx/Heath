@@ -32,6 +32,12 @@ function createAdminModerationService(dependencies) {
       insertAdminAuditLog.run(actorId, 'user.ban', targetId, reason);
       deleteVoiceSessionsForUser.run(targetId);
     })();
+    const banNotice = {
+      reason,
+      expiresAt: normalizedExpiry,
+      appeal: 'Если вы считаете блокировку ошибочной, обратитесь к команде Hearth через официальный канал поддержки.'
+    };
+    io?.to(getUserRoom(targetId)).emit('account:banned', banNotice);
     io?.in(getUserRoom(targetId)).disconnectSockets(true);
     return { banned: true, user_id: targetId, reason, expires_at: normalizedExpiry };
   }
