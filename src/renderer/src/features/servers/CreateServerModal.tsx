@@ -55,14 +55,23 @@ export function CreateServerModal({ onClose, onCreate }: {
   return (
     <AnimatePresence onExitComplete={onClose}>
       {isOpen && <motion.div key="create-server-backdrop" className="modal-backdrop hr-create-server-backdrop"
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        transition={motionTransition('normal', 'out')}
+        initial="hidden" animate="visible" exit="exit"
+        variants={{
+          hidden: { opacity: 0 },
+          visible: { opacity: 1 },
+          exit: { opacity: 0 }
+        }}
+        transition={motionTransition('slow', 'out')}
         onMouseDown={(event) => {
           if (event.target === event.currentTarget && status.type !== 'loading') requestClose();
         }}>
       <motion.form className="modal-panel hr-create-server-modal" onSubmit={submit}
-        initial={{ opacity: 0, y: 12, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 8, scale: .98 }} transition={motionTransition('enter', 'spring')}>
+        variants={{
+          hidden: { opacity: 0, y: 12, scale: .98 },
+          visible: { opacity: 1, y: 0, scale: 1 },
+          exit: { opacity: 0, y: 8, scale: .98 }
+        }}
+        transition={motionTransition('enter', 'spring')}>
         <header>
           <div><p className="eyebrow">НОВОЕ ПРОСТРАНСТВО</p><h2>Создай место для своей команды</h2></div>
           <button type="button" className="ghost-icon" onClick={requestClose} disabled={status.type === 'loading'} aria-label="Закрыть">×</button>
