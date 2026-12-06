@@ -10,6 +10,7 @@ export type DirectMessagesViewProps = {
   onFindFriends?: () => void;
   conversations: Conversation[];
   activeConversationId: number | null;
+  openMessageId: number | null;
   setActiveConversationId: (id: number | null) => void;
   activeConversation: Conversation | null;
   user: User;
