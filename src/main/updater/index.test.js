@@ -6,7 +6,6 @@ const { createUpdaterService } = require('./index');
 
 function createService(recovery) {
   let fetchCalls = 0;
-  const statuses = [];
   const service = createUpdaterService({
     app: { isPackaged: true, getVersion: () => '0.1.0' },
     fetch: async () => { fetchCalls += 1; throw new Error('network should not be used'); },
@@ -21,9 +20,7 @@ function createService(recovery) {
     setPendingUpdateNotice() {},
     state: { skipUpdateRequested: false }
   });
-  service.sendUpdateStatus = service.sendUpdateStatus;
-  const send = service.sendUpdateStatus;
-  return { service, getFetchCalls: () => fetchCalls, statuses, send };
+  return { service, getFetchCalls: () => fetchCalls };
 }
 
 test('startup does not silently retry an interrupted installer handoff', async () => {
