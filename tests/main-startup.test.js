@@ -31,7 +31,8 @@ function setup(overrides = {}) {
     serverService: {
       startServer: () => calls.push(['server-start']),
       waitForServer: async () => calls.push(['server-ready-wait']),
-      markReady: () => calls.push(['server-mark-ready'])
+      markReady: () => calls.push(['server-mark-ready']),
+      stop: () => calls.push(['server-stop'])
     },
     createTray: () => calls.push(['tray']),
     createWindow: () => calls.push(['window']),
@@ -67,23 +68,27 @@ test('startup preserves migration, update, server readiness and window ordering'
   assert.equal(fixture.interval.delay, 6 * 60 * 60 * 1000);
 });
 
-test('startup stops before IPC and windows when the single-instance lock is unavailable', async () => {
+test('a secondary instance exits before touching the shared user profile', async () => {
   const fixture = setup({ gotSingleInstanceLock: false });
   await fixture.service.start();
-  assert.deepEqual(fixture.calls.map((call) => call[0]), ['migrate', 'set-path']);
+  assert.deepEqual(fixture.calls, []);
+  assert.equal(typeof fixture.handlers.activate, 'undefined');
 });
 
-test('startup failures show the dedicated error window and still register activation', async () => {
+test('startup failures stop the embedded server and do not register main-window activation', async () => {
   const fixture = setup({
     serverService: {
       startServer: () => { throw new Error('server failed'); },
       waitForServer: async () => {},
-      markReady: () => {}
+      markReady: () => {},
+      stop: () => fixture.calls.push(['server-stop'])
     }
   });
   await fixture.service.start();
   assert.ok(fixture.calls.some((call) => call[0] === 'error-window' && call[1] === 'server failed'));
-  assert.equal(typeof fixture.handlers.activate, 'function');
+  assert.ok(fixture.calls.some((call) => call[0] === 'server-stop'));
+  assert.ok(fixture.calls.some((call) => call[0] === 'splash-close'));
+  assert.equal(typeof fixture.handlers.activate, 'undefined');
 });
 
 
@@ -97,12 +102,35 @@ test('profile migration failures show the startup error window before services s
   assert.equal(typeof fixture.handlers.activate, 'undefined');
 });
 
-test('profile migration failures in a secondary instance do not open another error window', async () => {
+test('profile migration is skipped entirely in a secondary instance', async () => {
   const fixture = setup({
     gotSingleInstanceLock: false,
     migrateLegacyUserData: () => { throw new Error('profile migration failed'); }
   });
   await fixture.service.start();
+  assert.equal(fixture.calls.some((call) => call[0] === 'migrate'), false);
+  assert.equal(fixture.calls.some((call) => call[0] === 'set-path'), false);
   assert.equal(fixture.calls.some((call) => call[0] === 'error-window'), false);
   assert.equal(fixture.calls.some((call) => call[0] === 'server-start'), false);
+});
+
+
+test('a failed background update check does not block the main window from starting', async () => {
+  const fixture = setup({
+    checkForUpdates: async () => { throw new Error('update service unavailable'); }
+  });
+  await fixture.service.start();
+  assert.ok(fixture.calls.some((call) => call[0] === 'warn' && String(call[1]).includes('Startup update check failed')));
+  assert.ok(fixture.calls.some((call) => call[0] === 'window'));
+  assert.equal(fixture.calls.some((call) => call[0] === 'error-window'), false);
+});
+
+test('an installer handoff stops the embedded server and skips the main window', async () => {
+  const fixture = setup({
+    checkForUpdates: async () => ({ status: 'installing' })
+  });
+  await fixture.service.start();
+  assert.ok(fixture.calls.some((call) => call[0] === 'server-stop'));
+  assert.equal(fixture.calls.some((call) => call[0] === 'window'), false);
+  assert.equal(typeof fixture.handlers.activate, 'undefined');
 });
