@@ -1393,9 +1393,13 @@ export default function App() {
         </>
       )}
 
-      {paletteOpen && <CommandPalette entries={paletteEntries} query={paletteQuery} activeIndex={paletteActiveIndex}
-        setQuery={setPaletteQuery} onKeyDown={handlePaletteKeyDown} onClose={() => setPaletteOpen(false)}
-        onRun={(entry) => { entry.run(); setPaletteOpen(false); }} />}
+      <AnimatePresence>
+      {paletteOpen && <motion.div key="command-palette" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('fast', 'out')}>
+        <CommandPalette entries={paletteEntries} query={paletteQuery} activeIndex={paletteActiveIndex}
+          setQuery={setPaletteQuery} onKeyDown={handlePaletteKeyDown} onClose={() => setPaletteOpen(false)}
+          onRun={(entry) => { entry.run(); setPaletteOpen(false); }} />
+      </motion.div>}
+      </AnimatePresence>
       {contextMenu && <ContextMenu x={contextMenu.x} y={contextMenu.y} onClose={() => setContextMenu(null)}>
         {contextMenu.tabId && <>
           <MenuAction icon={<Pin size={14} />} label={tabs.find((tab) => tab.id === contextMenu.tabId)?.pinned ? 'Открепить' : 'Закрепить'} onClick={() => { pinTab(contextMenu.tabId!); setContextMenu(null); }} />
@@ -1498,7 +1502,11 @@ export default function App() {
       </div>}
 
       {showWhatsNew && user && <WhatsNewModal version={appVersion} onClose={closeWhatsNew} />}
-      {welcomeKind && <WelcomeOverlay kind={welcomeKind} name={welcomeName} onClose={() => setWelcomeKind(null)} />}
+      <AnimatePresence>
+      {welcomeKind && <motion.div key="welcome-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('slow', 'out')}>
+        <WelcomeOverlay kind={welcomeKind} name={welcomeName} onClose={() => setWelcomeKind(null)} />
+      </motion.div>}
+      </AnimatePresence>
     </div>
   );
 }
