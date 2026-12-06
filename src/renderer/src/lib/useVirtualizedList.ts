@@ -92,7 +92,7 @@ export function useVirtualizedList<T>(
     const nextHeight = container.clientHeight || 640;
     setViewportHeight((current) => current === nextHeight ? current : nextHeight);
     updateRangeFromContainer();
-  }, [containerRef, updateRangeFromContainer]);
+  }, [containerRef, estimatedHeight, updateRangeFromContainer]);
 
   const getRowRef = useCallback((key: number | string) => {
     const id = String(key);
