@@ -30,6 +30,7 @@ const { registerSocketHandlers } = require('./realtime/socket');
 const { randomUUID, randomBytes } = require('crypto');
 const { SQLiteSessionStore } = require('./middleware/sqlite-session-store');
 const { isValidEmail } = require('../shared/email-validation');
+const { createAllowedOrigins } = require('./utils/origins');
 
 const isDeveloperBootstrapCommand = process.argv.includes('--create-developer');
 if (isDeveloperBootstrapCommand && !process.env.NODE_ENV) process.env.NODE_ENV = 'development';
@@ -317,21 +318,12 @@ const selectActiveSubscription = db.prepare(`
 `);
 
 
-const allowedOrigins = [...new Set(
-  [process.env.CLIENT_ORIGIN, process.env.CORS_ORIGIN]
-    .filter(Boolean)
-    .flatMap((value) => value.split(','))
-    .map((origin) => origin.trim())
-    .filter(Boolean)
-)];
-
-// Local origins are defaults only for development and the embedded desktop
-// server. A hosted production API accepts them only when explicitly configured
-// in CORS_ORIGIN for a desktop build that targets the hosted API.
-if (!isProduction || isDesktop) {
-  if (!allowedOrigins.includes('http://localhost:4000')) allowedOrigins.push('http://localhost:4000');
-  if (!allowedOrigins.includes('http://127.0.0.1:4000')) allowedOrigins.push('http://127.0.0.1:4000');
-}
+const allowedOrigins = createAllowedOrigins({
+  clientOrigin: process.env.CLIENT_ORIGIN,
+  corsOrigin: process.env.CORS_ORIGIN,
+  isProduction,
+  isDesktop
+});
 
 // Десктопный сервер никогда не стоит за прокси: иначе X-Forwarded-For подделывается клиентом
 // и обходит лимиты по IP. Для веб-деплоя число доверенных прокси задаётся TRUST_PROXY (по умолчанию 1).
