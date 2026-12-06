@@ -29,7 +29,10 @@ export function DeveloperPanel() {
             placeholder="Новый email" onChange={(event) => setNewDeveloperEmail(event.target.value)} />
           <Button variant="secondary" disabled={panel.status.type === 'loading' || !currentPassword.trim() || !newDeveloperEmail.trim()}
             onClick={() => void panel.changeDeveloperEmail(currentPassword, newDeveloperEmail).then((changed) => {
-              if (changed) setNewDeveloperEmail('');
+              if (changed) {
+                setNewDeveloperEmail('');
+                setCurrentPassword('');
+              }
             })}>Изменить email</Button>
           <Button variant="secondary" disabled={panel.status.type === 'loading' || !currentPassword.trim()}
             onClick={() => void panel.rotateDeveloperPassword(currentPassword).then((rotated) => {
