@@ -18,6 +18,7 @@ function setup() {
     upsertUserBan: { run: (...args) => { calls.push(['ban', ...args]); bans.add(args[0]); } },
     deleteUserBan: { run: (id) => { calls.push(['unban', id]); bans.delete(id); } },
     insertAdminAuditLog: { run: (...args) => calls.push(['audit', ...args]) },
+    incrementUserAuthVersion: { run: (id) => calls.push(['session-revoke', id]) },
     deleteVoiceSessionsForUser: { run: (id) => calls.push(['voice-cleanup', id]) },
     io: { in: (room) => ({ disconnectSockets: (close) => calls.push(['disconnect', room, close]) }) },
     getUserRoom: (id) => `user:${id}`
@@ -32,6 +33,7 @@ test('ban records a reason, writes audit history, clears voice sessions and disc
   });
   assert.deepEqual(calls, [
     ['ban', 8, 'Abuse', 7],
+    ['session-revoke', 8],
     ['audit', 7, 'user.ban', 8, 'Abuse'],
     ['voice-cleanup', 8],
     ['disconnect', 'user:8', true]
