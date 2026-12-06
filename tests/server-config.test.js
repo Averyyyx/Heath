@@ -50,6 +50,13 @@ test('hosted production requires HTTPS and a shared Redis session store', () => 
   );
 });
 
+test('hosted production rejects an invalid reverse-proxy trust count', () => {
+  assert.throws(
+    () => createServerConfig(hostedEnv({ TRUST_PROXY: 'not-a-number' }), '/app/src/server'),
+    /TRUST_PROXY to match the number/
+  );
+});
+
 test('valid hosted production config uses the shared session backend and persistent paths', () => {
   const config = createServerConfig(hostedEnv(), '/app/src/server');
   assert.equal(config.isProduction, true);
