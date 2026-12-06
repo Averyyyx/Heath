@@ -92,3 +92,20 @@ test('subscriptions without a renewal date remain valid until cancelled', () => 
   assert.match(subscriptionQuery, /renews_at IS NULL OR renews_at > CURRENT_TIMESTAMP/);
   assert.equal(service.updateUserSettingsRecord(7, { accent: 'plum' }).accent, 'plum');
 });
+
+
+test('gradient palettes are rejected server-side without an active subscription', () => {
+  const { updateUserSettingsRecord, writes } = setup();
+  assert.throws(
+    () => updateUserSettingsRecord(7, { theme: 'dark', accent: 'ember-gradient' }),
+    { statusCode: 403 }
+  );
+  assert.equal(writes.length, 0);
+});
+
+test('active Hearth Plus subscribers can save gradient palettes', () => {
+  const { updateUserSettingsRecord, writes } = setup({ premium: true });
+  const result = updateUserSettingsRecord(7, { theme: 'dark', accent: 'coast-gradient' });
+  assert.equal(result.accent, 'coast-gradient');
+  assert.equal(writes[0][1], 'coast-gradient');
+});
