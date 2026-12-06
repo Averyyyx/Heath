@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type MutableRefObject } from 'react';
 import { Plus, Hash, Search, Pin, Users, Settings, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
 import type { Channel, ChannelMessage, Message, Server, User } from '../../types';
 import { Avatar } from '../../components/Avatar';
@@ -16,6 +16,7 @@ type ServerWorkspaceViewProps = {
   showChannelSidebar: boolean;
   activeServer: Server | null;
   activeChannelId: number | null;
+  openMessageId: number | null;
   setActiveChannelId: (id: number | null) => void;
   onOpenSettings?: () => void;
   onEditChannel?: () => void;
@@ -52,7 +53,7 @@ type ServerWorkspaceViewProps = {
 };
 
 export function ServerWorkspaceView({
-  servers, setShowCreateServer, showChannelSidebar, activeServer, activeChannelId,
+  servers, setShowCreateServer, showChannelSidebar, activeServer, activeChannelId, openMessageId,
   setActiveChannelId, onOpenSettings, onEditChannel, activeChannel, setMessageSearchOpen,
   setMessageSearchQuery, pinnedPanelOpen, togglePinnedPanel, showMembersPanel,
   setShowMembersPanel, pinnedMessages, setPinnedPanelOpen, loadingChannelMessages,
