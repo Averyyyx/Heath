@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { buildVirtualOffsets, findVirtualIndex } from './virtual-list-metrics.mjs';
 
 type VirtualListResult = {
   startIndex: number;
@@ -8,18 +9,6 @@ type VirtualListResult = {
   getRowRef: (key: number | string) => (node: HTMLDivElement | null) => void;
   syncScroll: () => void;
 };
-
-function findIndexAtOffset(offsets: number[], offset: number): number {
-  if (offsets.length <= 1) return 0;
-  let low = 0;
-  let high = offsets.length - 1;
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-    if (offsets[middle + 1] <= offset) low = middle + 1;
-    else high = middle;
-  }
-  return Math.min(low, offsets.length - 2);
-}
 
 export function useVirtualizedList<T>(
   items: T[],
@@ -46,15 +35,10 @@ export function useVirtualizedList<T>(
   }, [items, getKey]);
   indexByKeyRef.current = indexByKey;
 
-  const offsets = useMemo(() => {
-    const result = new Array<number>(items.length + 1);
-    result[0] = 0;
-    for (let index = 0; index < items.length; index += 1) {
-      const measured = measuredHeightsRef.current.get(String(getKey(items[index])));
-      result[index + 1] = result[index] + (measured || estimatedHeight) + itemGap;
-    }
-    return result;
-  }, [items, getKey, estimatedHeight, itemGap, measurementVersion]);
+  const offsets = useMemo(
+    () => buildVirtualOffsets(items, getKey, measuredHeightsRef.current, estimatedHeight, itemGap),
+    [items, getKey, estimatedHeight, itemGap, measurementVersion]
+  );
 
   const offsetsRef = useRef(offsets);
   const itemsLengthRef = useRef(items.length);
@@ -63,8 +47,8 @@ export function useVirtualizedList<T>(
   itemsLengthRef.current = items.length;
   viewportHeightRef.current = viewportHeight;
 
-  const firstVisible = findIndexAtOffset(offsets, scrollTop);
-  const lastVisible = findIndexAtOffset(offsets, scrollTop + viewportHeight);
+  const firstVisible = findVirtualIndex(offsets, scrollTop);
+  const lastVisible = findVirtualIndex(offsets, scrollTop + viewportHeight);
   const startIndex = Math.max(0, firstVisible - overscan);
   const endIndex = Math.min(items.length, lastVisible + overscan + 1);
   const rangeRef = useRef({ startIndex, endIndex });
@@ -76,8 +60,8 @@ export function useVirtualizedList<T>(
     if (!container) return;
     const currentScrollTop = container.scrollTop;
     const currentOffsets = offsetsRef.current;
-    const currentFirst = findIndexAtOffset(currentOffsets, currentScrollTop);
-    const currentLast = findIndexAtOffset(currentOffsets, currentScrollTop + viewportHeightRef.current);
+    const currentFirst = findVirtualIndex(currentOffsets, currentScrollTop);
+    const currentLast = findVirtualIndex(currentOffsets, currentScrollTop + viewportHeightRef.current);
     const nextStart = Math.max(0, currentFirst - overscan);
     const nextEnd = Math.min(itemsLengthRef.current, currentLast + overscan + 1);
     firstVisibleIndexRef.current = currentFirst;
