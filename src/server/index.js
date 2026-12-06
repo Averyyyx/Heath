@@ -508,6 +508,7 @@ io.use((socket, next) => {
 });
 
 const activeCallParticipants = new Map();
+const pendingVoiceInvites = new Map();
 
 
 
@@ -800,6 +801,7 @@ app.get('*', (req, res) => {
 registerSocketHandlers({
   io,
   activeCallParticipants,
+  pendingVoiceInvites,
   getUserRoom,
   sanitizeUser,
   ensureConversationAccess,

@@ -27,12 +27,12 @@ test('a socket that disconnects during a direct call ends the call instead of cr
 });
 
 
-function createVoiceSocketHarness(permissionsByUser, activeSessions = [1, 2]) {
+function createVoiceSocketHarness(permissionsByUser, activeSessions = [1, 2], userId = 1, pendingVoiceInvites = new Map()) {
   const handlers = new Map();
   const socketEvents = [];
   const serverEvents = [];
   const socket = {
-    user: { id: 1 },
+    user: { id: userId },
     on: (event, handler) => handlers.set(event, handler),
     join: () => {},
     emit: (event, payload) => socketEvents.push({ event, payload })
@@ -41,6 +41,7 @@ function createVoiceSocketHarness(permissionsByUser, activeSessions = [1, 2]) {
   const context = {
     PERMISSIONS,
     activeCallParticipants: new Map(),
+    pendingVoiceInvites,
     ensureChannelAccess: (_serverId, _channelId, userId) => ({
       channel: { id: 12, type: 'voice', name: 'lounge' },
       server: { name: 'Space' },
@@ -82,4 +83,61 @@ test('voice signaling is not forwarded to a recipient who lost channel access', 
   harness.handlers.get('voice:signal')({ channelId: 12, to: 2, payload: { candidate: 'candidate' } });
   assert.equal(harness.serverEvents.some((event) => event.event === 'voice:signal'), false);
   assert.equal(harness.socketEvents.some((event) => event.event === 'error'), true);
+});
+
+
+test('voice invite responses require a matching unexpired invitation and current channel access', () => {
+  const permissions = new Map([[1, 3], [2, 3]]);
+  const pendingInvites = new Map();
+  const inviter = createVoiceSocketHarness(permissions, [1, 2], 1, pendingInvites);
+  inviter.handlers.get('voice:invite')({ serverId: 3, channelId: 12, to: 2 });
+  assert.equal(pendingInvites.size, 1);
+
+  const invitee = createVoiceSocketHarness(permissions, [1, 2], 2, pendingInvites);
+  invitee.handlers.get('voice:invite-response')({ to: 1, channelId: 12, accepted: true });
+  assert.deepEqual(invitee.serverEvents.find((event) => event.event === 'voice:invite-response'), {
+    room: 'user:1',
+    event: 'voice:invite-response',
+    payload: { channelId: 12, from: 2, accepted: true }
+  });
+  assert.equal(pendingInvites.size, 0);
+});
+
+test('a user cannot spoof a voice invite response without being invited', () => {
+  const invitee = createVoiceSocketHarness(new Map([[1, 3], [2, 3]]), [1, 2], 2);
+  invitee.handlers.get('voice:invite-response')({ to: 1, channelId: 12, accepted: true });
+  assert.equal(invitee.serverEvents.some((event) => event.event === 'voice:invite-response'), false);
+  assert.equal(invitee.socketEvents.some((event) => event.event === 'error'), true);
+});
+
+test('expired voice invitations are rejected and removed', () => {
+  const pendingInvites = new Map([['12:1:2', {
+    serverId: 3, channelId: 12, inviterId: 1, inviteeId: 2, expiresAt: Date.now() - 1
+  }]]);
+  const invitee = createVoiceSocketHarness(new Map([[1, 3], [2, 3]]), [1, 2], 2, pendingInvites);
+  invitee.handlers.get('voice:invite-response')({ to: 1, channelId: 12, accepted: false });
+  assert.equal(invitee.serverEvents.some((event) => event.event === 'voice:invite-response'), false);
+  assert.equal(pendingInvites.size, 0);
+  assert.equal(invitee.socketEvents.some((event) => event.event === 'error'), true);
+});
+
+test('voice invite responses are rejected if the inviter has left the channel', () => {
+  const permissions = new Map([[1, 3], [2, 3]]);
+  const pendingInvites = new Map();
+  const inviter = createVoiceSocketHarness(permissions, [1, 2], 1, pendingInvites);
+  inviter.handlers.get('voice:invite')({ serverId: 3, channelId: 12, to: 2 });
+  const invitee = createVoiceSocketHarness(permissions, [2], 2, pendingInvites);
+  invitee.handlers.get('voice:invite-response')({ to: 1, channelId: 12, accepted: true });
+  assert.equal(invitee.serverEvents.some((event) => event.event === 'voice:invite-response'), false);
+  assert.equal(invitee.socketEvents.some((event) => event.event === 'error'), true);
+});
+
+test('disconnecting either party clears their pending voice invitations', () => {
+  const permissions = new Map([[1, 3], [2, 3]]);
+  const pendingInvites = new Map();
+  const inviter = createVoiceSocketHarness(permissions, [1, 2], 1, pendingInvites);
+  inviter.handlers.get('voice:invite')({ serverId: 3, channelId: 12, to: 2 });
+  assert.equal(pendingInvites.size, 1);
+  inviter.handlers.get('disconnect')();
+  assert.equal(pendingInvites.size, 0);
 });

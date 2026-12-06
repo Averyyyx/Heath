@@ -2,6 +2,14 @@
 
 function registerVoiceHandlers(socket, context) {
   const { ensureServerMembership, getServerRoom, ensureChannelAccess, hasPermission, PERMISSIONS, db, listVoiceParticipants, selectServerMember, activeCallParticipants, getConversationParticipants, sanitizeUser, getConversationRoom, io, getUserRoom, getChannelRoom, broadcastVoiceState, deleteVoiceSessionsForUser } = context;
+  const pendingVoiceInvites = context.pendingVoiceInvites || new Map();
+  const inviteKey = (channelId, inviterId, inviteeId) => `${channelId}:${inviterId}:${inviteeId}`;
+  const pruneExpiredInvites = () => {
+    const now = Date.now();
+    for (const [key, invite] of pendingVoiceInvites.entries()) {
+      if (invite.expiresAt <= now) pendingVoiceInvites.delete(key);
+    }
+  };
       socket.on('channel:join', ({ serverId, channelId }) => {
         try {
           const { channel, permissions } = ensureChannelAccess(Number(serverId), Number(channelId), socket.user.id);
@@ -44,6 +52,11 @@ function registerVoiceHandlers(socket, context) {
               return socket.emit('error', { message: 'У участника нет доступа к этому голосовому каналу.' });
             }
           } catch { return socket.emit('error', { message: 'У участника нет доступа к этому каналу.' }); }
+          pruneExpiredInvites();
+          pendingVoiceInvites.set(inviteKey(safeChannelId, socket.user.id, recipientId), {
+            serverId: safeServerId, channelId: safeChannelId,
+            inviterId: socket.user.id, inviteeId: recipientId, expiresAt: Date.now() + 45_000
+          });
           io.to(getUserRoom(recipientId)).emit('voice:invite', {
             serverId: safeServerId, channelId: safeChannelId, serverName: server.name,
             channelName: channel.name, from: socket.user.id, user: sanitizeUser(socket.user)
@@ -52,14 +65,43 @@ function registerVoiceHandlers(socket, context) {
       });
     
       socket.on('voice:invite-response', ({ to, channelId, accepted }) => {
-        const recipientId = Number(to);
+        const inviterId = Number(to);
         const safeChannelId = Number(channelId);
-        if (!Number.isInteger(recipientId) || !Number.isInteger(safeChannelId)) return;
-        io.to(getUserRoom(recipientId)).emit('voice:invite-response', {
-          channelId: safeChannelId, from: socket.user.id, accepted: Boolean(accepted)
-        });
+        if (!Number.isSafeInteger(inviterId) || !Number.isSafeInteger(safeChannelId) ||
+            inviterId === socket.user.id || typeof accepted !== 'boolean') {
+          return socket.emit('error', { message: 'Некорректный ответ на приглашение.' });
+        }
+
+        pruneExpiredInvites();
+        const key = inviteKey(safeChannelId, inviterId, socket.user.id);
+        const invite = pendingVoiceInvites.get(key);
+        if (!invite) {
+          return socket.emit('error', { message: 'Приглашение не найдено или срок его действия истёк.' });
+        }
+        pendingVoiceInvites.delete(key);
+
+        try {
+          const inviterAccess = ensureChannelAccess(invite.serverId, safeChannelId, inviterId);
+          const inviteeAccess = ensureChannelAccess(invite.serverId, safeChannelId, socket.user.id);
+          const requiredPermissions = PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.CONNECT_VOICE;
+          if (inviterAccess.channel.type !== 'voice' || inviteeAccess.channel.type !== 'voice' ||
+              !hasPermission(inviterAccess.permissions, requiredPermissions) ||
+              !hasPermission(inviteeAccess.permissions, requiredPermissions)) {
+            throw new Error('Участник больше не имеет доступа к этому голосовому каналу.');
+          }
+          const inviterSession = db.prepare(
+            'SELECT id FROM voice_sessions WHERE channel_id = ? AND user_id = ?'
+          ).get(safeChannelId, inviterId);
+          if (!inviterSession) throw new Error('Пригласивший участник уже покинул голосовой канал.');
+
+          io.to(getUserRoom(inviterId)).emit('voice:invite-response', {
+            channelId: safeChannelId, from: socket.user.id, accepted
+          });
+        } catch (error) {
+          socket.emit('error', { message: error.message || 'Не удалось обработать ответ на приглашение.' });
+        }
       });
-    
+
       socket.on('voice:signal', ({ channelId, to, payload }) => {
         const safeChannelId = Number(channelId);
         const recipientId = Number(to);
@@ -87,6 +129,9 @@ function registerVoiceHandlers(socket, context) {
       });
     
       socket.on('disconnect', () => {
+        for (const [key, invite] of pendingVoiceInvites.entries()) {
+          if (invite.inviterId === socket.user.id || invite.inviteeId === socket.user.id) pendingVoiceInvites.delete(key);
+        }
         for (const [conversationId, call] of activeCallParticipants.entries()) {
           if (!call.accepted.has(socket.user.id)) continue;
           const participants = getConversationParticipants(conversationId);
