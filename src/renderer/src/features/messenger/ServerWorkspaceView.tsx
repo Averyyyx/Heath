@@ -67,6 +67,8 @@ export function ServerWorkspaceView({
 }: ServerWorkspaceViewProps) {
     const messageStreamRef = useRef<HTMLDivElement>(null);
     const previousScrollHeightRef = useRef<number | null>(null);
+    const activeChannelIdRef = useRef(activeChannelId);
+    activeChannelIdRef.current = activeChannelId;
     const processedOpenMessageRef = useRef<string | null>(null);
     const activeChannelMessagesRef = useRef(activeChannelMessages);
     const hasMoreChannelMessagesRef = useRef(hasMoreChannelMessages);
@@ -99,8 +101,11 @@ export function ServerWorkspaceView({
     }, [activeServer?.id, activeChannelId, loadingChannelMessages]);
 
     const scrollToMessage = useCallback(async (messageId: number) => {
+      const requestedServerId = activeServer?.id;
+      const requestedChannelId = activeChannelIdRef.current;
       let index = activeChannelMessagesRef.current.findIndex((message) => message.id === messageId);
       while (index < 0 && hasMoreChannelMessagesRef.current) {
+        if (activeServerIdRef.current !== requestedServerId || activeChannelIdRef.current !== requestedChannelId) return;
         if (loadingOlderChannelMessagesRef.current) {
           await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
         } else {
@@ -113,7 +118,7 @@ export function ServerWorkspaceView({
         await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
         index = activeChannelMessagesRef.current.findIndex((message) => message.id === messageId);
       }
-      if (index < 0) return;
+      if (index < 0 || activeServerIdRef.current !== requestedServerId || activeChannelIdRef.current !== requestedChannelId) return;
       virtualMessages.scrollToIndex(index);
       await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
       document.getElementById(`hr-channel-message-${messageId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
