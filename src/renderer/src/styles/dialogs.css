@@ -1,0 +1,4 @@
+/* Dialog headers keep the title left and the close button right. */
+.modal-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.modal-panel > header h2 { margin: 0; }
+form.modal-panel { display: flex; flex-direction: column; gap: 12px; }

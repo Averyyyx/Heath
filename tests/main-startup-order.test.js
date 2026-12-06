@@ -29,7 +29,7 @@ test('Electron migrates user data, checks updates and waits for server readiness
   const startupPositions = [
     startupSource.indexOf("app.setPath('userData', migrateLegacyUserData("),
     startupSource.indexOf('createSplashWindow();'),
-    startupSource.indexOf('const startupUpdateTask = checkForUpdates('),
+    startupSource.indexOf('const startupUpdateTask = Promise.resolve().then(() => checkForUpdates('),
     startupSource.indexOf('serverService.startServer();'),
     startupSource.indexOf('await serverService.waitForServer();'),
     startupSource.indexOf('serverService.markReady();'),

@@ -3,6 +3,7 @@ import { getSocket } from '../../lib/socket';
 import type { SignalData } from 'simple-peer';
 import { playHearthSound } from '../../lib/sounds';
 import type { MessengerSocketEventsOptions } from './useMessengerSocketEvents.types';
+import type { IncomingCall } from './useMessengerSocketEvents';
 type Options = Pick<MessengerSocketEventsOptions,
   'user' | 'activeConversationId' | 'incomingCall' | 'onIncomingCallHandled' |
   'conversations' | 'pendingIncomingSignalRef' | 'awaitingCallAcceptRef' |

@@ -4,7 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const app = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/App.tsx'), 'utf8');
-const css = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/styles/features.css'), 'utf8');
+const stylesDir = path.join(__dirname, '..', 'src/renderer/src/styles');
+const workspaceCss = path.join(__dirname, '..', 'src/renderer/src/features/workspace');
+const css = [
+  ...fs.readdirSync(stylesDir).filter((name) => name.endsWith('.css')).map((name) => path.join(stylesDir, name)),
+  ...fs.readdirSync(workspaceCss).filter((name) => name.endsWith('.css')).map((name) => path.join(workspaceCss, name))
+].map((file) => fs.readFileSync(file, 'utf8')).join('\n');
 
 test('user dock contains exactly three actions and no legacy menu', () => {
   const actions = app.match(/className="dock-actions">([\s\S]*?)<\/div>/);

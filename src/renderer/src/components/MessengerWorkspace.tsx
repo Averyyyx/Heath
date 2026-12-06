@@ -265,6 +265,7 @@ export function MessengerWorkspace({
           activeChannelId={activeChannelId}
           setActiveChannelId={setActiveChannelId}
           onOpenSettings={onOpenSettings}
+          onEditChannel={onEditChannel}
           activeChannel={activeChannel}
           setMessageSearchOpen={setMessageSearchOpen}
           setMessageSearchQuery={setMessageSearchQuery}

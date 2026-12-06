@@ -6,7 +6,7 @@ function createServerDomainServices(dependencies) {
     db, hasPermission, insertAttachmentRecord, insertMessage,
     insertServerAttachmentRecord, insertServerMessage, insertServerSettings, insertUserSettings, io,
     listChannelsForServer, listFriendships, listMessageReactions, listServerMembers, listServerMembersDetailed,
-    sanitizeUser, selectChannelById, selectChannelMessageReadReceipt, selectConversationById,
+    sanitizeUser, selectChannelById, selectChannelMessageReadReceipt, selectConversationById, selectDefaultRole,
     selectFriendshipBetween, selectLastMessageForConversation, selectMemberRoles, selectMessageDeliverySummary, selectMessagePin,
     selectMessageWithAuthor, selectOverridesForChannel, selectParticipant, selectParticipants, selectRolesForServer,
     selectServerById, selectServerMember, selectServerMessageWithAuthor, selectServerSettings, selectUserById,

@@ -53,10 +53,10 @@ test('every accepted group participant creates one deterministic peer per other 
 
 
 test('one group invite timeout does not end an accepted mesh while other invites remain', () => {
-  assert.match(server, /if \(call\.callerId === socket\.user\.id\)\s*\{[\s\S]*?call\.invited\.forEach/);
+  assert.match(server, /if \(call\.callerId === socket\.user\.id\)\s*\{[\s\S]*?emitToInvited\(call, 'call:end'/);
   assert.match(server, /if \(!call\.invited\.has\(socket\.user\.id\) \|\| call\.accepted\.has\(socket\.user\.id\)\) return/);
   assert.match(server, /call\.declined\.add\(socket\.user\.id\)/);
-  assert.match(server, /!call\.invited\.has\(socket\.user\.id\) \|\| call\.declined\.has\(socket\.user\.id\)/);
+  assert.match(server, /if \(call\.declined\.has\(socket\.user\.id\)\) return/);
   assert.match(server, /call\.accepted\.size === 1 && call\.declined\.size >= call\.invited\.size - 1/);
   assert.match(client, /const onCallTimeout = \(\{ conversationId \}/);
   assert.match(client, /current\?\.group && current\.conversationId === conversationId\) return/);

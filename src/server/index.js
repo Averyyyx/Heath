@@ -537,7 +537,7 @@ const {
   insertServerSettings, insertUserSettings, io, listChannelsForServer,
   listFriendships, listMessageReactions, listServerMembers, listServerMembersDetailed,
   sanitizeUser, selectChannelById, selectChannelMessageReadReceipt,
-  selectConversationById, selectFriendshipBetween, selectLastMessageForConversation, selectMemberRoles,
+  selectConversationById, selectDefaultRole, selectFriendshipBetween, selectLastMessageForConversation, selectMemberRoles,
   selectMessageDeliverySummary, selectMessagePin, selectMessageWithAuthor, selectOverridesForChannel,
   selectParticipant, selectParticipants, selectRolesForServer, selectServerById,
   selectServerMember, selectServerMessageWithAuthor, selectServerSettings, selectUserById,

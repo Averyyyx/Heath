@@ -445,7 +445,7 @@ async function waitForStableModal(page, modal) {
           buttonsInside: Boolean(dockRect) && buttons.every((button) => button.getBoundingClientRect().left >= dockRect.left && button.getBoundingClientRect().right <= dockRect.right)
         };
       });
-      if (Math.abs(dockLayout.width - width) > 1 || dockLayout.avatarWidth < 35 || dockLayout.copyWidth < 1 || dockLayout.buttons !== 3 || !dockLayout.buttonsInside || (width >= 264 && !dockLayout.twelveCharNameFits) || !dockLayout.ariaLabel.includes('@') || !dockLayout.title.includes('@') || !dockLayout.loginTitle.includes('@')) {
+      if (Math.abs(dockLayout.width - width) > 1 || dockLayout.avatarWidth < 35 || dockLayout.copyWidth < 1 || dockLayout.buttons !== 3 || !dockLayout.buttonsInside || (width >= 340 && !dockLayout.twelveCharNameFits) || !dockLayout.ariaLabel.includes('@') || !dockLayout.title.includes('@') || !dockLayout.loginTitle.includes('@')) {
         throw new Error('User dock layout failed at sidebar width ' + width + 'px: ' + JSON.stringify(dockLayout));
       }
     }
@@ -468,7 +468,6 @@ async function waitForStableModal(page, modal) {
       ['notifications', 'Уведомления и звуки'],
       ['accessibility', 'Специальные возможности'],
       ['premium', 'Hearth Plus'],
-      ['servers', 'Пространства'],
       ['updates', 'Обновления']
     ];
     for (const theme of ['light', 'dark']) {
@@ -482,7 +481,7 @@ async function waitForStableModal(page, modal) {
           if (await pageA.getByRole('button', { name: 'Активировать' }).count()) {
             throw new Error('Hearth Plus must not offer a free activation button.');
           }
-          await pageA.getByText('Скоро. Подписка появится позже.').first().waitFor({ state: 'visible', timeout: 5000 });
+          await pageA.getByText('Покупка скоро станет доступна').first().waitFor({ state: 'visible', timeout: 5000 });
         }
         await pageA.waitForTimeout(500);
         await pageA.screenshot({

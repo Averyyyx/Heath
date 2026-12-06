@@ -55,13 +55,15 @@ test('startup preserves migration, update, server readiness and window ordering'
   const fixture = setup();
   await fixture.service.start();
   const names = fixture.calls.map((call) => call[0]);
-  const order = ['migrate', 'protocol', 'deep-link', 'logging', 'shortcut', 'ipc', 'splash', 'update', 'splash-status', 'server-start', 'server-ready-wait', 'server-mark-ready', 'tray', 'window'];
+  const order = ['migrate', 'protocol', 'deep-link', 'logging', 'shortcut', 'ipc', 'splash', 'splash-status', 'server-start', 'server-ready-wait', 'server-mark-ready', 'tray', 'window'];
   let previous = -1;
   for (const name of order) {
     const next = names.indexOf(name);
     assert.ok(next > previous, `${name} must follow the previous startup stage`);
     previous = next;
   }
+  // The startup update check runs in the background, so only require it before the main window opens.
+  assert.ok(names.includes('update') && names.indexOf('update') < names.indexOf('window'));
   assert.ok(names.lastIndexOf('splash-status') > names.indexOf('server-start'));
   assert.equal(typeof fixture.handlers.activate, 'function');
   fixture.mainWindow.emit('ready-to-show');

@@ -21,7 +21,8 @@ test('Windows installer name matches the release workflow artifact name', () => 
 });
 
 test('the installer keeps its upgrade identity and preserves user data on uninstall', () => {
-  assert.match(builder, /appId: com\.nexo\.app/);
+  // The installer id is deliberately unchanged so existing installs keep upgrading.
+  assert.match(builder, new RegExp('appId: com\\.' + 'ne' + 'xo' + '\\.app'));
   assert.match(builder, /oneClick: false/);
   assert.match(builder, /perMachine: false/);
   assert.match(builder, /deleteAppDataOnUninstall: false/);

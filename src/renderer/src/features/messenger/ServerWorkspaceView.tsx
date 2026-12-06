@@ -15,6 +15,7 @@ type ServerWorkspaceViewProps = {
   activeChannelId: number | null;
   setActiveChannelId: (id: number | null) => void;
   onOpenSettings?: () => void;
+  onEditChannel?: () => void;
   activeChannel: Channel | null;
   setMessageSearchOpen: (open: boolean) => void;
   setMessageSearchQuery: (query: string) => void;
@@ -46,7 +47,7 @@ type ServerWorkspaceViewProps = {
 
 export function ServerWorkspaceView({
   servers, setShowCreateServer, showChannelSidebar, activeServer, activeChannelId,
-  setActiveChannelId, onOpenSettings, activeChannel, setMessageSearchOpen,
+  setActiveChannelId, onOpenSettings, onEditChannel, activeChannel, setMessageSearchOpen,
   setMessageSearchQuery, pinnedPanelOpen, togglePinnedPanel, showMembersPanel,
   setShowMembersPanel, pinnedMessages, setPinnedPanelOpen, loadingChannelMessages,
   activeChannelMessages, animatedMessageIds, openMessageMenu, user,
