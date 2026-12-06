@@ -143,14 +143,18 @@ export function ServerWorkspaceView({
       const stream = messageStreamRef.current;
       if (!stream || stream.scrollTop > 80 || !hasMoreChannelMessages || loadingOlderChannelMessages || loadingChannelMessages || !activeChannelId || !activeServer) return;
       previousScrollHeightRef.current = stream.scrollHeight;
-      void onLoadOlderChannelMessages();
+      void onLoadOlderChannelMessages().then((loaded) => {
+        if (!loaded) previousScrollHeightRef.current = null;
+      });
     }
 
     useEffect(() => {
       const stream = messageStreamRef.current;
       if (!stream || stream.scrollHeight > stream.clientHeight + 80 || !hasMoreChannelMessages || loadingOlderChannelMessages || loadingChannelMessages || !activeChannelId || !activeServer) return;
       previousScrollHeightRef.current = stream.scrollHeight;
-      onLoadOlderChannelMessages();
+      void onLoadOlderChannelMessages().then((loaded) => {
+        if (!loaded) previousScrollHeightRef.current = null;
+      });
     }, [activeChannelMessages.length, hasMoreChannelMessages, loadingOlderChannelMessages, loadingChannelMessages, activeChannelId, activeServer, onLoadOlderChannelMessages]);
 
     if (servers.length === 0) {
