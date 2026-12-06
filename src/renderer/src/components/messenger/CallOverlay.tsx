@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { motionTransition } from '../../lib/motion';
 import { useEffect, useRef, useState } from 'react';
 import SimplePeer from 'simple-peer';
 import {
@@ -135,7 +136,7 @@ export function CallOverlay({
   return (
     <motion.section ref={overlayRef} className={`call-overlay ${fullscreen && !controlsVisible ? 'controls-hidden' : ''}`}
       onMouseMove={revealCallControls} onPointerDown={revealCallControls}
-      initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+      initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={motionTransition('normal', 'out')}>
       <div className="call-banner-participants">
         <div className="call-banner-person connected"><Avatar user={currentUser} size={64} showStatus /><small>Вы</small></div>
         {state.group ? groupUsers.map((participant) => (
