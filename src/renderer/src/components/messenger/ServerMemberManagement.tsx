@@ -1,42 +1,53 @@
-import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useEffect, useState, type MutableRefObject } from 'react';
 import type { Server, User } from '../../types';
 import { apiFetch } from '../../lib/api';
+import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
 import { Avatar } from '../Avatar';
 import './ServerMemberManagement.css';
 
-export type ServerMember = {
+type ServerMember = {
   id: number;
   user: User;
   role: string;
   nickname?: string;
   roles: Array<{ id: number; name: string; color: string; position: number }>;
 };
-
 type MemberContext = { x: number; y: number; member: ServerMember };
-
-type ServerMemberManagementProps = {
-  members: ServerMember[];
+type Props = {
+  visible: boolean;
   server: Server | null;
   userId: number;
-  canManageMembers: boolean;
-  canManageRoles: boolean;
+  onClose: () => void;
   activeServerIdRef: MutableRefObject<number | null>;
-  setServerMembers: Dispatch<SetStateAction<ServerMember[]>>;
-  onError: (message: string) => void;
 };
 
-export function ServerMemberManagement({
-  members,
-  server,
-  userId,
-  canManageMembers,
-  canManageRoles,
-  activeServerIdRef,
-  setServerMembers,
-  onError
-}: ServerMemberManagementProps) {
+export function ServerMemberManagement({ visible, server, userId, onClose, activeServerIdRef }: Props) {
+  const [members, setMembers] = useState<ServerMember[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [context, setContext] = useState<MemberContext | null>(null);
   const [busy, setBusy] = useState(false);
+  const canManageMembers = Boolean(server && (server.owner_id === userId
+    || hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER)));
+  const canManageRoles = Boolean(server && hasServerPermission(
+    server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES
+  ));
+
+  useEffect(() => {
+    if (!visible || !server) return;
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    apiFetch(`/api/servers/${server.id}/members`)
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.message || 'Не удалось загрузить участников.');
+        if (!cancelled) setMembers(payload.members || []);
+      })
+      .catch((reason) => { if (!cancelled) setError((reason as Error).message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [visible, server?.id]);
 
   async function updateRole(member: ServerMember, roleId: number) {
     if (!server || busy) return;
@@ -45,21 +56,20 @@ export function ServerMemberManagement({
     if (!role || role.is_default || role.can_manage === false) return;
     const assigned = member.roles.some((item) => item.id === roleId);
     setBusy(true);
-    onError('');
+    setError('');
     try {
       const response = await apiFetch(`/api/servers/${serverId}/members/${member.user.id}/roles`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roleId, action: assigned ? 'remove' : 'assign' })
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось изменить роль участника.');
       if (activeServerIdRef.current === serverId) {
-        setServerMembers(payload.members || []);
+        setMembers(payload.members || []);
         setContext(null);
       }
-    } catch (error) {
-      onError((error as Error).message);
+    } catch (reason) {
+      setError((reason as Error).message);
     } finally {
       setBusy(false);
     }
@@ -71,21 +81,20 @@ export function ServerMemberManagement({
     if (!window.confirm(`Заблокировать @${member.user.username} в пространстве «${server.name}»? Он не сможет вступить снова, пока блокировка не снята.`)) return;
     const serverId = server.id;
     setBusy(true);
-    onError('');
+    setError('');
     try {
       const response = await apiFetch(`/api/servers/${serverId}/members/${member.user.id}/ban`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason })
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось заблокировать участника.');
       if (activeServerIdRef.current === serverId) {
-        setServerMembers((current) => current.filter((item) => item.user.id !== member.user.id));
+        setMembers((current) => current.filter((item) => item.user.id !== member.user.id));
         setContext(null);
       }
-    } catch (error) {
-      onError((error as Error).message);
+    } catch (reason) {
+      setError((reason as Error).message);
     } finally {
       setBusy(false);
     }
@@ -96,25 +105,29 @@ export function ServerMemberManagement({
     if (!window.confirm(`Исключить @${member.user.username} из пространства «${server.name}»?`)) return;
     const serverId = server.id;
     setBusy(true);
-    onError('');
+    setError('');
     try {
       const response = await apiFetch(`/api/servers/${serverId}/members/${member.user.id}/kick`, { method: 'POST' });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось исключить участника.');
       if (activeServerIdRef.current === serverId) {
-        setServerMembers((current) => current.filter((item) => item.user.id !== member.user.id));
+        setMembers((current) => current.filter((item) => item.user.id !== member.user.id));
         setContext(null);
       }
-    } catch (error) {
-      onError((error as Error).message);
+    } catch (reason) {
+      setError((reason as Error).message);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <>
-      <div className="channel-member-list">
+    <aside className="channel-members-panel" hidden={!visible}>
+      <header><strong>Участники</strong><button type="button" className="ghost-icon" aria-label="Закрыть участников"
+        data-tooltip="Закрыть" onClick={onClose}>×</button></header>
+      {loading && <p className="muted">Загружаем участников…</p>}
+      {error && <p className="status error">{error}</p>}
+      {!loading && !error && <div className="channel-member-list">
         {members.map((member) => (
           <article key={member.id}
             className={`channel-member-row ${(canManageMembers || canManageRoles) && member.user.id !== userId && member.role !== 'owner' ? 'is-manageable' : ''}`}
@@ -124,8 +137,7 @@ export function ServerMemberManagement({
               setContext({ x: event.clientX, y: event.clientY, member });
             }}>
             <Avatar user={member.user} size={30} />
-            <div>
-              <strong>{member.nickname || member.user.display_name || member.user.username}</strong>
+            <div><strong>{member.nickname || member.user.display_name || member.user.username}</strong>
               <small>@{member.user.username}</small>
               <div className="channel-member-roles">
                 {member.role === 'owner' && <span className="owner-role">Владелец</span>}
@@ -135,7 +147,7 @@ export function ServerMemberManagement({
           </article>
         ))}
         {members.length === 0 && <p className="muted">Список участников пуст.</p>}
-      </div>
+      </div>}
       {context && (
         <div className="message-context-backdrop" onPointerDown={() => setContext(null)}>
           <div className="hr-context-menu hr-member-context-menu" style={{
@@ -160,15 +172,13 @@ export function ServerMemberManagement({
                 })}
               </div>
             )}
-            {canManageMembers && <button type="button" className="danger" disabled={busy} onClick={() => void kickMember(context.member)}>
-              {busy ? 'Выполняется…' : 'Исключить из пространства'}
-            </button>}
-            {canManageMembers && <button type="button" className="danger" disabled={busy} onClick={() => void banMember(context.member)}>
-              Заблокировать в пространстве
-            </button>}
+            {canManageMembers && <button type="button" className="danger" disabled={busy}
+              onClick={() => void kickMember(context.member)}>{busy ? 'Выполняется…' : 'Исключить из пространства'}</button>}
+            {canManageMembers && <button type="button" className="danger" disabled={busy}
+              onClick={() => void banMember(context.member)}>Заблокировать в пространстве</button>}
           </div>
         </div>
       )}
-    </>
+    </aside>
   );
 }
