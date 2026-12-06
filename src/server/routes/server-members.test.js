@@ -74,3 +74,13 @@ test('the space owner can remove a lower-ranked member', () => {
   assert.equal(result.status, 200);
   assert.equal(result.payload.kicked, true);
 });
+
+test('kick compares actor and owner ids consistently when database ids are strings', () => {
+  const self = setup({ ownerId: 1 });
+  const handler = self.routes.get('POST /api/servers/:serverId/members/:memberId/kick').at(-1);
+  assert.equal(invoke(handler, { memberId: '9', userId: '9' }).status, 400);
+
+  const owner = setup({ ownerId: '8', actorPosition: 0, targetPosition: 100 });
+  const ownerHandler = owner.routes.get('POST /api/servers/:serverId/members/:memberId/kick').at(-1);
+  assert.equal(invoke(ownerHandler, { userId: 8 }).status, 200);
+});
