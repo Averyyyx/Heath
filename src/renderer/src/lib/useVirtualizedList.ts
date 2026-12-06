@@ -5,7 +5,7 @@ type VirtualListResult = {
   endIndex: number;
   topPadding: number;
   bottomPadding: number;
-  registerRow: (key: number | string, node: HTMLDivElement | null) => void;
+  getRowRef: (key: number | string) => (node: HTMLDivElement | null) => void;
 };
 
 function findIndexAtOffset(offsets: number[], offset: number): number {
@@ -33,6 +33,7 @@ export function useVirtualizedList<T>(
   const [measurementVersion, setMeasurementVersion] = useState(0);
   const measuredHeightsRef = useRef(new Map<string, number>());
   const rowNodesRef = useRef(new Map<string, HTMLDivElement>());
+  const rowCallbacksRef = useRef(new Map<string, (node: HTMLDivElement | null) => void>());
   const observerRef = useRef<ResizeObserver | null>(null);
   const firstVisibleIndexRef = useRef(0);
   const indexByKeyRef = useRef(new Map<string, number>());
@@ -72,6 +73,16 @@ export function useVirtualizedList<T>(
     rowNodesRef.current.set(id, node);
     observerRef.current?.observe(node);
   }, []);
+
+  const getRowRef = useCallback((key: number | string) => {
+    const id = String(key);
+    let callback = rowCallbacksRef.current.get(id);
+    if (!callback) {
+      callback = (node) => registerRow(id, node);
+      rowCallbacksRef.current.set(id, callback);
+    }
+    return callback;
+  }, [registerRow]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -132,6 +143,6 @@ export function useVirtualizedList<T>(
     endIndex,
     topPadding: offsets[startIndex] || 0,
     bottomPadding: Math.max(0, offsets[items.length] - (offsets[endIndex] || 0)),
-    registerRow
+    getRowRef
   };
 }
