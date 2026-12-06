@@ -1,6 +1,8 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { buildVirtualOffsets, findVirtualIndex } from './virtual-list-metrics.mjs';
 
+const MAX_CACHED_ROWS = 10000;
+
 type VirtualListResult = {
   startIndex: number;
   endIndex: number;
@@ -100,6 +102,14 @@ export function useVirtualizedList<T>(
     if (!callback) {
       callback = (node) => registerRow(id, node);
       rowCallbacksRef.current.set(id, callback);
+      if (rowCallbacksRef.current.size > MAX_CACHED_ROWS) {
+        for (const cachedKey of rowCallbacksRef.current.keys()) {
+          if (!rowNodesRef.current.has(cachedKey)) {
+            rowCallbacksRef.current.delete(cachedKey);
+            break;
+          }
+        }
+      }
     }
     return callback;
   }, [registerRow]);
@@ -135,6 +145,14 @@ export function useVirtualizedList<T>(
         const difference = nextHeight - previousHeight;
         if (Math.abs(difference) < 0.5) continue;
         measuredHeightsRef.current.set(id, nextHeight);
+        if (measuredHeightsRef.current.size > MAX_CACHED_ROWS) {
+          for (const cachedKey of measuredHeightsRef.current.keys()) {
+            if (!rowNodesRef.current.has(cachedKey)) {
+              measuredHeightsRef.current.delete(cachedKey);
+              break;
+            }
+          }
+        }
         const index = indexByKeyRef.current.get(id);
         if (index !== undefined && index < firstVisibleIndexRef.current) scrollAdjustment += difference;
         changed = true;
