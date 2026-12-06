@@ -8,14 +8,21 @@ const server = [
   fs.readFileSync(path.join(__dirname, '..', 'src', 'server', 'realtime', 'calls.js'), 'utf8'),
   fs.readFileSync(path.join(__dirname, '..', 'src', 'server', 'realtime', 'voice.js'), 'utf8')
 ].join('\\n');
-const client = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/components/MessengerWorkspace.tsx'), 'utf8');
+const client = [
+  fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/components/MessengerWorkspace.tsx'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/features/messenger/group-call-peer-manager.ts'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/features/messenger/call-start-action.ts'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/features/messenger/end-call-action.ts'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/features/messenger/useMessengerCallSocketEvents.ts'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/features/messenger/useMessengerSocketEvents.types.ts'), 'utf8')
+].join('\\n');
 const callOverlay = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/src/components/messenger/CallOverlay.tsx'), 'utf8');
 const clientUi = client + '\\n' + callOverlay;
 const realtime = ['calls.js', 'voice.js'].map((name) => fs.readFileSync(path.join(__dirname, '..', 'src/server/realtime', name), 'utf8')).join('\n');
 
 test('group DM calls accept up to six members and track the accepted mesh', () => {
   assert.match(server, /participants\.length\s*>\s*6/);
-  assert.match(server, /activeCallParticipants\.set\(Number\(conversationId\)/);
+  assert.match(server, /activeCallParticipants\.set\(safeConversationId/);
   assert.match(server, /acceptedParticipants:\s*\[\.\.\.call\.accepted\]/);
   assert.doesNotMatch(realtime, /Групповые звонки до четырёх участников ещё проходят разработку/);
   assert.match(server, /call\.declined\.size\s*>=\s*call\.invited\.size\s*-\s*1/);
