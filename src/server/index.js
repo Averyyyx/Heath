@@ -126,6 +126,7 @@ const {
   selectUserByUsername,
   updateTwoFactor,
   updatePasswordHash,
+  updateUserEmail,
   markProfile,
   selectOAuthAccount,
   insertOAuthAccount,
@@ -570,9 +571,13 @@ const {
   cancelDeveloperPremiumSubscriptions, selectPremiumPlanBySlug
 });
 const { createDeveloperCredentialsService } = require('./services/developer-credentials');
-const { rotatePassword: rotateDeveloperPassword } = createDeveloperCredentialsService({
-  db, randomBytes, bcrypt, selectUserById, updatePasswordHash, insertAdminAuditLog,
-  fs, path, dataDir, configuredPassword: process.env.HEARTH_DEV_PASSWORD || ''
+const {
+  rotatePassword: rotateDeveloperPassword,
+  changeEmail: changeDeveloperEmail
+} = createDeveloperCredentialsService({
+  db, randomBytes, bcrypt, selectUserById, selectUserByEmail,
+  updatePasswordHash, updateUserEmail, insertAdminAuditLog, isValidEmail,
+  configuredPassword: process.env.HEARTH_DEV_PASSWORD || ''
 });
 const { createAdminModerationService } = require('./services/admin-moderation');
 const { banUser, unbanUser } = createAdminModerationService({
