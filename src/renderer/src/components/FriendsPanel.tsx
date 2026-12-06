@@ -36,6 +36,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
   const [friendBanStatus, setFriendBanStatus] = useState<{ userId: number; banned: boolean; reason: string; expiresAt: string | null; loading: boolean; error?: string } | null>(null);
   const [friendBadges, setFriendBadges] = useState<{ userId: number; badges: string[]; loading: boolean; error?: string } | null>(null);
   const [banDialogTarget, setBanDialogTarget] = useState<FriendRecord | null>(null);
+  const [pendingBadgeChange, setPendingBadgeChange] = useState<{ record: FriendRecord; badge: 'confirmed' | 'partner'; enabled: boolean } | null>(null);
   const [banReason, setBanReason] = useState('');
   const [banExpiresAt, setBanExpiresAt] = useState('');
   const [banActionLoading, setBanActionLoading] = useState(false);
@@ -390,9 +391,9 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
                   ? <span className="hr-developer-context-note">Не удалось загрузить значки: {friendBadges.error}</span>
                   : <>
                       <label><Checkbox aria-label="Подтверждённый аккаунт" checked={Boolean(friendBadges && friendBadges.userId === friendContextMenu.record.user.id && friendBadges.badges.includes('confirmed'))}
-                        onChange={(event) => void updateFriendBadge(friendContextMenu.record, 'confirmed', event.target.checked)} />Подтверждённый</label>
+                        onChange={(event) => setPendingBadgeChange({ record: friendContextMenu.record, badge: 'confirmed', enabled: event.target.checked })} />Подтверждённый</label>
                       <label><Checkbox aria-label="Партнёр Hearth" checked={Boolean(friendBadges && friendBadges.userId === friendContextMenu.record.user.id && friendBadges.badges.includes('partner'))}
-                        onChange={(event) => void updateFriendBadge(friendContextMenu.record, 'partner', event.target.checked)} />Партнёр Hearth</label>
+                        onChange={(event) => setPendingBadgeChange({ record: friendContextMenu.record, badge: 'partner', enabled: event.target.checked })} />Партнёр Hearth</label>
                     </>}
             </div>
             {friendContextMenu.record.user.badges?.includes('dev') ? (
@@ -416,6 +417,18 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
             )}
           </>}
         </ContextMenu>}
+      {pendingBadgeChange && <Modal title="Подтверждение изменения значка" onClose={() => setPendingBadgeChange(null)}
+        footer={<>
+          <Button variant="secondary" onClick={() => setPendingBadgeChange(null)}>Отмена</Button>
+          <Button variant="primary" onClick={() => {
+            const change = pendingBadgeChange;
+            setPendingBadgeChange(null);
+            void updateFriendBadge(change.record, change.badge, change.enabled);
+          }}>Подтвердить</Button>
+        </>}>
+        <p>{pendingBadgeChange.enabled ? 'Выдать' : 'Снять'} значок «{pendingBadgeChange.badge === 'confirmed' ? 'Подтверждённый аккаунт' : 'Партнёр Hearth'}» для @{pendingBadgeChange.record.user.username}?</p>
+        <p>Изменение будет записано в журнал действий разработчика.</p>
+      </Modal>}
       {banDialogTarget && <Modal title="Блокировка пользователя" onClose={() => {
         if (!banActionLoading) setBanDialogTarget(null);
       }} footer={<>
