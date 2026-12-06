@@ -16,7 +16,8 @@ function setup() {
   };
   register({
     app, ensureAuthenticated: auth, ensureDeveloper: developer,
-    selectUserById: { get: (id) => ({ id, email: 'dev@hearth.invalid', username: 'hearth', display_name: 'Hearth' }) },
+    selectUserById: { get: (id) => id === 404 ? null : ({ id, email: 'dev@hearth.invalid', username: 'hearth', display_name: 'Hearth' }) },
+    selectActiveUserBan: { get: (id) => id === 8 ? { user_id: 8, reason: 'Repeated abuse' } : null },
     rotateDeveloperPassword: (_id, currentPassword) => {
       if (currentPassword !== 'current-password') { const error = new Error('current password'); error.statusCode = 403; throw error; }
       return { email: 'dev@hearth.invalid', username: 'hearth', password: 'one-time-password' };
@@ -60,7 +61,7 @@ function invoke(chain, query = {}) {
 
 test('admin routes require both an authenticated session and developer authorization', () => {
   const { routes, auth, developer } = setup();
-  for (const path of ['GET /api/admin/overview', 'GET /api/admin/users', 'GET /api/admin/servers', 'PUT /api/admin/users/:userId/ban', 'DELETE /api/admin/users/:userId/ban', 'GET /api/admin/developer-premium', 'PUT /api/admin/developer-premium', 'GET /api/admin/developer-account', 'POST /api/admin/developer-account/password', 'PUT /api/admin/developer-account/email', 'GET /api/admin/audit']) {
+  for (const path of ['GET /api/admin/overview', 'GET /api/admin/users', 'GET /api/admin/servers', 'GET /api/admin/users/:userId/ban', 'PUT /api/admin/users/:userId/ban', 'DELETE /api/admin/users/:userId/ban', 'GET /api/admin/developer-premium', 'PUT /api/admin/developer-premium', 'GET /api/admin/developer-account', 'POST /api/admin/developer-account/password', 'PUT /api/admin/developer-account/email', 'GET /api/admin/audit']) {
     assert.equal(routes.get(path)[0], auth);
     assert.equal(routes.get(path)[1], developer);
   }
@@ -174,3 +175,14 @@ test('developer password rotation requires the current password and email change
   }).status, 403);
 });
 
+
+test('developer can inspect a user ban state without exposing private account fields', () => {
+  const { routes } = setup();
+  const active = invokeWith(routes.get('GET /api/admin/users/:userId/ban'), { params: { userId: '8' } });
+  const clear = invokeWith(routes.get('GET /api/admin/users/:userId/ban'), { params: { userId: '7' } });
+  const missing = invokeWith(routes.get('GET /api/admin/users/:userId/ban'), { params: { userId: '404' } });
+  assert.deepEqual(active.payload, { banned: true, reason: 'Repeated abuse' });
+  assert.deepEqual(clear.payload, { banned: false, reason: '' });
+  assert.equal(missing.status, 404);
+  assert.equal(invokeWith(routes.get('GET /api/admin/users/:userId/ban'), { params: { userId: '0' } }).status, 400);
+});
