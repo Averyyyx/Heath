@@ -48,12 +48,11 @@ import { apiFetch } from '../lib/api';
 import { Avatar } from './Avatar';
 import { Button, Input, Textarea, Slider, Switch, Select } from './ui';
 import { getSocket } from '../lib/socket';
-import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
 import { useActiveChannelAccess } from '../features/server-channels/useActiveChannelAccess';
 import { CreateServerModal } from './messenger/CreateServerModal';
 import { CallOverlay } from './messenger/CallOverlay';
 import { GroupConversationActions } from './messenger/GroupConversationActions';
-import { ServerMemberManagement, type ServerMember } from './messenger/ServerMemberManagement';
+import { ServerMemberManagement } from './messenger/ServerMemberManagement';
 import {
   ServerSidebar,
   getMessageDayKey,
@@ -196,14 +195,11 @@ export function MessengerWorkspace({
   const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
   const [ringtoneMuted, setRingtoneMuted] = useState(false);
   const [showMembersPanel, setShowMembersPanel] = useState(false);
-  const [serverMembers, setServerMembers] = useState<ServerMember[]>([]);
-  const [membersLoading, setMembersLoading] = useState(false);
   const [messageContext, setMessageContext] = useState<{ x: number; y: number; message: Message | ChannelMessage; kind: 'dm' | 'channel' } | null>(null);
   const [messageSearchOpen, setMessageSearchOpen] = useState(false);
   const [messageSearchQuery, setMessageSearchQuery] = useState('');
   const [pinnedPanelOpen, setPinnedPanelOpen] = useState(false);
   const [pinnedMessages, setPinnedMessages] = useState<Array<Message | ChannelMessage>>([]);
-  const [membersError, setMembersError] = useState('');
   const pendingIncomingSignalRef = useRef<SignalData | null>(null);
   const awaitingCallAcceptRef = useRef<number | null>(null);
   const queuedCallSignalsRef = useRef<SignalData[]>([]);
@@ -419,7 +415,6 @@ export function MessengerWorkspace({
         setActiveServerId(null);
         setActiveChannelId(null);
         setShowMembersPanel(false);
-        setServerMembers([]);
         setMode('friends');
       }
     };
@@ -599,21 +594,6 @@ export function MessengerWorkspace({
     };
   }, [activeServerId, activeChannelId]);
 
-  useEffect(() => {
-    if (!showMembersPanel || !activeServerId) return;
-    let cancelled = false;
-    setMembersLoading(true);
-    setMembersError('');
-    apiFetch(`/api/servers/${activeServerId}/members`)
-      .then(async (response) => {
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload.message || 'Не удалось загрузить участников.');
-        if (!cancelled) setServerMembers(payload.members || []);
-      })
-      .catch((error) => { if (!cancelled) setMembersError((error as Error).message); })
-      .finally(() => { if (!cancelled) setMembersLoading(false); });
-    return () => { cancelled = true; };
-  }, [showMembersPanel, activeServerId]);
 
   const activeConversation = useMemo(
     () => conversations.find((conversation) => conversation.id === activeConversationId) || null,
@@ -700,13 +680,6 @@ export function MessengerWorkspace({
   );
   const activeChannelMessages = activeChannelId ? channelMessages[activeChannelId] || [] : [];
 
-  const canManageMembers = Boolean(activeServer && (
-    activeServer.owner_id === user.id
-    || hasServerPermission(activeServer.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER)
-  ));
-  const canManageRoles = Boolean(activeServer && hasServerPermission(
-    activeServer.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES
-  ));
 
   useActiveChannelAccess(activeServerId, activeChannelId, activeChannel, setActiveChannelId, setChannelMessages);
 
@@ -1711,23 +1684,8 @@ export function MessengerWorkspace({
             </>
           )}
         </section>
-        {showMembersPanel && (
-          <aside className="channel-members-panel">
-            <header><strong>Участники</strong><button type="button" className="ghost-icon" aria-label="Закрыть участников" data-tooltip="Закрыть" onClick={() => setShowMembersPanel(false)}><X size={15} /></button></header>
-            {membersLoading && <p className="muted">Загружаем участников…</p>}
-            {membersError && <p className="status error">{membersError}</p>}
-            {!membersLoading && !membersError && <ServerMemberManagement
-              members={serverMembers}
-              server={activeServer}
-              userId={user.id}
-              canManageMembers={canManageMembers}
-              canManageRoles={canManageRoles}
-              activeServerIdRef={activeServerIdRef}
-              setServerMembers={setServerMembers}
-              onError={setMembersError}
-            />}
-          </aside>
-        )}
+        <ServerMemberManagement visible={showMembersPanel} server={activeServer} userId={user.id}
+          onClose={() => setShowMembersPanel(false)} activeServerIdRef={activeServerIdRef} />}
       </div>
     );
   }
