@@ -1,7 +1,7 @@
 import { apiFetch } from '../../lib/api';
 import { playHearthSound } from '../../lib/sounds';
 import type { Server } from '../../types';
-import { appendUniqueMessage, appendUniqueChannelMessage } from './useMessengerSocketEvents';
+import { appendUniqueMessage, appendUniqueChannelMessage } from './message-store';
 import type { MessengerMessageActionsOptions } from './useMessengerMessageActions';
 
 type SendOptions = Pick<MessengerMessageActionsOptions,
