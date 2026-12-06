@@ -317,17 +317,20 @@ const selectActiveSubscription = db.prepare(`
 `);
 
 
-const allowedOrigins = (process.env.CLIENT_ORIGIN || process.env.CORS_ORIGIN || '')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const allowedOrigins = [...new Set(
+  [process.env.CLIENT_ORIGIN, process.env.CORS_ORIGIN]
+    .filter(Boolean)
+    .flatMap((value) => value.split(','))
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+)];
 
-// Добавляем localhost и 127.0.0.1 для Electron приложения
-if (!allowedOrigins.includes('http://localhost:4000')) {
-  allowedOrigins.push('http://localhost:4000');
-}
-if (!allowedOrigins.includes('http://127.0.0.1:4000')) {
-  allowedOrigins.push('http://127.0.0.1:4000');
+// Local origins are defaults only for development and the embedded desktop
+// server. A hosted production API accepts them only when explicitly configured
+// in CORS_ORIGIN for a desktop build that targets the hosted API.
+if (!isProduction || isDesktop) {
+  if (!allowedOrigins.includes('http://localhost:4000')) allowedOrigins.push('http://localhost:4000');
+  if (!allowedOrigins.includes('http://127.0.0.1:4000')) allowedOrigins.push('http://127.0.0.1:4000');
 }
 
 // Десктопный сервер никогда не стоит за прокси: иначе X-Forwarded-For подделывается клиентом
@@ -530,8 +533,8 @@ const upload = multer({
 // Initialize Socket.IO after session middleware
 const io = new Server(server, {
   cors: {
-    origin: process.env.NODE_ENV === 'production'
-      ? process.env.CLIENT_ORIGIN
+    origin: isProduction
+      ? allowedOrigins
       : ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:4000', 'http://127.0.0.1:4000'],
     methods: ['GET', 'POST'],
     credentials: true
