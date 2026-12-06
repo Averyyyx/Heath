@@ -94,6 +94,10 @@ export function DirectMessagesView({
     }, [virtualMessages.scrollToIndex]);
 
     useEffect(() => {
+      processedOpenMessageRef.current = null;
+    }, [activeConversationId]);
+
+    useEffect(() => {
       if (!openMessageId) {
         processedOpenMessageRef.current = null;
         return;
