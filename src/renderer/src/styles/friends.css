@@ -100,3 +100,22 @@
 .hr-developer-context-reason .hr-input {
   width: 100%;
 }
+
+.hr-developer-context-badges {
+  display: grid;
+  gap: 7px;
+  padding: 6px 10px 8px;
+}
+.hr-developer-context-badges label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.hr-developer-context-badges .hr-checkbox {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+}
