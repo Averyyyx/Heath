@@ -58,7 +58,7 @@ type WorkspaceTab = {
 type ContextState = { x: number; y: number; tabId?: string; target?: SidebarPin; server?: Server; friend?: FriendRecord } | null;
 type IncomingCallInfo = { conversationId: number; from: number; user: User; mediaType: 'audio' | 'video'; groupTitle?: string };
 type VoiceInviteInfo = { serverId: number; channelId: number; serverName: string; channelName: string; from: number; user: User };
-type DeepLinkPayload = { type: 'dm'; conversationId: number; messageId?: number } | { type: 'channel'; serverId: number; channelId: number; messageId?: number };
+type DeepLinkPayload = { type: 'dm'; conversationId: number; messageId?: number } | { type: 'channel'; serverId: number; channelId: number; messageId?: number } | { type: 'invite'; token: string };
 type ActiveCallInfo = { conversationId: number; title: string; startedAt: number; group?: boolean };
 
 const tabHome: WorkspaceTab = { id: 'home', kind: 'home', title: 'Главная', pinned: true };
@@ -424,6 +424,26 @@ export default function App() {
   useEffect(() => {
     if (!pendingDeepLink || !user || !workspaceRestored) return;
     const payload = pendingDeepLink;
+    if (payload.type === 'invite') {
+      setPendingDeepLink(null);
+      void (async () => {
+        try {
+          const response = await apiFetch(`/api/invites/${payload.token}/join`, { method: 'POST' });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.message || 'Не удалось вступить по приглашению.');
+          const joinedServer = result.server as Server;
+          setServers((current) => current.some((item) => item.id === joinedServer.id)
+            ? current.map((item) => item.id === joinedServer.id ? joinedServer : item)
+            : [...current, joinedServer]);
+          const firstTextChannel = joinedServer.channels.find((channel) => channel.type === 'text');
+          if (firstTextChannel) openChannelTab(joinedServer, firstTextChannel.id);
+          else setActiveTabId('home');
+        } catch (error) {
+          window.dispatchEvent(new CustomEvent('hearth-toast', { detail: { type: 'error', message: (error as Error).message } }));
+        }
+      })();
+      return;
+    }
     if (payload.type === 'dm') {
       const conversation = conversations.find((item) => item.id === payload.conversationId);
       if (conversation) openDmTab(conversation, false, payload.messageId);
