@@ -518,16 +518,10 @@ const io = new Server(server, {
 io.use((socket, next) => {
   sessionMiddleware(socket.request, {}, () => {
     const sessionUser = socket.request.session?.passport?.user;
-    const userId = typeof sessionUser === 'object' && sessionUser ? sessionUser.id : sessionUser;
-    const sessionAuthVersion = typeof sessionUser === 'object' && sessionUser
-      ? Number(sessionUser.authVersion)
-      : 0;
-    if (!Number.isSafeInteger(Number(userId)) || Number(userId) < 1) {
-      return next(new Error('Unauthorized'));
-    }
-    const socketAccount = selectUserById.get(Number(userId));
-    const versionMatches = socketAccount && Number(socketAccount.auth_version || 0) === sessionAuthVersion;
-    socket.user = !versionMatches || selectActiveUserBan.get(Number(userId))
+    const identity = readSessionIdentity(sessionUser);
+    if (!identity.valid) return next(new Error('Unauthorized'));
+    const socketAccount = selectUserById.get(identity.id);
+    socket.user = !isSessionVersionCurrent(sessionUser, socketAccount) || selectActiveUserBan.get(identity.id)
       ? null
       : sanitizeUser(socketAccount);
     if (!socket.user) {
@@ -543,6 +537,7 @@ const pendingVoiceInvites = new Map();
 
 
 const { sanitizeUser } = require('./utils/users');
+const { readSessionIdentity, isSessionVersionCurrent } = require('./utils/session-auth');
 
 
 const { ensureAuthenticated } = require('./middleware/auth');
@@ -626,15 +621,9 @@ passport.serializeUser((user, done) => {
 
 passport.deserializeUser((serializedUser, done) => {
   try {
-    // Numeric IDs are legacy sessions created before auth-version support. Treat them as version 0.
-    const id = typeof serializedUser === 'object' && serializedUser
-      ? Number(serializedUser.id)
-      : Number(serializedUser);
-    const authVersion = typeof serializedUser === 'object' && serializedUser
-      ? Number(serializedUser.authVersion)
-      : 0;
-    const user = Number.isSafeInteger(id) && id > 0 ? selectUserById.get(id) : null;
-    if (!user || selectActiveUserBan.get(id) || Number(user.auth_version || 0) !== authVersion) {
+    const identity = readSessionIdentity(serializedUser);
+    const user = identity.valid ? selectUserById.get(identity.id) : null;
+    if (!isSessionVersionCurrent(serializedUser, user) || selectActiveUserBan.get(identity.id)) {
       return done(null, false);
     }
     done(null, sanitizeUser(user));
