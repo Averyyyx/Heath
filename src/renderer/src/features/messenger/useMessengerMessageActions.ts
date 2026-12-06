@@ -1,4 +1,4 @@
-import type { Dispatch, MutableRefObject, SetStateAction, MouseEvent as ReactMouseEvent } from 'react';
+import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { Socket } from 'socket.io-client';
 import type { Channel, ChannelMessage, Message, Server, User } from '../../types';
 import { type MessageStore, type ChannelMessageStore } from './message-store';
