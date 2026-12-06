@@ -53,6 +53,7 @@ import { useActiveChannelAccess } from '../features/server-channels/useActiveCha
 import { CreateServerModal } from './messenger/CreateServerModal';
 import { CallOverlay } from './messenger/CallOverlay';
 import { GroupConversationActions } from './messenger/GroupConversationActions';
+import { ServerMemberManagement, type ServerMember } from './messenger/ServerMemberManagement';
 import {
   ServerSidebar,
   getMessageDayKey,
@@ -127,7 +128,7 @@ type CallState = {
 
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
 type IncomingCall = { conversationId: number; from: number; user: User; mediaType: 'audio' | 'video'; groupTitle?: string };
-type ServerMember = { id: number; user: User; role: string; nickname?: string; roles: Array<{ id: number; name: string; color: string; position: number }> };
+
 
 function appendUniqueMessage(store: MessageStore, conversationId: number, message: Message): MessageStore {
   const current = store[conversationId] || [];
@@ -203,8 +204,6 @@ export function MessengerWorkspace({
   const [pinnedPanelOpen, setPinnedPanelOpen] = useState(false);
   const [pinnedMessages, setPinnedMessages] = useState<Array<Message | ChannelMessage>>([]);
   const [membersError, setMembersError] = useState('');
-  const [memberContext, setMemberContext] = useState<{ x: number; y: number; member: ServerMember } | null>(null);
-  const [memberActionBusy, setMemberActionBusy] = useState(false);
   const pendingIncomingSignalRef = useRef<SignalData | null>(null);
   const awaitingCallAcceptRef = useRef<number | null>(null);
   const queuedCallSignalsRef = useRef<SignalData[]>([]);
@@ -708,75 +707,6 @@ export function MessengerWorkspace({
   const canManageRoles = Boolean(activeServer && hasServerPermission(
     activeServer.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES
   ));
-
-  async function toggleMemberRole(member: ServerMember, roleId: number) {
-    if (!activeServer || memberActionBusy) return;
-    const serverId = activeServer.id;
-    const role = activeServer.roles.find((item) => item.id === roleId);
-    if (!role || role.is_default || role.can_manage === false) return;
-    const assigned = member.roles.some((item) => item.id === roleId);
-    setMemberActionBusy(true);
-    setMembersError('');
-    try {
-      const response = await apiFetch(`/api/servers/${serverId}/members/${member.user.id}/roles`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roleId, action: assigned ? 'remove' : 'assign' })
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || 'Не удалось изменить роль участника.');
-      if (activeServerIdRef.current === serverId) {
-        setServerMembers(payload.members || []);
-        setMemberContext(null);
-      }
-    } catch (error) {
-      setMembersError((error as Error).message);
-    } finally {
-      setMemberActionBusy(false);
-    }
-  }
-
-  async function banServerMember(member: ServerMember) {
-    if (!activeServer || memberActionBusy) return;
-    const reason = window.prompt(`Причина блокировки @${member.user.username} (необязательно):`) || '';
-    if (!window.confirm(`Заблокировать @${member.user.username} в пространстве «${activeServer.name}»? Он не сможет вступить снова, пока блокировка не снята.`)) return;
-    const serverId = activeServer.id;
-    setMemberActionBusy(true);
-    setMembersError('');
-    try {
-      const response = await apiFetch(`/api/servers/${serverId}/members/${member.user.id}/ban`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason })
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || 'Не удалось заблокировать участника.');
-      if (activeServerIdRef.current === serverId) {
-        setServerMembers((current) => current.filter((item) => item.user.id !== member.user.id));
-        setMemberContext(null);
-      }
-    } catch (error) {
-      setMembersError((error as Error).message);
-    } finally {
-      setMemberActionBusy(false);
-    }
-  }
-
-  async function kickServerMember(member: ServerMember) {
-    if (!activeServer || memberActionBusy) return;
-    if (!window.confirm(`Исключить @${member.user.username} из пространства «${activeServer.name}»?`)) return;
-    setMemberActionBusy(true);
-    setMembersError('');
-    try {
-      const response = await apiFetch(`/api/servers/${activeServer.id}/members/${member.user.id}/kick`, { method: 'POST' });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || 'Не удалось исключить участника.');
-      setServerMembers((current) => current.filter((item) => item.user.id !== member.user.id));
-      setMemberContext(null);
-    } catch (error) {
-      setMembersError((error as Error).message);
-    } finally {
-      setMemberActionBusy(false);
-    }
-  }
 
   useActiveChannelAccess(activeServerId, activeChannelId, activeChannel, setActiveChannelId, setChannelMessages);
 
@@ -1786,26 +1716,16 @@ export function MessengerWorkspace({
             <header><strong>Участники</strong><button type="button" className="ghost-icon" aria-label="Закрыть участников" data-tooltip="Закрыть" onClick={() => setShowMembersPanel(false)}><X size={15} /></button></header>
             {membersLoading && <p className="muted">Загружаем участников…</p>}
             {membersError && <p className="status error">{membersError}</p>}
-            {!membersLoading && !membersError && <div className="channel-member-list">
-              {serverMembers.map((member) => (
-                <article key={member.id} className={`channel-member-row ${(canManageMembers || canManageRoles) && member.user.id !== user.id && member.role !== 'owner' ? 'is-manageable' : ''}`}
-                  onContextMenu={(event) => {
-                    if ((!canManageMembers && !canManageRoles) || member.user.id === user.id || member.role === 'owner') return;
-                    event.preventDefault();
-                    setMemberContext({ x: event.clientX, y: event.clientY, member });
-                  }}>
-                  <Avatar user={member.user} size={30} />
-                  <div><strong>{member.nickname || member.user.display_name || member.user.username}</strong>
-                    <small>@{member.user.username}</small>
-                    <div className="channel-member-roles">
-                      {member.role === 'owner' && <span className="owner-role">Владелец</span>}
-                      {member.roles.map((role) => <span key={role.id} style={{ color: role.color }}>{role.name}</span>)}
-                    </div>
-                  </div>
-                </article>
-              ))}
-              {serverMembers.length === 0 && <p className="muted">Список участников пуст.</p>}
-            </div>}
+            {!membersLoading && !membersError && <ServerMemberManagement
+              members={serverMembers}
+              server={activeServer}
+              userId={user.id}
+              canManageMembers={canManageMembers}
+              canManageRoles={canManageRoles}
+              activeServerIdRef={activeServerIdRef}
+              setServerMembers={setServerMembers}
+              onError={setMembersError}
+            />}
           </aside>
         )}
       </div>
@@ -1818,39 +1738,6 @@ export function MessengerWorkspace({
         {mode === 'friends' ? renderDirectMessages() : renderServerView()}
       </div>
 
-      {memberContext && (
-        <div className="message-context-backdrop" onPointerDown={() => setMemberContext(null)}>
-          <div className="hr-context-menu hr-member-context-menu" style={{
-            left: Math.max(8, Math.min(memberContext.x, window.innerWidth - 250)),
-            top: Math.max(8, Math.min(memberContext.y, window.innerHeight - 420))
-          }} onPointerDown={(event) => event.stopPropagation()}>
-            <div className="hr-member-context-heading">
-              <strong>{memberContext.member.nickname || memberContext.member.user.display_name || memberContext.member.user.username}</strong>
-              <small>@{memberContext.member.user.username}</small>
-            </div>
-            {canManageRoles && activeServer && activeServer.roles.some((role) => !role.is_default && role.can_manage !== false) && (
-              <div className="hr-member-role-actions">
-                <small>Роли участника</small>
-                {activeServer.roles.filter((role) => !role.is_default && role.can_manage !== false).map((role) => {
-                  const assigned = memberContext.member.roles.some((item) => item.id === role.id);
-                  return <button key={role.id} type="button" className="context-menu-action" disabled={memberActionBusy}
-                    aria-pressed={assigned} onClick={() => void toggleMemberRole(memberContext.member, role.id)}>
-                    <span className="hr-member-role-check">{assigned ? '✓' : '+'}</span>
-                    <span style={{ color: role.color }}>{role.name}</span>
-                    <span className="hr-member-role-state">{assigned ? 'Назначена' : 'Назначить'}</span>
-                  </button>;
-                })}
-              </div>
-            )}
-            {canManageMembers && <button type="button" className="danger" disabled={memberActionBusy} onClick={() => void kickServerMember(memberContext.member)}>
-              {memberActionBusy ? 'Выполняется…' : 'Исключить из пространства'}
-            </button>}
-            {canManageMembers && <button type="button" className="danger" disabled={memberActionBusy} onClick={() => void banServerMember(memberContext.member)}>
-              Заблокировать в пространстве
-            </button>}
-          </div>
-        </div>
-      )}
 
       {messageContext && (
         <div className="message-context-backdrop" onPointerDown={() => setMessageContext(null)}>
