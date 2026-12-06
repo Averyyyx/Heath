@@ -20,7 +20,7 @@ test('Electron migrates user data, checks updates and waits for server readiness
   assert.ok(mainPositions.every((position) => position >= 0), 'main process must configure the server before registering startup');
   assert.deepEqual(mainPositions, [...mainPositions].sort((a, b) => a - b));
 
-  const lockCheck = startupSource.indexOf('if (!gotSingleInstanceLock) return;');
+  const lockCheck = startupSource.indexOf('if (!gotSingleInstanceLock || app.isQuitting) return;');
   const migration = startupSource.indexOf("app.setPath('userData', migrateLegacyUserData(");
   assert.ok(lockCheck >= 0 && lockCheck < migration, 'the single-instance lock must be checked before profile migration');
   const activatePosition = startupSource.indexOf("app.on('activate'");
