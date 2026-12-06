@@ -917,14 +917,8 @@
 .release-notes { margin-top: 18px; padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); }
 .release-notes summary { color: var(--text); cursor: pointer; font-size: 12px; font-weight: 600; }
 .release-notes pre { max-height: 230px; margin-top: 10px; overflow: auto; color: var(--text-muted); font: 12px/1.6 var(--font-sans); white-space: pre-wrap; }
-@media (max-width: 900px) {
-  .workspace-grid.servers:has(.channel-members-panel) { grid-template-columns: minmax(180px, 230px) minmax(0, 1fr) 210px; }
-}
 @media (max-width: 640px) {
   .sidebar-user-area { padding-top: 7px; }
-  .workspace-grid.servers:has(.channel-members-panel) { grid-template-columns: minmax(0, 1fr) 180px; }
-  .workspace-grid.servers:not(.embedded-channel):has(.channel-members-panel) { grid-template-columns: 1fr 1fr; }
-  .channel-members-panel { padding: 8px 6px; }
 }
 
 /* Chat composition, safe code rendering, date markers and keyboard-friendly controls. */
