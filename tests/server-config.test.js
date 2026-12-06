@@ -57,6 +57,28 @@ test('hosted production rejects an invalid reverse-proxy trust count', () => {
   );
 });
 
+test('hosted production rejects weak or reused application secrets', () => {
+  assert.throws(
+    () => createServerConfig(hostedEnv({ SESSION_SECRET: 'too-short' }), '/app/src/server'),
+    /SESSION_SECRET with at least 32 characters/
+  );
+  assert.throws(
+    () => createServerConfig(hostedEnv({ JWT_SECRET: 'session-secret-that-is-not-a-default-value' }), '/app/src/server'),
+    /different SESSION_SECRET and JWT_SECRET/
+  );
+});
+
+test('hosted production rejects invalid Redis schemes and non-origin client URLs', () => {
+  assert.throws(
+    () => createServerConfig(hostedEnv({ REDIS_URL: 'http://redis.example.invalid' }), '/app/src/server'),
+    /REDIS_URL must use redis/
+  );
+  assert.throws(
+    () => createServerConfig(hostedEnv({ CLIENT_ORIGIN: 'https://hearth.example.invalid/app' }), '/app/src/server'),
+    /HTTPS origin without a path/
+  );
+});
+
 test('valid hosted production config uses the shared session backend and persistent paths', () => {
   const config = createServerConfig(hostedEnv(), '/app/src/server');
   assert.equal(config.isProduction, true);
