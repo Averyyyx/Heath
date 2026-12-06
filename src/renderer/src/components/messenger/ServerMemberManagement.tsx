@@ -1,5 +1,6 @@
 import { useEffect, useState, type MutableRefObject } from 'react';
 import type { Server, User } from '../../types';
+import { X } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
 import { Avatar } from '../Avatar';
@@ -130,7 +131,7 @@ export function ServerMemberManagement({ visible, server, userId, onClose, activ
   return (
     <aside className="channel-members-panel">
       <header><strong>Участники</strong><button type="button" className="ghost-icon" aria-label="Закрыть участников"
-        data-tooltip="Закрыть" onClick={onClose}>×</button></header>
+        data-tooltip="Закрыть" onClick={onClose}><X size={15} /></button></header>
       {loading && <p className="muted">Загружаем участников…</p>}
       {error && <p className="status error">{error}</p>}
       {!loading && !error && <div className="channel-member-list">
