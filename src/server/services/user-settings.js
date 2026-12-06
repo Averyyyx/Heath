@@ -29,7 +29,7 @@ function createUserSettingsService({ db, insertUserSettings, selectUserSettings,
 
   function updateUserSettingsRecord(userId, payload) {
     const allowedThemes = ['light', 'dark', 'system'];
-    const allowedAccents = ['hearth', 'graphite', 'sage', 'ocean', 'plum', 'sand', 'terracotta', 'violet'];
+    const allowedAccents = ['hearth', 'graphite', 'sage', 'ocean', 'plum', 'sand', 'terracotta', 'violet', 'ember-gradient', 'coast-gradient'];
     const theme = allowedThemes.includes(payload.theme) ? payload.theme : 'system';
     const requestedAccent = allowedAccents.includes(payload.accent) ? payload.accent : 'hearth';
     const premiumAccents = ['graphite', 'sage', 'ocean', 'plum', 'sand'];
