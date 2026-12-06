@@ -1,16 +1,11 @@
-// Адрес API.
-// Если страницу отдаёт сам сервер (Electron на http://127.0.0.1:4000, боевой деплой), API живёт на том же
-// origin — используем его. Раньше в Electron жёстко стоял http://localhost:4000, а окно открыто на
-// 127.0.0.1: это разные сайты для cookie, и сессия/сокет не работали.
-// Только в режиме `vite dev` (порт 5173) и при открытии не по http(s) берём VITE_API_BASE.
+// API origin selection.
+// VITE_API_BASE is compiled into both the browser and Electron builds. This lets
+// the desktop shell keep loading its local UI while all account data and sockets
+// connect to the shared hosted service. Without it, a page uses its own origin.
 export const API_BASE = (() => {
-  const explicitBase: string | undefined = import.meta.env.VITE_API_BASE;
-  const isElectron =
-    typeof navigator !== 'undefined' && navigator.userAgent.toLowerCase().includes('electron');
-
-  // В вебе с отдельно размещённым клиентом явный VITE_API_BASE по-прежнему главнее.
-  if (!isElectron && explicitBase) {
-    return explicitBase;
+  const configuredBase: string | undefined = import.meta.env.VITE_API_BASE;
+  if (configuredBase?.trim()) {
+    return configuredBase.trim().replace(/\/+$/, '');
   }
 
   if (typeof window !== 'undefined') {
@@ -21,7 +16,7 @@ export const API_BASE = (() => {
       return origin;
     }
   }
-  return explicitBase || 'http://localhost:4000';
+  return 'http://localhost:4000';
 })();
 
 const CSRF_HEADER = 'X-CSRF-Token';
@@ -89,4 +84,3 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
 
   return response;
 }
-
