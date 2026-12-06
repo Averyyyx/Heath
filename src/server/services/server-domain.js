@@ -10,7 +10,7 @@ function createServerDomainServices(dependencies) {
     selectFriendshipBetween, selectLastMessageForConversation, selectMemberRoles, selectMessageDeliverySummary, selectMessagePin,
     selectMessageWithAuthor, selectOverridesForChannel, selectParticipant, selectParticipants, selectRolesForServer,
     selectServerById, selectServerMember, selectServerMessageWithAuthor, selectServerSettings, selectUserById,
-    selectUserSettings, selectVoiceSessionsByChannel, serializeAttachment, server, session,
+    selectUserSettings, selectVoiceSessionByChannelAndUser, selectVoiceSessionsByChannel, deleteVoiceSession, serializeAttachment, server, session,
     updateConversationTimestamp, updateServerSettings, updateUserSettings
   } = dependencies;
 
@@ -339,13 +339,25 @@ function broadcastServerUpdate(serverId) {
   members.forEach((member) => {
     const userRoom = getUserRoom(member.user_id);
     const payload = serializeServerEntity(server, member.user_id);
-    io.to(userRoom).emit('server:upsert', { server: payload });
-    const visibleChannelIds = new Set(payload.channels.filter((channel) => channel.canView !== false).map((channel) => channel.id));
+    const serializedChannels = new Map(payload.channels.map((channel) => [channel.id, channel]));
     channels.forEach((channel) => {
-      if (!visibleChannelIds.has(channel.id)) {
+      const serialized = serializedChannels.get(channel.id);
+      const canView = Boolean(serialized && serialized.canView !== false);
+      const canConnect = channel.type !== 'voice' || (canView && serialized?.canConnect !== false);
+      if (!canView || (channel.type === 'voice' && !canConnect)) {
         io.in?.(userRoom)?.socketsLeave?.(getChannelRoom(channel.id));
       }
+      if (channel.type === 'voice' && !canConnect) {
+        const voiceSession = selectVoiceSessionByChannelAndUser.get(channel.id, member.user_id);
+        if (!voiceSession) return;
+        deleteVoiceSession.run(channel.id, member.user_id);
+        const event = { channelId: channel.id, userId: member.user_id };
+        io.to(userRoom).emit('voice:left', event);
+        io.to(getChannelRoom(channel.id)).emit('voice:left', event);
+        broadcastVoiceState(channel.id);
+      }
     });
+    io.to(userRoom).emit('server:upsert', { server: payload });
   });
 }
 
