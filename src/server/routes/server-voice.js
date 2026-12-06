@@ -78,6 +78,7 @@ function registerVoiceStateRoute(context) {
     try {
       const { channel, permissions } = ensureChannelAccess(ids.serverId, ids.channelId, req.user.id);
       if (channel.type !== 'voice') return res.status(400).json({ message: 'Канал не является голосовым.' });
+      if (!hasPermission(permissions, PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.CONNECT_VOICE)) return res.status(403).json({ message: 'Нет доступа к этому голосовому каналу.' });
       const current = selectVoiceSessionByChannelAndUser.get(ids.channelId, req.user.id);
       if (!current) return res.status(409).json({ message: 'Вы не подключены к этому голосовому каналу.' });
       const canSpeak = hasPermission(permissions, PERMISSIONS.SPEAK_VOICE);
