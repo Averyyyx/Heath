@@ -33,7 +33,7 @@
 .avatar-color-picker { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .avatar-color-picker > div:first-child { display: flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: 12px; }
 .avatar-color-options { display: flex; gap: 8px; }
-.avatar-color-options button { display: grid; width: 27px; height: 27px; place-items: center; border: 2px solid transparent; border-radius: 50%; color: white; cursor: pointer; transition: transform 120ms ease, border-color 120ms ease; }
+.avatar-color-options button { display: grid; width: 27px; height: 27px; place-items: center; border: 2px solid transparent; border-radius: 50%; color: white; cursor: pointer; transition: transform var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard); }
 .avatar-color-options button:hover { transform: scale(1.12); }
 .avatar-color-options button.selected { border-color: var(--text); }
 .welcome-content { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 32px; text-align: center; }
@@ -49,7 +49,7 @@
 .update-version-card .update-version-mark { padding: 5px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .12em; }
 .update-check-button { display: inline-flex; align-items: center; gap: 9px; }
 .update-help { max-width: 500px; margin-top: 15px; font-size: 12px; line-height: 1.6; }
-.spin { animation: hr-spin .9s linear infinite; }
+.spin { animation: hr-spin var(--motion-intro) var(--ease-linear) infinite; }
 @keyframes hr-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 900px) {
@@ -152,7 +152,7 @@
   height: 37px; align-items: center; gap: 8px; margin: 0 1px; padding: 0 10px;
   border: 1px solid var(--border); border-bottom: 0; border-radius: 8px 8px 0 0;
   background: var(--bg-secondary); color: var(--text-muted); cursor: pointer; overflow: hidden;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, opacity 180ms ease;
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), opacity var(--motion-normal) var(--ease-standard);
 }
 .hr-tab.active { background: var(--bg); color: var(--text); border-color: var(--border); }
 .hr-tab:not(.active):hover { background: var(--surface-hover); color: var(--text); }
@@ -173,14 +173,14 @@
   position: relative; display: flex; flex: 0 0 auto; min-width: 220px; max-width: 360px;
   flex-direction: column; gap: 7px; padding: 10px 8px 8px;
   border-right: 1px solid var(--border); background: var(--bg-secondary); overflow-y: auto; overflow-x: hidden;
-  transition: width 120ms ease;
+  transition: width var(--motion-fast) var(--ease-standard);
 }
 .hr-sidebar.collapsed { min-width: 0; width: 0; padding: 0; border: 0; }
 .sidebar-quick { display: flex; flex-direction: column; gap: 3px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .sidebar-quick > button {
   display: flex; min-height: 34px; align-items: center; gap: 10px; padding: 0 10px;
   border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-muted);
-  cursor: pointer; text-align: left; font-size: 12px; transition: background 120ms ease, color 120ms ease;
+  cursor: pointer; text-align: left; font-size: 12px; transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 .sidebar-quick > button:hover { background: var(--surface-hover); color: var(--text); }
 .sidebar-quick > button.active { border-color: var(--border); background: var(--surface); color: var(--text); }
@@ -207,7 +207,7 @@
   display: flex; width: 100%; min-width: 0; min-height: 32px; align-items: center; gap: 8px;
   padding: 4px 8px; border: 1px solid transparent; border-radius: 7px;
   background: transparent; color: var(--text-muted); cursor: pointer; text-align: left;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 .sidebar-row:hover { background: var(--surface-hover); color: var(--text); }
 .sidebar-row.active { border-color: var(--border); background: var(--surface-active); color: var(--text); }
@@ -246,7 +246,7 @@
 .home-action {
   display: flex; min-height: 138px; flex-direction: column; align-items: flex-start; gap: 8px; padding: 17px;
   border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--text); cursor: pointer; text-align: left;
-  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+  transition: background var(--motion-normal) var(--ease-standard), border-color var(--motion-normal) var(--ease-standard), transform var(--motion-normal) var(--ease-standard);
 }
 .home-action:hover { background: var(--surface-hover); border-color: var(--border-strong); transform: translateY(-2px); }
 .home-action > span { display: grid; width: 33px; height: 33px; place-items: center; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
@@ -274,7 +274,7 @@
 .dock-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; }
 .dock-icon {
   display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border: 0; border-radius: 8px;
-  background: transparent; color: var(--text-muted); cursor: pointer; transition: background 120ms ease, color 120ms ease;
+  background: transparent; color: var(--text-muted); cursor: pointer; transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 .dock-icon:hover { background: var(--surface-hover); color: var(--text); }
 .dock-icon.danger { color: var(--danger); background: var(--danger-soft); }
@@ -312,8 +312,8 @@
 .boot-error-screen > div { display: flex; gap: 10px; margin-top: 10px; }
 .boot-error-mark { display: grid; width: 50px; height: 50px; place-items: center; border: 1px solid var(--border); border-radius: 15px; color: var(--accent); font: 600 30px var(--font-serif); }
 .welcome-copy { display: inline-flex !important; flex-direction: column; align-items: stretch !important; width: max-content !important; max-width: calc(100vw - 40px); }
-.welcome-content h1 { animation: welcome-blur-in .9s ease both; }
-.welcome-content strong { display: block; align-self: center; animation: welcome-name-in .65s .35s ease both; }
+.welcome-content h1 { animation: welcome-blur-in var(--motion-intro) var(--ease-standard) both; }
+.welcome-content strong { display: block; align-self: center; animation: welcome-name-in var(--motion-glow) var(--motion-stagger) var(--ease-standard) both; }
 .welcome-line.center { width: 100%; transform-origin: center; }
 @keyframes welcome-blur-in { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: blur(0); } }
 @keyframes welcome-name-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -334,7 +334,7 @@
 .profile-settings .account-identity small { color: var(--text-faint); font: 12px var(--font-mono); }
 .password-strength { display: flex; align-items: center; gap: 9px; color: var(--text-muted); font-size: 12px; }
 .password-strength-track { width: 90px; height: 3px; overflow: hidden; border-radius: 3px; background: var(--border); }
-.password-strength-track i { display: block; height: 100%; background: var(--accent); transition: width 180ms ease; }
+.password-strength-track i { display: block; height: 100%; background: var(--accent); transition: width var(--motion-normal) var(--ease-standard); }
 .handle-availability.available { color: var(--success); }
 .handle-availability.taken { color: var(--danger); }
 .hr-root button { -webkit-app-region: no-drag; }
@@ -372,7 +372,7 @@
 .update-auto-download input { width: 14px; height: 14px; accent-color: var(--accent); }
 .update-progress { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .update-progress > div { flex: 1; height: 3px; overflow: hidden; border-radius: 5px; background: var(--border); }
-.update-progress > div > span { display: block; height: 100%; background: var(--accent); transition: width 160ms ease; }
+.update-progress > div > span { display: block; height: 100%; background: var(--accent); transition: width var(--motion-normal) var(--ease-standard); }
 .update-progress small { width: 34px; color: var(--text-faint); font: 12px var(--font-mono); text-align: right; }
 .release-notes { margin-top: 18px; padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); }
 .release-notes summary { color: var(--text); cursor: pointer; font-size: 12px; font-weight: 600; }
@@ -396,7 +396,7 @@
 .message-context-backdrop { position: fixed; inset: 0; z-index: 1150; }
 .message-context-backdrop .hr-context-menu { z-index: 1151; }
 .hr-context-menu button.danger { color: var(--danger); }
-.composer-code-button { display: grid; width: 32px; height: 34px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--text-muted); cursor: pointer; transition: background 120ms ease, color 120ms ease; }
+.composer-code-button { display: grid; width: 32px; height: 34px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--text-muted); cursor: pointer; transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard); }
 .composer-code-button:hover { background: var(--surface-hover); color: var(--text); }
 .composer textarea { min-height: 24px; overflow-y: auto; resize: none; line-height: 1.5; }
 .typing-indicator { min-height: 20px; padding: 2px 22px; color: var(--text-faint); font: italic 12px var(--font-serif); }
@@ -474,13 +474,13 @@
 .incoming-call-backdrop { position: fixed; inset: 78px 0 0; z-index: 1100; display: grid; place-items: center; padding: 20px; background: transparent; pointer-events: none; }
 .incoming-call-card { display: flex; width: min(360px, calc(100vw - 34px)); flex-direction: column; align-items: center; gap: 12px; padding: 22px 24px; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--surface); box-shadow: 0 18px 60px rgba(0,0,0,.38); text-align: center; pointer-events: auto; }
 .incoming-call-avatar { position: relative; display: grid; width: 78px; height: 78px; place-items: center; }
-.incoming-call-pulse { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--success) 65%, transparent); border-radius: 50%; animation: hr-call-pulse 1.8s ease-out infinite; }
+.incoming-call-pulse { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--success) 65%, transparent); border-radius: 50%; animation: hr-call-pulse var(--motion-pulse) var(--var(--ease-standard)-out) infinite; }
 .incoming-call-copy { display: flex; flex-direction: column; gap: 5px; }
 .incoming-call-copy strong { max-width: 280px; overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
 .incoming-call-copy p { color: var(--text-muted); font-size: 12px; }
 .incoming-call-card .ringtone-toggle { border: 0; background: transparent; color: var(--text-faint); cursor: pointer; font-size: 12px; }
 .incoming-call-actions { display: flex; justify-content: center; gap: 34px; margin-top: 8px; }
-.incoming-call-actions button { display: grid; width: 52px; height: 52px; place-items: center; border: 0; border-radius: 50%; color: white; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.22); transition: transform .16s ease, filter .16s ease; }
+.incoming-call-actions button { display: grid; width: 52px; height: 52px; place-items: center; border: 0; border-radius: 50%; color: white; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.22); transition: transform var(--motion-normal) var(--ease-standard), filter var(--motion-normal) var(--ease-standard); }
 .incoming-call-actions button:hover { filter: brightness(1.12); transform: translateY(-2px) scale(1.04); }
 .incoming-call-actions .call-reject { background: #d84e53; }
 .incoming-call-actions .call-accept { background: #239c6b; }
@@ -488,8 +488,8 @@
 /* Incoming messages receive a short, restrained entrance animation. */
 @keyframes hr-message-arrive { from { opacity: 0; transform: translateY(8px) scale(.994); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes hr-call-pulse { 0% { opacity: .75; transform: scale(.78); } 100% { opacity: 0; transform: scale(1.34); } }
-.message-row.message-arrived { animation: hr-message-arrive .28s cubic-bezier(.2,.8,.2,1) both; }
-.message-row.message-arrived .message-body { animation: hr-message-glow .65s ease-out both; }
+.message-row.message-arrived { animation: hr-message-arrive var(--motion-enter) var(--var(--ease-standard)-smooth) both; }
+.message-row.message-arrived .message-body { animation: hr-message-glow var(--motion-glow) var(--var(--ease-standard)-out) both; }
 @keyframes hr-message-glow { 0% { background: color-mix(in srgb, var(--accent) 17%, transparent); border-radius: 8px; } 100% { background: transparent; } }
 html[data-reduce-motion="true"] .hr-root *, html[data-reduce-motion="true"] .hr-root *::before, html[data-reduce-motion="true"] .hr-root *::after {
   animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important;
