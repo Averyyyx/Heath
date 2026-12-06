@@ -167,7 +167,7 @@ export function DirectMessagesView({
                     const authorName = message.author.display_name || message.author.username;
                     const dayChanged = !previous || getMessageDayKey(previous.created_at) !== getMessageDayKey(message.created_at);
                     return (
-                      <div key={message.id} className="virtual-message-item" data-virtual-key={message.id} ref={(node) => virtualMessages.registerRow(message.id, node)}>
+                      <div key={message.id} className="virtual-message-item" data-virtual-key={message.id} ref={virtualMessages.getRowRef(message.id)}>
                         {dayChanged && <div className="message-day-divider"><span>{getMessageDayLabel(message.created_at)}</span></div>}
                         <article id={`hr-message-${message.id}`} className={`message-row ${grouped ? 'grouped' : ''} ${animatedMessageIds.includes(`dm:${message.id}`) ? 'message-arrived' : ''}`}
                           onContextMenu={(event) => openMessageMenu(event, message, 'dm')}>
