@@ -59,7 +59,7 @@ The startup coordinator checks the single-instance lock before migrating the sha
 
 ## Updates
 
-The desktop updater checks GitHub Releases, accepts only HTTPS asset URLs from this repository's GitHub Releases, downloads the Windows setup executable within the exact published size limit, and verifies its SHA-256 digest before allowing installation. Cancellation cleans up partial files. A failed quiet installer launch falls back to the visible installer; if both launches fail, Hearth remains open and reports that manual installation is required. The installer handoff is refused if the embedded server cannot be confirmed stopped. The installer identifier remains stable so an update can replace an existing installation.
+The desktop updater checks GitHub Releases, accepts only HTTPS asset URLs from this repository's GitHub Releases, downloads the Windows setup executable within the exact published size limit, and verifies its SHA-256 digest before allowing installation. Cancellation cleans up partial files. A failed quiet installer launch falls back to the visible installer; if both launches fail, Hearth remains open and reports that manual installation is required. The installer handoff is refused if the embedded server cannot be confirmed stopped. Before process launch, `src/main/updater/state.js` atomically records the target version and installer basename under the user profile (never an absolute path); on the next startup the updater compares the installed version with that target, clears a confirmed success, or reports an interrupted handoff and avoids an automatic retry loop. The installer identifier remains stable so an update can replace an existing installation.
 
 ## Boundaries and limitations
 
