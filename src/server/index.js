@@ -213,6 +213,7 @@ const {
   insertDeveloperPremiumSubscription,
   cancelDeveloperPremiumSubscriptions,
   selectActiveUserBan,
+  incrementUserAuthVersion,
   upsertUserBan,
   deleteUserBan,
   insertAdminAuditLog,
@@ -590,7 +591,7 @@ const {
 });
 const { createAdminModerationService } = require('./services/admin-moderation');
 const { banUser, unbanUser } = createAdminModerationService({
-  db, selectUserById, selectActiveUserBan, upsertUserBan, deleteUserBan,
+  db, selectUserById, selectActiveUserBan, incrementUserAuthVersion, upsertUserBan, deleteUserBan,
   insertAdminAuditLog, deleteVoiceSessionsForUser, io, getUserRoom
 });
 
@@ -781,7 +782,7 @@ const routeContext = {
   path, processDmAttachment, processServerAttachment, randomBytes, randomUUID,
   normalizeBadges, removeFileSafe, removeRoleFromMember, sanitizeUser, selectActiveSubscription, selectAttachmentById,
   selectChannelById, selectChannelReadState, selectMessageWithAuthor, selectPremiumBalance, selectPremiumPlanById,
-  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, selectActiveUserBan, upsertUserBan, deleteUserBan, insertAdminAuditLog, listAdminAuditLog, listAdminUsers, countAdminUsers, listAdminServers, countAdminServers, banUser, unbanUser, getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, changeDeveloperEmail, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
+  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, selectActiveUserBan, incrementUserAuthVersion, upsertUserBan, deleteUserBan, insertAdminAuditLog, listAdminAuditLog, listAdminUsers, countAdminUsers, listAdminServers, countAdminServers, banUser, unbanUser, getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, changeDeveloperEmail, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
   selectServerMember, selectServerMessageWithAuthor, selectUserById, serializeChannel, serializeMessage, serializeServerEntity,
   serializeServerMessage, server, session, updateConversationRead, updatePremiumTransactionStatus,
   updateServerProfile, updateServerSettingsRecord, upload, uploadsDir, upsertChannelReadState,
