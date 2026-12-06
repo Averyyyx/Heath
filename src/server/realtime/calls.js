@@ -132,8 +132,8 @@ function registerCallHandlers(socket, context) {
         return;
       }
 
-      if (!call.invited.has(socket.user.id) || call.accepted.has(socket.user.id) ||
-          call.declined.has(socket.user.id)) return;
+      if (!call.invited.has(socket.user.id) || call.accepted.has(socket.user.id)) return;
+      if (call.declined.has(socket.user.id)) return;
       call.declined.add(socket.user.id);
 
       if (call.accepted.size === 1 && call.declined.size >= call.invited.size - 1) {
