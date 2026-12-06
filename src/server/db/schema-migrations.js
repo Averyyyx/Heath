@@ -38,6 +38,7 @@ function ensureUserColumns(db) {
   ensureColumn('is_developer', 'is_developer INTEGER DEFAULT 0');
   ensureColumn('developer_premium_enabled', 'developer_premium_enabled INTEGER DEFAULT 1');
   ensureColumn('auth_version', 'auth_version INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('badges', "badges TEXT NOT NULL DEFAULT '[]'");
 }
 
 function ensureChannelColumns(db) {
