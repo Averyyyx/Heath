@@ -218,6 +218,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
 
   useEffect(() => {
     let disposed = false;
+    let connectionVersion = 0;
     const socket = getSocket();
     const onPeers = ({ channelId, peers: remotePeers }: { channelId: number; peers: VoiceMember[] }) => {
       if (channelId !== channel.id || disposed) return;
@@ -249,6 +250,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
       if (channelId === channel.id) { if (userId === user.id) window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId, action: 'leave' } })); else closePeer(userId); }
     };
     const onSocketDisconnect = () => {
+      connectionVersion += 1;
       if (!joinedRef.current || disposed) return;
       peers.current.forEach((peer) => {
         peer.removeAllListeners();
@@ -262,6 +264,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
     const onSocketConnect = () => {
       if (disposed || !joinedRef.current || !hasJoinedOnceRef.current || reconnectInFlightRef.current) return;
       reconnectInFlightRef.current = true;
+      const attemptVersion = connectionVersion;
       void (async () => {
         try {
           const response = await apiFetch(`/api/servers/${server.id}/channels/${channel.id}/voice/join`, {
@@ -271,7 +274,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
           });
           const payload = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(payload.message || 'Не удалось восстановить голосовое подключение.');
-          if (disposed || !joinedRef.current) return;
+          if (disposed || !joinedRef.current || !socket.connected) return;
           setParticipants(payload.participants || []);
           setError('');
           socket.emit('channel:join', { serverId: server.id, channelId: channel.id });
@@ -282,6 +285,9 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
         } finally {
           reconnectInFlightRef.current = false;
           if (!disposed) setBusy(false);
+          // A second disconnect/reconnect can happen while the HTTP join is in
+          // flight. The newer connect event is coalesced; retry it here.
+          if (!disposed && socket.connected && attemptVersion !== connectionVersion) onSocketConnect();
         }
       })();
     };
