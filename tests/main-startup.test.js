@@ -11,6 +11,12 @@ function setup(overrides = {}) {
   const splash = { webContents: { send: (...args) => calls.push(['splash-status', ...args]) }, close: () => calls.push(['splash-close']) };
   const mainWindow = new EventEmitter();
   let interval;
+  const serverService = {
+    startServer: () => calls.push(['server-start']),
+    waitForServer: async () => calls.push(['server-ready-wait']),
+    markReady: () => calls.push(['server-mark-ready']),
+    stop: () => calls.push(['server-stop'])
+  };
   const app = {
     isPackaged: true, isQuitting: false,
     setPath: (...args) => calls.push(['set-path', ...args]),
@@ -28,12 +34,7 @@ function setup(overrides = {}) {
     setupIPCHandlers: () => calls.push(['ipc']),
     createSplashWindow: () => calls.push(['splash']),
     checkForUpdates: async ({ startup }) => { calls.push(['update', startup]); return { status: 'available' }; },
-    serverService: {
-      startServer: () => calls.push(['server-start']),
-      waitForServer: async () => calls.push(['server-ready-wait']),
-      markReady: () => calls.push(['server-mark-ready']),
-      stop: () => calls.push(['server-stop'])
-    },
+    serverService,
     createTray: () => calls.push(['tray']),
     createWindow: () => calls.push(['window']),
     getSplashWindow: () => splash,
@@ -47,7 +48,7 @@ function setup(overrides = {}) {
     setTimeout: () => {},
     ...overrides
   });
-  return { service, calls, handlers, app, mainWindow, splash, get interval() { return interval; } };
+  return { service, calls, handlers, app, mainWindow, splash, serverService, get interval() { return interval; } };
 }
 
 test('startup preserves migration, update, server readiness and window ordering', async () => {
@@ -132,5 +133,39 @@ test('an installer handoff stops the embedded server and skips the main window',
   await fixture.service.start();
   assert.ok(fixture.calls.some((call) => call[0] === 'server-stop'));
   assert.equal(fixture.calls.some((call) => call[0] === 'window'), false);
+  assert.equal(typeof fixture.handlers.activate, 'undefined');
+});
+
+
+test('startup exits immediately when the primary instance is already quitting', async () => {
+  const fixture = setup();
+  fixture.app.isQuitting = true;
+  await fixture.service.start();
+  assert.deepEqual(fixture.calls, []);
+  assert.equal(typeof fixture.handlers.activate, 'undefined');
+});
+
+test('startup stops after profile migration if the app begins quitting', async () => {
+  const fixture = setup();
+  fixture.app.getPath = (name) => {
+    if (name === 'appData') fixture.app.isQuitting = true;
+    return name === 'appData' ? '/appdata' : '/userdata';
+  };
+  await fixture.service.start();
+  assert.ok(fixture.calls.some((call) => call[0] === 'migrate'));
+  assert.ok(fixture.calls.some((call) => call[0] === 'set-path'));
+  assert.equal(fixture.calls.some((call) => call[0] === 'logging'), false);
+  assert.equal(fixture.calls.some((call) => call[0] === 'server-start'), false);
+});
+
+test('shutdown during server readiness does not open a startup error window', async () => {
+  const fixture = setup();
+  fixture.serverService.waitForServer = async () => {
+    fixture.app.isQuitting = true;
+    throw new Error('startup cancelled by quit');
+  };
+  await fixture.service.start();
+  assert.ok(fixture.calls.some((call) => call[0] === 'server-stop'));
+  assert.equal(fixture.calls.some((call) => call[0] === 'error-window'), false);
   assert.equal(typeof fixture.handlers.activate, 'undefined');
 });
