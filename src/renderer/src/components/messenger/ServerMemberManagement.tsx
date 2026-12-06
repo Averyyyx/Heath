@@ -34,6 +34,10 @@ export function ServerMemberManagement({ visible, server, userId, onClose, activ
   ));
 
   useEffect(() => {
+    setContext(null);
+  }, [visible, server?.id]);
+
+  useEffect(() => {
     if (!visible || !server) return;
     let cancelled = false;
     setLoading(true);
