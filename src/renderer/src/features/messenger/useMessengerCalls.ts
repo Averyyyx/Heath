@@ -5,7 +5,7 @@ import type { Conversation, User } from '../../types';
 import type { CallState, IncomingCall } from './useMessengerSocketEvents';
 import { useMessengerMediaControls } from './useMessengerMediaControls';
 import { createGroupPeerManager } from './group-call-peer-manager';
-import { createCallStartAction } from './call-start-action';
+import { startCallAction } from './call-start-action';
 import { createIncomingCallActions } from './incoming-call-actions';
 import { createEndCallAction } from './end-call-action';
 
@@ -25,7 +25,7 @@ export function useMessengerCalls(options: MessengerCallsOptions) {
   const { callState, callStateRef, setCallState, setCallError, videoInputId, micMuted = false } = options;
   const ensureGroupPeers = createGroupPeerManager(options);
   const endCall = createEndCallAction(options);
-  const startCall = createCallStartAction({ ...options, micMuted });
+  const startCall = (conversationId: number, callOptions?: { initiator?: boolean; initialSignal?: SignalData }, mediaType?: 'audio' | 'video') => startCallAction({ ...options, micMuted }, conversationId, callOptions, mediaType);
   const incomingActions = createIncomingCallActions({ ...options, startCall });
   const { toggleCamera, shareScreen } = useMessengerMediaControls({ callStateRef, setCallState, setCallError, videoInputId });
 
