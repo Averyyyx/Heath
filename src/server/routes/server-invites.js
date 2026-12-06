@@ -82,25 +82,33 @@ function register(context) {
         AND (i.max_uses = 0 OR i.uses < i.max_uses)
     `).get(hashToken(token));
     if (!invite) return res.status(404).json({ message: 'Приглашение недействительно, истекло или исчерпало лимит.' });
-    if (db.prepare('SELECT 1 FROM server_bans WHERE server_id = ? AND user_id = ?').get(invite.server_id, req.user.id)) {
-      return res.status(403).json({ message: 'Вам запрещено вступать в это пространство.' });
-    }
-    if (selectServerMember.get(invite.server_id, req.user.id)) {
-      return res.status(409).json({ message: 'Вы уже состоите в этом пространстве.' });
-    }
     try {
-      const joined = db.transaction(() => {
-        const current = db.prepare(`
-          SELECT id FROM server_invites WHERE id = ? AND revoked_at IS NULL
-            AND julianday(expires_at) > julianday('now') AND (max_uses = 0 OR uses < max_uses)
-        `).get(invite.id);
-        if (!current) return false;
+      const outcome = db.transaction(() => {
+        // Re-check all mutable access conditions inside the same transaction as the join.
+        if (db.prepare('SELECT 1 FROM server_bans WHERE server_id = ? AND user_id = ?').get(invite.server_id, req.user.id)) {
+          return 'banned';
+        }
+        if (selectServerMember.get(invite.server_id, req.user.id)) {
+          return 'member';
+        }
+
+        // Conditional increment is the single-use/limited-use reservation. If the invite
+        // expired, was revoked, or reached its cap, no membership row is created.
+        const reservation = db.prepare(`
+          UPDATE server_invites SET uses = uses + 1
+          WHERE id = ? AND revoked_at IS NULL
+            AND julianday(expires_at) > julianday('now')
+            AND (max_uses = 0 OR uses < max_uses)
+        `).run(invite.id);
+        if (!reservation.changes) return 'invalid';
+
         db.prepare('INSERT INTO server_members (server_id, user_id, role, nickname) VALUES (?, ?, ?, ?)')
           .run(invite.server_id, req.user.id, 'member', '');
-        db.prepare('UPDATE server_invites SET uses = uses + 1 WHERE id = ?').run(invite.id);
-        return true;
+        return 'joined';
       })();
-      if (!joined) return res.status(404).json({ message: 'Приглашение уже использовано или отозвано.' });
+      if (outcome === 'banned') return res.status(403).json({ message: 'Вам запрещено вступать в это пространство.' });
+      if (outcome === 'member') return res.status(409).json({ message: 'Вы уже состоите в этом пространстве.' });
+      if (outcome !== 'joined') return res.status(404).json({ message: 'Приглашение уже использовано или отозвано.' });
       broadcastServerUpdate(invite.server_id);
       const server = selectServerById.get(invite.server_id);
       return res.status(201).json({ joined: true, server: serializeServerEntity(server, req.user.id) });
