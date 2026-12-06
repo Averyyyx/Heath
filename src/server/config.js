@@ -58,7 +58,7 @@ function createServerConfig(env = process.env, baseDir = __dirname) {
     } catch {
       throw new Error('Hosted production requires a valid HTTPS CLIENT_ORIGIN.');
     }
-    if (clientUrl.protocol !== 'https:' || clientUrl.pathname !== '/' || clientUrl.search || clientUrl.hash || clientUrl.username || clientUrl.password) {
+    if (clientUrl.protocol !== 'https:' || clientUrl.origin !== env.CLIENT_ORIGIN || clientUrl.pathname !== '/' || clientUrl.search || clientUrl.hash || clientUrl.username || clientUrl.password) {
       throw new Error('Hosted production requires an HTTPS CLIENT_ORIGIN origin without a path or credentials.');
     }
     if (!Number.isInteger(trustProxy) || trustProxy < 1) {
