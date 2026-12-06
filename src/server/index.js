@@ -31,6 +31,7 @@ const { randomUUID, randomBytes } = require('crypto');
 const { SQLiteSessionStore } = require('./middleware/sqlite-session-store');
 const { isValidEmail } = require('../shared/email-validation');
 const { createAllowedOrigins } = require('./utils/origins');
+const { createHealthHandlers } = require('./utils/health');
 
 const isDeveloperBootstrapCommand = process.argv.includes('--create-developer');
 if (isDeveloperBootstrapCommand && !process.env.NODE_ENV) process.env.NODE_ENV = 'development';
@@ -355,32 +356,15 @@ app.use(cors({
   credentials: true
 }));
 
-// Platform health probes. Liveness stays cheap; readiness also verifies the
-// persistent database and the shared session backend before traffic is routed.
 let isShuttingDown = false;
-app.get('/healthz', (_req, res) => {
-  if (isShuttingDown) {
-    return res.status(503).json({ status: 'shutting_down' });
-  }
-  return res.status(200).json({ status: 'ok' });
+const healthHandlers = createHealthHandlers({
+  db,
+  redisClient,
+  useSQLiteSession,
+  isShuttingDown: () => isShuttingDown
 });
-app.get('/readyz', (_req, res) => {
-  const checks = {
-    database: false,
-    sessionStore: useSQLiteSession ? true : Boolean(redisClient?.isReady),
-    shuttingDown: isShuttingDown
-  };
-  try {
-    checks.database = db.prepare('SELECT 1 AS ok').get()?.ok === 1;
-  } catch (error) {
-    console.error('Readiness database check failed:', error.message);
-  }
-  const ready = checks.database && checks.sessionStore && !checks.shuttingDown;
-  return res.status(ready ? 200 : 503).json({
-    status: ready ? 'ready' : 'not_ready',
-    checks
-  });
-});
+app.get('/healthz', healthHandlers.liveness);
+app.get('/readyz', healthHandlers.readiness);
 
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
