@@ -66,6 +66,7 @@ export function ServerWorkspaceView({
 }: ServerWorkspaceViewProps) {
     const messageStreamRef = useRef<HTMLDivElement>(null);
     const previousScrollHeightRef = useRef<number | null>(null);
+    const processedOpenMessageRef = useRef<string | null>(null);
     const activeChannelMessagesRef = useRef(activeChannelMessages);
     const hasMoreChannelMessagesRef = useRef(hasMoreChannelMessages);
     const loadingOlderChannelMessagesRef = useRef(loadingOlderChannelMessages);
@@ -118,8 +119,15 @@ export function ServerWorkspaceView({
     }, [activeServer?.id, activeChannelId, virtualMessages.scrollToIndex]);
 
     useEffect(() => {
-      if (openMessageId) void scrollToMessage(openMessageId);
-    }, [openMessageId, activeServer?.id, activeChannelId, scrollToMessage]);
+      if (!openMessageId) {
+        processedOpenMessageRef.current = null;
+        return;
+      }
+      const requestKey = `${activeServer?.id ?? 'none'}:${activeChannelId ?? 'none'}:${openMessageId}`;
+      if (!activeChannelMessages.length || processedOpenMessageRef.current === requestKey) return;
+      processedOpenMessageRef.current = requestKey;
+      void scrollToMessage(openMessageId);
+    }, [openMessageId, activeServer?.id, activeChannelId, activeChannelMessages.length, scrollToMessage]);
 
     function handleMessageStreamScroll() {
       const stream = messageStreamRef.current;
