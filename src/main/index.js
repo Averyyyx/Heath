@@ -203,17 +203,28 @@ let shutdownPromise = null;
 app.on('before-quit', (event) => {
   // Keep Electron alive until the embedded server has actually exited. This is
   // especially important for Windows updates, where the installer replaces app files.
-  app.isQuitting = true;
   if (shutdownComplete) return;
 
   event.preventDefault();
+  app.isQuitting = true;
   if (!shutdownPromise) {
     shutdownPromise = serverService.stop()
       .catch((error) => {
         console.error('Failed to stop embedded server during shutdown:', error);
         return { stopped: false };
       })
-      .finally(() => {
+      .then((result) => {
+        if (result?.stopped === false) {
+          // Do not release files while the child server may still be using them.
+          // Keep the app alive so the user can retry or terminate it explicitly.
+          app.isQuitting = false;
+          shutdownPromise = null;
+          dialog.showErrorBox(
+            'Hearth не удалось безопасно закрыть',
+            'Встроенный сервер всё ещё работает. Hearth оставлен открытым, чтобы избежать повреждения данных и файлов. Закройте зависший процесс и повторите выход.'
+          );
+          return;
+        }
         shutdownComplete = true;
         app.quit();
       });
