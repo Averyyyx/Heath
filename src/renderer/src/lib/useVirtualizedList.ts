@@ -18,8 +18,9 @@ export function useVirtualizedList<T>(
   overscan = 8,
   itemGap = 2
 ): VirtualListResult {
-  const [scrollTop, setScrollTop] = useState(0);
+  const [, setRangeVersion] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(640);
+  const scrollTopRef = useRef(0);
   const [measurementVersion, setMeasurementVersion] = useState(0);
   const measuredHeightsRef = useRef(new Map<string, number>());
   const rowNodesRef = useRef(new Map<string, HTMLDivElement>());
@@ -47,8 +48,8 @@ export function useVirtualizedList<T>(
   itemsLengthRef.current = items.length;
   viewportHeightRef.current = viewportHeight;
 
-  const firstVisible = findVirtualIndex(offsets, scrollTop);
-  const lastVisible = findVirtualIndex(offsets, scrollTop + viewportHeight);
+  const firstVisible = findVirtualIndex(offsets, scrollTopRef.current);
+  const lastVisible = findVirtualIndex(offsets, scrollTopRef.current + viewportHeight);
   const startIndex = Math.max(0, firstVisible - overscan);
   const endIndex = Math.min(items.length, lastVisible + overscan + 1);
   const rangeRef = useRef({ startIndex, endIndex });
@@ -67,8 +68,9 @@ export function useVirtualizedList<T>(
     firstVisibleIndexRef.current = currentFirst;
     if (nextStart !== rangeRef.current.startIndex || nextEnd !== rangeRef.current.endIndex) {
       rangeRef.current = { startIndex: nextStart, endIndex: nextEnd };
-      setScrollTop(currentScrollTop);
+      setRangeVersion((version) => version + 1);
     }
+    scrollTopRef.current = currentScrollTop;
   }, [containerRef, overscan]);
 
   const registerRow = useCallback((key: number | string, node: HTMLDivElement | null) => {
