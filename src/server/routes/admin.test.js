@@ -17,7 +17,7 @@ function setup() {
   register({
     app, ensureAuthenticated: auth, ensureDeveloper: developer,
     selectUserById: { get: (id) => id === 404 ? null : ({ id, email: 'dev@hearth.invalid', username: 'hearth', display_name: 'Hearth' }) },
-    selectActiveUserBan: { get: (id) => id === 8 ? { user_id: 8, reason: 'Repeated abuse' } : null },
+    selectActiveUserBan: { get: (id) => id === 8 ? { user_id: 8, reason: 'Repeated abuse', expires_at: '2030-01-01 00:00:00' } : null },
     rotateDeveloperPassword: (_id, currentPassword) => {
       if (currentPassword !== 'current-password') { const error = new Error('current password'); error.statusCode = 403; throw error; }
       return { email: 'dev@hearth.invalid', username: 'hearth', password: 'one-time-password' };
@@ -28,10 +28,10 @@ function setup() {
     },
     getDeveloperPremiumState: () => ({ enabled: true, active: true }),
     setDeveloperPremiumEnabled: (_userId, active) => ({ enabled: active, active }),
-    banUser: ({ actorId, targetId, reason }) => {
+    banUser: ({ actorId, targetId, reason, expiresAt = null }) => {
       if (targetId === actorId) { const error = new Error('self'); error.statusCode = 400; throw error; }
       if (targetId === 9) { const error = new Error('developer'); error.statusCode = 403; throw error; }
-      return { banned: true, user_id: targetId, reason };
+      return { banned: true, user_id: targetId, reason, expires_at: expiresAt };
     },
     unbanUser: ({ targetId }) => ({ banned: false, user_id: targetId }),
     setUserBadge: ({ targetId, badge, enabled }) => ({ user_id: targetId, badges: enabled ? [badge] : [] }),
@@ -83,7 +83,7 @@ test('admin user search returns only explicitly selected safe fields', () => {
   assert.equal(result.status, 200);
   assert.equal(result.payload.total, 1);
   assert.deepEqual(result.payload.users[0], {
-    id: 7, username: 'yuna', display_name: 'Yuna', email: 'yuna@example.com', created_at: 'today', badges: ['dev'], is_banned: false, ban_reason: ''
+    id: 7, username: 'yuna', display_name: 'Yuna', email: 'yuna@example.com', created_at: 'today', badges: ['dev'], is_banned: false, ban_reason: '', ban_expires_at: null
   });
   assert.equal(JSON.stringify(result.payload).includes('password_hash'), false);
 });
@@ -124,7 +124,7 @@ test('developer can ban a regular account and the action disconnects its voice s
     params: { userId: '8' }, body: { reason: 'Repeated abuse' }
   });
   assert.equal(result.status, 200);
-  assert.deepEqual(result.payload, { banned: true, user_id: 8, reason: 'Repeated abuse' });
+  assert.deepEqual(result.payload, { banned: true, user_id: 8, reason: 'Repeated abuse', expires_at: null });
 });
 
 test('developer moderation rejects self-ban, protected accounts, and missing reasons', () => {
@@ -182,8 +182,8 @@ test('developer can inspect a user ban state without exposing private account fi
   const active = invokeWith(routes.get('GET /api/admin/users/:userId/ban'), { params: { userId: '8' } });
   const clear = invokeWith(routes.get('GET /api/admin/users/:userId/ban'), { params: { userId: '7' } });
   const missing = invokeWith(routes.get('GET /api/admin/users/:userId/ban'), { params: { userId: '404' } });
-  assert.deepEqual(active.payload, { banned: true, reason: 'Repeated abuse' });
-  assert.deepEqual(clear.payload, { banned: false, reason: '' });
+  assert.deepEqual(active.payload, { banned: true, reason: 'Repeated abuse', expires_at: '2030-01-01 00:00:00' });
+  assert.deepEqual(clear.payload, { banned: false, reason: '', expires_at: null });
   assert.equal(missing.status, 404);
   assert.equal(invokeWith(routes.get('GET /api/admin/users/:userId/ban'), { params: { userId: '0' } }).status, 400);
 });
