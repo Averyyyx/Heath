@@ -1,5 +1,7 @@
 'use strict';
 
+const { parseMessagePage } = require('../utils/message-pagination');
+
 function register(context) {
   const {
     app, broadcastConversationUpdate, createMessage, db, deleteMessagePin,
@@ -21,11 +23,12 @@ app.get('/api/conversations/:id/messages', ensureAuthenticated, (req, res) => {
     return res.status(error.statusCode || 500).json({ message: error.message });
   }
 
-  const limit = Math.min(Number(req.query.limit) || 40, 100);
-  const offset = Number(req.query.offset) || 0;
-  const rows = listMessages.all(conversationId, limit, offset);
-  const messages = rows.map(serializeMessage).reverse();
-  res.json({ messages });
+  const page = parseMessagePage(req.query, { defaultLimit: 40, maxLimit: 100 });
+  if (page.error) return res.status(400).json({ message: page.error });
+  const rows = listMessages.all(conversationId, page.beforeId, page.beforeId, page.limit + 1, page.offset);
+  const hasMore = rows.length > page.limit;
+  const messages = rows.slice(0, page.limit).map(serializeMessage).reverse();
+  return res.json({ messages, hasMore, nextBeforeId: messages[0]?.id ?? null });
 });
 
 app.post('/api/conversations/:id/delivered', ensureAuthenticated, messageLimiter, (req, res) => {
