@@ -3,7 +3,7 @@
 function createAdminModerationService(dependencies) {
   const {
     db, selectUserById, selectActiveUserBan, upsertUserBan, deleteUserBan,
-    insertAdminAuditLog, deleteVoiceSessionsForUser, io, getUserRoom
+    insertAdminAuditLog, deleteVoiceSessionsForUser, incrementUserAuthVersion, io, getUserRoom
   } = dependencies;
 
   function createError(message, statusCode) {
@@ -20,6 +20,7 @@ function createAdminModerationService(dependencies) {
 
     db.transaction(() => {
       upsertUserBan.run(targetId, reason, actorId);
+      incrementUserAuthVersion.run(targetId);
       insertAdminAuditLog.run(actorId, 'user.ban', targetId, reason);
       deleteVoiceSessionsForUser.run(targetId);
     })();
