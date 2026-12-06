@@ -28,6 +28,8 @@ Hearth is a Windows desktop messenger for developers. The application keeps its 
 
 - **Workspace data and overlays** — `features/messenger/useMessengerWorkspaceData.ts` owns conversation/workspace/message loading; `MessageContextMenu.tsx` and `IncomingCallModal.tsx` isolate the message action menu and incoming-call surface from the shell.
 
+- **Workspace lifecycle hooks** — `useMessengerCallEffects.ts`, `useMessengerReadReceipts.ts`, `useMessengerSearch.ts`, `useMessengerComposer.ts`, and `useMessengerNavigationEffects.ts` separate call-state notifications/timeouts, read receipts, search/navigation, composer resizing/code-block insertion, room joins, and workspace selection from the shell.
+
 ## Project layout
 
 - `docs` — architecture, development, release, and engineering notes.

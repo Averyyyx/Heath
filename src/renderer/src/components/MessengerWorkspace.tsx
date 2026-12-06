@@ -1,9 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { type SignalData } from 'simple-peer';
-import type { Socket } from 'socket.io-client';
-import { playHearthSound, startHearthOutgoingTone, startHearthRingtone } from '../lib/sounds';
+import { useMemo, useRef, useState } from 'react';
 import type { ChannelMessage, Conversation, Message, Server, User } from '../types';
-import { apiFetch } from '../lib/api';
 import { useMessengerSocketEvents, type CallState, type IncomingCall, type MessageStore, type ChannelMessageStore } from '../features/messenger/useMessengerSocketEvents';
 import { useMessengerCalls } from '../features/messenger/useMessengerCalls';
 import { useMessengerMessageActions } from '../features/messenger/useMessengerMessageActions';
@@ -12,6 +8,11 @@ import { ServerWorkspaceView } from '../features/messenger/ServerWorkspaceView';
 import type { ReplyTarget } from '../features/messenger/DirectMessagesView.types';
 import { useActiveChannelAccess } from '../features/server-channels/useActiveChannelAccess';
 import { useMessengerWorkspaceData } from '../features/messenger/useMessengerWorkspaceData';
+import { useMessengerCallEffects } from '../features/messenger/useMessengerCallEffects';
+import { useMessengerReadReceipts } from '../features/messenger/useMessengerReadReceipts';
+import { useMessengerSearch } from '../features/messenger/useMessengerSearch';
+import { useMessengerComposer } from '../features/messenger/useMessengerComposer';
+import { useMessengerNavigationEffects } from '../features/messenger/useMessengerNavigationEffects';
 import { MessageContextMenu, type MessageContext } from '../features/messenger/MessageContextMenu';
 import { IncomingCallModal } from '../features/messenger/IncomingCallModal';
 import { CreateServerModal } from './messenger/CreateServerModal';
@@ -122,68 +123,19 @@ export function MessengerWorkspace({
     setConversations, setActiveConversationId, setServers, setActiveServerId,
     setMessageStore, setLoadingMessages, setChannelMessages, setLoadingChannelMessages
   });
+  const { insertCodeBlock } = useMessengerComposer({
+    composerRef, channelComposerRef, composerText, channelComposer, setComposerText, setChannelComposer
+  });
 
-  useEffect(() => {
-    callStateRef.current = callState;
-  }, [callState]);
 
-  useEffect(() => {
-    setEditingChannelMessageId(null);
-    setChannelComposer('');
-    setReplyingTo(null);
-    setPinnedPanelOpen(false);
-    setPinnedMessages([]);
-  }, [activeChannelId]);
 
-  const callWasActiveRef = useRef(false);
-  useEffect(() => {
-    if (callState) {
-      callWasActiveRef.current = true;
-      const conversation = conversations.find((item) => item.id === callState.conversationId);
-      const isGroupCall = Boolean(callState.group || conversation?.type === 'group' || (conversation?.participants?.length || 0) > 2);
-      window.dispatchEvent(new CustomEvent('hearth-call-state', { detail: {
-        active: true, conversationId: callState.conversationId,
-        title: isGroupCall ? conversation?.title || 'Групповой звонок' : conversation?.counterpart?.display_name || conversation?.counterpart?.username || 'Личный звонок',
-        group: isGroupCall,
-        startedAt: callState.startedAt
-      } }));
-    } else if (callWasActiveRef.current) {
-      callWasActiveRef.current = false;
-      window.dispatchEvent(new CustomEvent('hearth-call-state', { detail: { active: false } }));
-    }
-  }, [callState, conversations]);
 
-  useEffect(() => {
-    if (!pendingIncomingCall || pendingIncomingCall.conversationId !== openConversationId) return;
-    setIncomingCall(pendingIncomingCall);
-    pendingIncomingSignalRef.current = null;
-  }, [pendingIncomingCall, openConversationId]);
 
-  useEffect(() => {
-    fetchConversations();
-    fetchServers();
-  }, []);
 
-  // Внешняя команда «открыть диалог»: подгружаем список (диалог мог быть только что создан)
-  // и делаем его активным в разделе личных сообщений.
-  useEffect(() => {
-    if (!openConversationId) return;
-    setMode('friends');
-    setActiveConversationId(openConversationId);
-    fetchConversations();
-  }, [openConversationId]);
 
-  useEffect(() => {
-    if (!openServerId) return;
-    setMode('servers');
-    setActiveServerId(openServerId);
-  }, [openServerId]);
 
-  useEffect(() => {
-    if (!openChannelId) return;
-    setMode('servers');
-    setActiveChannelId(openChannelId);
-  }, [openChannelId]);
+
+
 
   const {
     ensureGroupPeers, startCall, acceptIncomingCall, rejectIncomingCall,
@@ -203,80 +155,20 @@ export function MessengerWorkspace({
     setActiveServerId, setActiveChannelId, setShowMembersPanel, setMode,
     setChannelMessages, setPinnedMessages, ensureGroupPeers, endCall, activeChannelId
   });
+  useMessengerCallEffects({
+    callState, callStateRef, conversations, pendingIncomingCall, openConversationId,
+    incomingCall, setIncomingCall, pendingIncomingSignalRef, socketRef,
+    onIncomingCallHandled, ringtoneMuted, setCallError, endCall
+  });
 
-  useEffect(() => {
-    if (!isActive) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
-        event.preventDefault();
-        setMessageSearchOpen(true);
-      }
-      if (event.key === 'Escape' && messageSearchOpen) setMessageSearchOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isActive, messageSearchOpen]);
 
-  useEffect(() => {
-    if (!incomingCall) return;
-    const conversationId = incomingCall.conversationId;
-    const timeout = window.setTimeout(() => {
-      socketRef.current?.emit('call:timeout', { conversationId });
-      pendingIncomingSignalRef.current = null;
-      setIncomingCall((current) => current?.conversationId === conversationId ? null : current);
-      playHearthSound('call-ended');
-      onIncomingCallHandled?.();
-    }, 45000);
-    return () => window.clearTimeout(timeout);
-  }, [incomingCall?.conversationId]);
 
-  useEffect(() => {
-    if (!callState?.initiator || callState.remoteStream) return;
-    const conversationId = callState.conversationId;
-    const timeout = window.setTimeout(() => {
-      const current = callStateRef.current;
-      if (!current || current.conversationId !== conversationId || current.remoteStream) return;
-      socketRef.current?.emit('call:timeout', { conversationId });
-      setCallError('Нет ответа');
-      endCall(false);
-    }, 45000);
-    return () => window.clearTimeout(timeout);
-  }, [callState?.conversationId, callState?.initiator, Boolean(callState?.remoteStream)]);
 
-  useEffect(() => {
-    if (!incomingCall || ringtoneMuted) return;
-    return startHearthRingtone();
-  }, [incomingCall, ringtoneMuted]);
 
-  useEffect(() => {
-    if (!callState?.initiator || callState.remoteStream) return;
-    return startHearthOutgoingTone();
-  }, [callState?.conversationId, callState?.initiator, Boolean(callState?.remoteStream)]);
 
-  useEffect(() => {
-    if (!activeConversationId || !socketRef.current) return;
-    socketRef.current.emit('conversation:join', activeConversationId);
-    loadMessages(activeConversationId);
-  }, [activeConversationId]);
 
-  useEffect(() => {
-    if (!activeServerId || !socketRef.current) return;
-    socketRef.current.emit('server:join', activeServerId);
-  }, [activeServerId]);
 
-  useEffect(() => {
-    if (!socketRef.current || !activeChannelId || !activeServerId) return;
-    const socket = socketRef.current;
-    socket.emit('channel:join', { serverId: activeServerId, channelId: activeChannelId });
-    loadChannelMessages(activeServerId, activeChannelId);
-    const previousChannel = previousChannelRef.current;
-    previousChannelRef.current = activeChannelId;
-    return () => {
-      if (previousChannel) {
-        socket.emit('channel:leave', previousChannel);
-      }
-    };
-  }, [activeServerId, activeChannelId]);
+
 
 
   const activeConversation = useMemo(
@@ -286,74 +178,10 @@ export function MessengerWorkspace({
 
   const activeMessages = activeConversationId ? messageStore[activeConversationId] || [] : [];
 
-  useEffect(() => {
-    setReplyingTo(null);
-    setPinnedPanelOpen(false);
-    setPinnedMessages([]);
-  }, [activeConversationId]);
 
-  useEffect(() => {
-    if (editingMessageId === null) return;
-    setEditingMessageId(null);
-    setComposerText('');
-    setUploadFile(null);
-  }, [activeConversationId]);
 
-  useEffect(() => {
-    const latestMessage = activeMessages[activeMessages.length - 1];
-    if (!activeConversationId || !isActive || !latestMessage) return;
-    const previousReadId = lastReadSentRef.current[activeConversationId] || 0;
-    if (latestMessage.id <= previousReadId) return;
 
-    lastReadSentRef.current[activeConversationId] = latestMessage.id;
-    void apiFetch(`/api/conversations/${activeConversationId}/read`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messageId: latestMessage.id })
-    }).then((response) => {
-      if (!response.ok && lastReadSentRef.current[activeConversationId] === latestMessage.id) {
-        lastReadSentRef.current[activeConversationId] = previousReadId;
-      }
-    }).catch(() => {
-      if (lastReadSentRef.current[activeConversationId] === latestMessage.id) {
-        lastReadSentRef.current[activeConversationId] = previousReadId;
-      }
-    });
-  }, [activeConversationId, activeMessages, isActive]);
 
-  useEffect(() => {
-    const element = composerRef.current;
-    if (!element) return;
-    element.style.height = 'auto';
-    element.style.height = Math.min(element.scrollHeight, 192) + 'px';
-  }, [composerText]);
-
-  useEffect(() => {
-    const element = channelComposerRef.current;
-    if (!element) return;
-    element.style.height = 'auto';
-    element.style.height = Math.min(element.scrollHeight, 192) + 'px';
-  }, [channelComposer]);
-
-  function insertCodeBlock(channel = false) {
-    const ref = channel ? channelComposerRef : composerRef;
-    const setter = channel ? setChannelComposer : setComposerText;
-    const current = channel ? channelComposer : composerText;
-    const element = ref.current;
-    const start = element?.selectionStart ?? current.length;
-    const end = element?.selectionEnd ?? current.length;
-    const selected = current.slice(start, end);
-    const wrapper = ['```', selected, '```'].join('\n');
-    const next = current.slice(0, start) + wrapper + current.slice(end);
-    setter(next);
-    window.requestAnimationFrame(() => {
-      if (!element) return;
-      element.focus();
-      const caret = start + wrapper.length;
-      element.setSelectionRange(caret, caret);
-    });
-  }
-  const activeServer = useMemo(
     () => servers.find((server) => server.id === activeServerId) || null,
     [servers, activeServerId]
   );
@@ -364,56 +192,33 @@ export function MessengerWorkspace({
   );
   const activeChannelMessages = activeChannelId ? channelMessages[activeChannelId] || [] : [];
 
+  useMessengerNavigationEffects({
+    openConversationId, openServerId, openChannelId, activeConversationId, activeServerId,
+    activeChannelId, activeServer, editingMessageId, fetchConversations, fetchServers,
+    loadMessages, loadChannelMessages, socketRef, previousChannelRef, setMode,
+    setActiveConversationId, setActiveServerId, setActiveChannelId,
+    setEditingChannelMessageId, setChannelComposer, setReplyingTo, setPinnedPanelOpen,
+    setPinnedMessages, setEditingMessageId, setComposerText, setUploadFile
+  });
+
+
+
 
   useActiveChannelAccess(activeServerId, activeChannelId, activeChannel, setActiveChannelId, setChannelMessages);
 
-  useEffect(() => {
-    const latestMessage = activeChannelMessages[activeChannelMessages.length - 1];
-    if (mode !== 'servers' || !activeServerId || !activeChannelId || !isActive || !latestMessage) return;
-    const previousReadId = lastChannelReadSentRef.current[activeChannelId] || 0;
-    if (latestMessage.id <= previousReadId) return;
-    lastChannelReadSentRef.current[activeChannelId] = latestMessage.id;
-    void apiFetch(`/api/servers/${activeServerId}/channels/${activeChannelId}/read`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messageId: latestMessage.id })
-    }).then((response) => {
-      if (!response.ok && lastChannelReadSentRef.current[activeChannelId] === latestMessage.id) {
-        lastChannelReadSentRef.current[activeChannelId] = previousReadId;
-      }
-    }).catch(() => {
-      if (lastChannelReadSentRef.current[activeChannelId] === latestMessage.id) {
-        lastChannelReadSentRef.current[activeChannelId] = previousReadId;
-      }
-    });
-  }, [mode, activeServerId, activeChannelId, activeChannelMessages, isActive]);
-  const messageSearchItems = useMemo(() => activeChannel ? activeChannelMessages : activeMessages, [activeChannel, activeChannelMessages, activeMessages]);
-  const messageSearchResults = useMemo(() => {
-    const query = messageSearchQuery.trim().toLocaleLowerCase('ru-RU');
-    if (!query) return [];
-    return messageSearchItems.filter((message) => `${message.author.display_name || message.author.username} ${message.content || ''}`.toLocaleLowerCase('ru-RU').includes(query)).slice(0, 20);
-  }, [messageSearchItems, messageSearchQuery]);
+  useMessengerReadReceipts({
+    activeMessages, activeConversationId, isActive, lastReadSentRef,
+    mode, activeServerId, activeChannelId, activeChannelMessages, lastChannelReadSentRef
+  });
+  const { messageSearchResults } = useMessengerSearch({
+    isActive, messageSearchOpen, setMessageSearchOpen, messageSearchQuery,
+    activeChannel, activeChannelMessages, activeMessages, openMessageId,
+    mode, activeConversationId, activeServerId, activeChannelId
+  });
 
-  useEffect(() => {
-    if (!openMessageId) return;
-    const exists = activeMessages.some((message) => message.id === openMessageId)
-      || activeChannelMessages.some((message) => message.id === openMessageId);
-    if (!exists) return;
-    const frame = window.requestAnimationFrame(() => {
-      document.getElementById(mode === 'friends' ? `hr-message-${openMessageId}` : `hr-channel-message-${openMessageId}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [openMessageId, activeMessages.length, activeChannelMessages.length, mode, activeConversationId, activeServerId, activeChannelId]);
 
-  useEffect(() => {
-    if (!activeServer) return;
-    const channels = activeServer.channels || [];
-    const currentExists = channels.some((channel) => channel.id === activeChannelId);
-    if (currentExists) return;
-    const firstText = channels.find((channel) => channel.type === 'text');
-    setActiveChannelId(firstText?.id ?? null);
-  }, [activeServer, activeChannelId, openChannelId]);
+
+
 
   const {
     toggleMessagePin, togglePinnedPanel, toggleMessageReaction, deleteMessage,
