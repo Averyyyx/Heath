@@ -89,6 +89,7 @@ export type MessageAuthor = {
   avatar_color?: string;
   avatar_preset?: number | null;
   badges?: string[];
+  is_banned?: boolean;
 };
 
 export type MessageReaction = {
@@ -102,7 +103,7 @@ export type MessagePin = { pinned_at: string; pinned_by: number };
 export type MessageReply = {
   id: number;
   content: string;
-  author: Pick<MessageAuthor, 'id' | 'username' | 'display_name'>;
+  author: Pick<MessageAuthor, 'id' | 'username' | 'display_name' | 'is_banned'>;
 };
 
 export type MessageDelivery = { delivered_count: number; recipient_count: number };
