@@ -1,0 +1,194 @@
+import { Fragment, type MouseEvent as ReactMouseEvent, type MutableRefObject } from 'react';
+import { Plus, Hash, Search, Pin, Users, Settings, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
+import type { Channel, ChannelMessage, Message, Server, User } from '../../types';
+import { Avatar } from '../../components/Avatar';
+import { Button, Input, Textarea } from '../../components/ui';
+import { ServerMemberManagement } from '../../components/messenger/ServerMemberManagement';
+import { ServerSidebar, getMessageDayKey, getMessageDayLabel, MessageReactions, MessageReplyPreview, MessageContent, AttachmentPreview } from '../../components/messenger/MessageComponents';
+import type { ReplyTarget } from './DirectMessagesView.types';
+
+type ServerWorkspaceViewProps = {
+  servers: Server[];
+  setShowCreateServer: (show: boolean) => void;
+  showChannelSidebar: boolean;
+  activeServer: Server | null;
+  activeChannelId: number | null;
+  setActiveChannelId: (id: number | null) => void;
+  onOpenSettings?: () => void;
+  activeChannel: Channel | null;
+  setMessageSearchOpen: (open: boolean) => void;
+  setMessageSearchQuery: (query: string) => void;
+  pinnedPanelOpen: boolean;
+  togglePinnedPanel: (kind: 'dm' | 'channel') => Promise<void>;
+  showMembersPanel: boolean;
+  setShowMembersPanel: (show: boolean | ((current: boolean) => boolean)) => void;
+  pinnedMessages: Array<Message | ChannelMessage>;
+  setPinnedPanelOpen: (open: boolean) => void;
+  loadingChannelMessages: boolean;
+  activeChannelMessages: ChannelMessage[];
+  animatedMessageIds: string[];
+  openMessageMenu: (event: ReactMouseEvent, message: ChannelMessage, kind: 'dm' | 'channel') => void;
+  user: User;
+  toggleMessageReaction: (message: ChannelMessage, kind: 'dm' | 'channel', emoji: string) => Promise<void>;
+  replyingTo: ReplyTarget;
+  setReplyingTo: (target: ReplyTarget) => void;
+  editingChannelMessageId: number | null;
+  setEditingChannelMessageId: (id: number | null) => void;
+  setChannelComposer: (value: string) => void;
+  channelComposer: string;
+  channelComposerRef: { current: HTMLTextAreaElement | null };
+  insertCodeBlock: (channel?: boolean) => void;
+  handleSendChannelMessage: () => Promise<void>;
+  setChannelUpload: (file: File | null) => void;
+  channelUpload: File | null;
+  activeServerIdRef: MutableRefObject<number | null>;
+};
+
+export function ServerWorkspaceView({
+  servers, setShowCreateServer, showChannelSidebar, activeServer, activeChannelId,
+  setActiveChannelId, onOpenSettings, activeChannel, setMessageSearchOpen,
+  setMessageSearchQuery, pinnedPanelOpen, togglePinnedPanel, showMembersPanel,
+  setShowMembersPanel, pinnedMessages, setPinnedPanelOpen, loadingChannelMessages,
+  activeChannelMessages, animatedMessageIds, openMessageMenu, user,
+  toggleMessageReaction, replyingTo, setReplyingTo, editingChannelMessageId,
+  setEditingChannelMessageId, setChannelComposer, channelComposer,
+  channelComposerRef, insertCodeBlock, handleSendChannelMessage, setChannelUpload,
+  channelUpload, activeServerIdRef
+}: ServerWorkspaceViewProps) {
+    if (servers.length === 0) {
+      return (
+        <div className="empty-state">
+          <h2>Добро пожаловать в Hearth</h2>
+          <p>Создайте первое пространство для команды, проекта или сообщества.</p>
+          <button className="primary" onClick={() => setShowCreateServer(true)}>
+            <Plus size={16} />
+            Создать пространство
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className={'workspace-grid servers ' + (showChannelSidebar ? '' : 'embedded-channel')}>
+        <section className="channel-column">
+          {activeServer ? (
+            <ServerSidebar
+              server={activeServer}
+              activeChannelId={activeChannelId}
+              onSelectChannel={setActiveChannelId}
+              onOpenSettings={onOpenSettings}
+            />
+          ) : (
+            <div className="muted">Выберите пространство из списка слева.</div>
+          )}
+        </section>
+        <section className="chat-window">
+          {!activeChannel && <p className="muted">Выберите канал, чтобы начать общение.</p>}
+          {activeChannel && (
+            <>
+              <header className="chat-header">
+                <div className="title">
+                  <Hash size={14} />
+                  {activeChannel.name}
+                  <small>{activeChannel.topic}</small>
+                </div>
+                <div className="chat-actions">
+                  <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={() => { setMessageSearchOpen(true); setMessageSearchQuery(''); }} data-tooltip="Поиск по сообщениям (Ctrl+F)" aria-label="Поиск по сообщениям"><Search size={16} />Поиск</Button>
+                  <Button type="button" variant="ghost" size="sm" className={pinnedPanelOpen ? 'active chat-action' : 'chat-action'} onClick={() => void togglePinnedPanel('channel')} data-tooltip="Закреплённые сообщения"><Pin size={16} />Закреплённые</Button>
+                  <Button type="button" variant="ghost" size="sm" className={showMembersPanel ? 'active chat-action' : 'chat-action'} onClick={() => setShowMembersPanel((value) => !value)} data-tooltip="Показать участников" aria-label="Показать участников">
+                    <Users size={16} />Участники
+                  </Button>
+                  {onEditChannel && <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={onEditChannel} data-tooltip="Настройки канала" aria-label="Настройки канала"><Settings size={16} />Канал</Button>}
+                </div>
+              </header>
+              {pinnedPanelOpen && <div className="pinned-messages-panel">
+                <strong>Закреплённые сообщения</strong>
+                {pinnedMessages.length ? pinnedMessages.map((pin) => <button className="pinned-message-item" key={pin.id} type="button" onClick={() => { setPinnedPanelOpen(false); document.getElementById(`hr-channel-message-${pin.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
+                  <span>{pin.author.display_name || pin.author.username}</span><small>{pin.content || 'Вложение'}</small>
+                </button>) : <p>Пока ничего не закреплено.</p>}
+              </div>}
+              <div className="message-stream">
+                {loadingChannelMessages && <p className="muted">Загружаем…</p>}
+                {!loadingChannelMessages &&
+                  activeChannelMessages.map((message, index) => {
+                    const previous = activeChannelMessages[index - 1];
+                    const grouped = Boolean(previous && previous.author.id === message.author.id &&
+                      new Date(message.created_at).getTime() - new Date(previous.created_at).getTime() < 5 * 60 * 1000);
+                    const authorName = message.author.display_name || message.author.username;
+                    const dayChanged = !previous || getMessageDayKey(previous.created_at) !== getMessageDayKey(message.created_at);
+                    return (
+                      <Fragment key={message.id}>
+                        {dayChanged && <div className="message-day-divider"><span>{getMessageDayLabel(message.created_at)}</span></div>}
+                        <article id={`hr-channel-message-${message.id}`} className={`message-row ${grouped ? 'grouped' : ''} ${animatedMessageIds.includes(`channel:${message.id}`) ? 'message-arrived' : ''}`}
+                          onContextMenu={(event) => openMessageMenu(event, message, 'channel')}>
+                          {grouped ? <span className="message-avatar-spacer" /> : <Avatar user={message.author} size={34} />}
+                          <div className="message-body">
+                            {!grouped && <header><strong>{authorName}</strong><time data-tooltip={new Date(message.created_at).toLocaleString('ru-RU')}>{new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></header>}
+                            {message.reply_to && <MessageReplyPreview replyTo={message.reply_to} onClick={() => document.getElementById(`hr-channel-message-${message.reply_to!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />}
+                            {message.content && <MessageContent content={message.content} />}
+                            {message.pin && <small className="message-pinned-label"><Pin size={11} />Закреплено</small>}
+                            {message.author.id === user.id && message.read_receipt && message.read_receipt.read_count > 0 && <small className="message-read-receipt">Прочитано {message.read_receipt.read_count}/{message.read_receipt.member_count}</small>}
+                            {message.attachment && <AttachmentPreview attachment={message.attachment} />}
+                            <MessageReactions reactions={message.reactions || []} userId={user.id} onToggle={(emoji) => void toggleMessageReaction(message, 'channel', emoji)} />
+                          </div>
+                        </article>
+                      </Fragment>
+                    );
+                  })}
+              </div>
+              {replyingTo?.kind === 'channel' && (
+                <div className="composer-editing-banner composer-replying-banner">
+                  <span>Ответ для {replyingTo.message.author.display_name || replyingTo.message.author.username}: {replyingTo.message.content || 'Вложение'}</span>
+                  <button type="button" className="link" onClick={() => setReplyingTo(null)}>Отмена</button>
+                </div>
+              )}
+              {editingChannelMessageId !== null && (
+                <div className="composer-editing-banner">
+                  <span>Редактирование сообщения</span>
+                  <button type="button" className="link" onClick={() => { setEditingChannelMessageId(null); setChannelComposer(''); }}>Отмена</button>
+                </div>
+              )}
+
+              <div className="composer">
+                <label className="file-pill">
+                  <Paperclip size={16} />
+                  <Input
+                    type="file"
+                    hidden
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) setChannelUpload(file);
+                    }}
+                  />
+                </label>
+                <button type="button" className="composer-code-button" data-tooltip="Вставить блок кода" aria-label="Вставить блок кода" onClick={() => insertCodeBlock(true)}><Code size={16} /></button>
+                <Textarea
+                  ref={channelComposerRef}
+                  placeholder={`Сообщение #${activeChannel.name}`}
+                  value={channelComposer}
+                  onChange={(event) => setChannelComposer(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void handleSendChannelMessage(); } }}
+                  onPaste={(event) => { const file = Array.from(event.clipboardData.files)[0]; if (file) { event.preventDefault(); setChannelUpload(file); } }}
+                  rows={1}
+                />
+                <button className="primary tiny" onClick={handleSendChannelMessage}>
+                  <SendHorizontal size={16} />
+                </button>
+              </div>
+              {channelUpload && (
+                <div className="upload-preview">
+                  <ImageIcon size={16} />
+                  <span>{channelUpload.name}</span>
+                  <button className="link" onClick={() => setChannelUpload(null)}>
+                    Удалить
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+        <ServerMemberManagement visible={showMembersPanel} server={activeServer} userId={user.id}
+          onClose={() => setShowMembersPanel(false)} activeServerIdRef={activeServerIdRef} />
+      </div>
+    );
+}
