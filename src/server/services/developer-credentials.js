@@ -4,7 +4,7 @@ function createDeveloperCredentialsService(dependencies) {
   const {
     db, randomBytes, bcrypt, selectUserById, selectUserByEmail,
     updatePasswordHash, updateUserEmail, insertAdminAuditLog,
-    isValidEmail, configuredPassword = ''
+    isValidEmail
   } = dependencies;
 
   function requireCurrentPassword(userId, currentPassword) {
@@ -12,11 +12,6 @@ function createDeveloperCredentialsService(dependencies) {
     if (!account || !account.is_developer) {
       const error = new Error('Защищённая учётная запись разработчика не найдена.');
       error.statusCode = 404;
-      throw error;
-    }
-    if (configuredPassword) {
-      const error = new Error('Пароль управляется переменной окружения. Измените конфигурацию и выполните перезапуск.');
-      error.statusCode = 409;
       throw error;
     }
     if (typeof currentPassword !== 'string' || !account.password_hash ||
