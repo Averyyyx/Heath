@@ -63,6 +63,27 @@ test('active Hearth Plus subscribers can save premium palettes', () => {
 });
 
 
+test('background URL and reduced-motion preferences persist and round-trip', () => {
+  const { updateUserSettingsRecord, writes } = setup();
+  const result = updateUserSettingsRecord(7, {
+    theme: 'dark', accent: 'hearth',
+    background_url: '  https://cdn.example.test/hearth.jpg  ',
+    reduce_motion: true
+  });
+  assert.equal(result.background_url, 'https://cdn.example.test/hearth.jpg');
+  assert.equal(result.reduce_motion, true);
+  assert.equal(writes[0][2], 'https://cdn.example.test/hearth.jpg');
+  assert.equal(writes[0][3], 1);
+});
+
+test('user settings reject unsafe background schemes and malformed accessibility values', () => {
+  const { updateUserSettingsRecord, writes } = setup();
+  assert.throws(() => updateUserSettingsRecord(7, { background_url: 'javascript:alert(1)' }), { statusCode: 400 });
+  assert.throws(() => updateUserSettingsRecord(7, { background_url: 12 }), { statusCode: 400 });
+  assert.throws(() => updateUserSettingsRecord(7, { reduce_motion: 'yes' }), { statusCode: 400 });
+  assert.equal(writes.length, 0);
+});
+
 test('expired Hearth Plus subscriptions do not unlock premium palettes', () => {
   let subscriptionQuery = '';
   const writes = [];
