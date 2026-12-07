@@ -123,12 +123,14 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
       }
     });
     peer.on('close', () => {
-      closePeer(peerId);
+      closePeer(peerId, true);
+      peerRecoveryInFlight.current.delete(peerId);
       restartPeerRef.current(peerId, socket);
     });
     peer.on('error', (reason) => {
       setError(reason.message || 'Ошибка голосового соединения. Восстанавливаем связь…');
-      closePeer(peerId);
+      closePeer(peerId, true);
+      peerRecoveryInFlight.current.delete(peerId);
       restartPeerRef.current(peerId, socket);
     });
     const display = screenRef.current;
