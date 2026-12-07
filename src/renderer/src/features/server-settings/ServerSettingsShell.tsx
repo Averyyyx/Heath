@@ -37,13 +37,13 @@ export function ServerSettingsShell({ items, activeCategory, onCategoryChange, h
           {!filteredItems.length && <p className="hr-server-settings-no-results">Ничего не найдено</p>}
         </nav>
       </aside>
-      <main className="hr-server-settings-content">
+      <div className="hr-server-settings-content">
         {hasUnsavedChanges && <div className="hr-unsaved-settings" role="status">
           <AlertCircle size={16} /><strong>Есть несохранённые изменения</strong>
           <span>Сохрани изменения перед тем, как покинуть раздел.</span>
         </div>}
         {children}
-      </main>
+      </div>
     </div>
   );
 }
