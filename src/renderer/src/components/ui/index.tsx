@@ -1,4 +1,4 @@
-import { Children, forwardRef, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
+import { Children, forwardRef, isValidElement, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, InputHTMLAttributes, KeyboardEvent, ReactElement, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 
@@ -31,6 +31,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
     'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy,
     'aria-invalid': ariaInvalid, form
   } = props;
+  const listboxId = useId();
   const rootRef = useRef<HTMLSpanElement>(null);
   const nativeRef = useRef<HTMLSelectElement>(null);
   const [open, setOpen] = useState(false);
@@ -83,8 +84,10 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
       } else moveActive(event.key === 'ArrowDown' ? 1 : -1);
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      if (!open) setOpen(true);
-      else chooseOption(activeIndex);
+      if (!open) {
+        setOpen(true);
+        setActiveIndex(selectedIndex >= 0 ? selectedIndex : options.findIndex((option) => !option.disabled));
+      } else chooseOption(activeIndex);
     } else if (event.key === 'Escape' && open) {
       event.preventDefault();
       setOpen(false);
@@ -104,12 +107,12 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
       {children}
     </select>
     <button id={id} type="button" className={`hr-select hr-select-trigger ${className}`} disabled={disabled}
-      role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}
+      role="combobox" aria-haspopup="listbox" aria-controls={listboxId} aria-expanded={open} aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy} aria-describedby={ariaDescribedBy} aria-invalid={ariaInvalid}
       onClick={toggleOpen} onKeyDown={handleKeyDown}>
       <span>{selected?.label ?? options[0]?.label ?? 'Выбрать…'}</span><ChevronDown size={15} aria-hidden="true" />
     </button>
-    {open && <div className="hr-select-menu" role="listbox" aria-label={ariaLabel || 'Варианты'}>
+    {open && <div id={listboxId} className="hr-select-menu" role="listbox" aria-label={ariaLabel || 'Варианты'}>
       {options.map((option, index) => <button key={option.value + '-' + index} type="button" role="option"
         aria-selected={option.value === currentValue} className={`hr-select-option ${index === activeIndex ? 'active' : ''}`}
         disabled={option.disabled} onMouseEnter={() => setActiveIndex(index)} onClick={() => chooseOption(index)}>
