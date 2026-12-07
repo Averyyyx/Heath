@@ -34,6 +34,7 @@ function createAttachmentService({
         })
         .catch((error) => {
           logger.warn('ClamAV initialization failed:', error.message);
+          clamScannerPromise = null;
           return null;
         });
     }
@@ -42,12 +43,24 @@ function createAttachmentService({
 
   async function scanUploadedFile(filePath) {
     const scanner = await initClamScanner();
-    if (!scanner) return true;
+    if (!scanner) {
+      if (env.NODE_ENV === 'production' && env.ALLOW_UNSCANNED_UPLOADS !== 'true') {
+        const error = new Error('File scanning is temporarily unavailable. Try again later.');
+        error.statusCode = 503;
+        throw error;
+      }
+      return true;
+    }
     try {
       const { isInfected } = await scanner.isInfected(filePath);
       return !isInfected;
     } catch (error) {
       logger.warn('ClamAV scan error:', error.message);
+      if (env.NODE_ENV === 'production' && env.ALLOW_UNSCANNED_UPLOADS !== 'true') {
+        const unavailable = new Error('File scanning is temporarily unavailable. Try again later.');
+        unavailable.statusCode = 503;
+        throw unavailable;
+      }
       return true;
     }
   }
