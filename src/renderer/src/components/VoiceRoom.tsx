@@ -62,11 +62,22 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
   const joinedRef = useRef(false);
   const hasJoinedOnceRef = useRef(false);
   const reconnectInFlightRef = useRef(false);
+  const peerRecoveryTimers = useRef(new Map<number, number>());
+  const peerRecoveryAttempts = useRef(new Map<number, number>());
+  const peerRecoveryInFlight = useRef(new Set<number>());
+  const restartPeerRef = useRef<(peerId: number, socket: ReturnType<typeof getSocket>) => void>(() => {});
   const audioRefs = useRef<Record<number, HTMLAudioElement | null>>({});
   const analyserFrame = useRef<number | null>(null);
   const peerLatency = useVoicePeerLatency(peers, joinedAt !== null);
 
-  const closePeer = useCallback((peerId: number) => {
+  const closePeer = useCallback((peerId: number, preserveRecovery = false) => {
+    const timer = peerRecoveryTimers.current.get(peerId);
+    if (timer !== undefined) window.clearTimeout(timer);
+    peerRecoveryTimers.current.delete(peerId);
+    if (!preserveRecovery) {
+      peerRecoveryInFlight.current.delete(peerId);
+      peerRecoveryAttempts.current.delete(peerId);
+    }
     const peer = peers.current.get(peerId);
     if (peer) {
       peer.removeAllListeners();
@@ -87,12 +98,38 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
     if (!stream) return null;
     const peer = new SimplePeer({ initiator, trickle: true, stream, config: getIceConfig() });
     peers.current.set(peerId, peer);
+    const clearRecovery = () => {
+      const timer = peerRecoveryTimers.current.get(peerId);
+      if (timer !== undefined) window.clearTimeout(timer);
+      peerRecoveryTimers.current.delete(peerId);
+      peerRecoveryAttempts.current.delete(peerId);
+      peerRecoveryInFlight.current.delete(peerId);
+    };
     peer.on('signal', (payload) => socket.emit('voice:signal', { channelId: channel.id, to: peerId, payload }));
     peer.on('stream', (remote) => setRemoteStreams((current) => ({ ...current, [peerId]: remote })));
-    peer.on('close', () => closePeer(peerId));
-    peer.on('error', (reason) => {
-      setError(reason.message || 'Ошибка голосового соединения.');
+    peer.on('connect', clearRecovery);
+    peer.on('iceStateChange', (state) => {
+      if (state === 'connected' || state === 'completed') {
+        clearRecovery();
+        setError('');
+      } else if (state === 'disconnected' && !peerRecoveryTimers.current.has(peerId)) {
+        const timer = window.setTimeout(() => {
+          peerRecoveryTimers.current.delete(peerId);
+          restartPeerRef.current(peerId, socket);
+        }, 5000);
+        peerRecoveryTimers.current.set(peerId, timer);
+      } else if (state === 'failed' || state === 'closed') {
+        restartPeerRef.current(peerId, socket);
+      }
+    });
+    peer.on('close', () => {
       closePeer(peerId);
+      restartPeerRef.current(peerId, socket);
+    });
+    peer.on('error', (reason) => {
+      setError(reason.message || 'Ошибка голосового соединения. Восстанавливаем связь…');
+      closePeer(peerId);
+      restartPeerRef.current(peerId, socket);
     });
     const display = screenRef.current;
     if (display) display.getVideoTracks().forEach((track) => peer.addTrack(track, display));
@@ -100,6 +137,38 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
     if (camera) camera.getVideoTracks().forEach((track) => peer.addTrack(track, camera));
     return peer;
   }, [channel.id, closePeer]);
+
+  const restartPeer = useCallback((peerId: number, socket: ReturnType<typeof getSocket>) => {
+    if (!joinedRef.current || !socket.connected || peerRecoveryInFlight.current.has(peerId)) return;
+    const attempts = (peerRecoveryAttempts.current.get(peerId) || 0) + 1;
+    if (attempts > 3) {
+      peerRecoveryInFlight.current.delete(peerId);
+      setError('Не удалось восстановить соединение с участником. Попробуйте переподключиться к голосовому каналу.');
+      return;
+    }
+    peerRecoveryAttempts.current.set(peerId, attempts);
+    peerRecoveryInFlight.current.add(peerId);
+    const timer = peerRecoveryTimers.current.get(peerId);
+    if (timer !== undefined) window.clearTimeout(timer);
+    peerRecoveryTimers.current.delete(peerId);
+    closePeer(peerId, true);
+    socket.emit('voice:peer-restart', { channelId: channel.id, to: peerId });
+    // The lower user ID is the sole offerer during a restart, avoiding glare
+    // when both sides detect an ICE failure at nearly the same time.
+    if (user.id < peerId) createPeer(peerId, true, socket);
+    setError('Восстанавливаем голосовое соединение…');
+  }, [channel.id, closePeer, createPeer, user.id]);
+
+  useEffect(() => {
+    restartPeerRef.current = restartPeer;
+    return () => {
+      restartPeerRef.current = () => {};
+      peerRecoveryTimers.current.forEach((timer) => window.clearTimeout(timer));
+      peerRecoveryTimers.current.clear();
+      peerRecoveryAttempts.current.clear();
+      peerRecoveryInFlight.current.clear();
+    };
+  }, [restartPeer]);
 
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('hearth-voice-participants', { detail: { channelId: channel.id, participants } }));
@@ -223,6 +292,28 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
     const onInviteResponse = ({ channelId, accepted }: { channelId: number; accepted: boolean }) => {
       if (channelId === channel.id) setInviteStatus(accepted ? 'Приглашение принято' : 'Приглашение отклонено');
     };
+    const onPeerRestart = ({ channelId, from }: { channelId: number; from: number }) => {
+      if (channelId !== channel.id || from === user.id || !joinedRef.current || !socket.connected) return;
+      if (peerRecoveryInFlight.current.has(from)) return;
+      const attempts = (peerRecoveryAttempts.current.get(from) || 0) + 1;
+      if (attempts > 3) {
+        setError('Не удалось восстановить соединение с участником. Попробуйте переподключиться к голосовому каналу.');
+        return;
+      }
+      peerRecoveryAttempts.current.set(from, attempts);
+      peerRecoveryInFlight.current.add(from);
+      const timer = peerRecoveryTimers.current.get(from);
+      if (timer !== undefined) window.clearTimeout(timer);
+      peerRecoveryTimers.current.delete(from);
+      closePeer(from, true);
+      createPeer(from, user.id < from, socket);
+    };
+    const clearPeerRecoveryState = () => {
+      peerRecoveryTimers.current.forEach((timer) => window.clearTimeout(timer));
+      peerRecoveryTimers.current.clear();
+      peerRecoveryAttempts.current.clear();
+      peerRecoveryInFlight.current.clear();
+    };
     const onState = ({ channelId, participants: next }: { channelId: number; participants: VoiceMember[] }) => {
       if (channelId === channel.id && !disposed) setParticipants((current) => {
         if (next.length > current.length) playHearthSound('voice-user-join');
@@ -242,6 +333,8 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
     socket.on('voice:state', onState);
     socket.on('voice:left', onLeft);
     socket.on('voice:invite-response', onInviteResponse);
+    socket.on('voice:peer-restart', onPeerRestart);
+    socket.on('disconnect', clearPeerRecoveryState);
 
     async function join() {
       try {
@@ -304,6 +397,9 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
       socket.off('voice:state', onState);
       socket.off('voice:left', onLeft);
       socket.off('voice:invite-response', onInviteResponse);
+      socket.off('voice:peer-restart', onPeerRestart);
+      socket.off('disconnect', clearPeerRecoveryState);
+      clearPeerRecoveryState();
       peers.current.forEach((peer) => peer.destroy());
       peers.current.clear();
       localRef.current?.getTracks().forEach((track) => track.stop());
