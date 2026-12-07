@@ -17,7 +17,18 @@ const ACTION_LABELS: Record<string, string> = {
   'server.role.updated': 'Изменена роль',
   'server.role.deleted': 'Удалена роль',
   'server.owner.transferred': 'Передано владение',
-  'server.deleted': 'Удалено пространство'
+  'server.deleted': 'Удалено пространство',
+  'server.invite.created': 'Создано приглашение',
+  'server.invite.revoked': 'Отозвано приглашение',
+  'server.member.banned': 'Участник заблокирован',
+  'server.member.unbanned': 'С участника снята блокировка',
+  'server.member.kicked': 'Участник исключён',
+  'server.channel.created': 'Создан канал',
+  'server.channel.updated': 'Изменены настройки канала',
+  'server.channel.deleted': 'Удалён канал',
+  'server.channels.reordered': 'Изменён порядок каналов',
+  'server.channel.permission.updated': 'Изменены разрешения канала',
+  'server.channel.permission.deleted': 'Удалены разрешения канала'
 };
 
 export function ServerAuditLog({ server }: Props) {
