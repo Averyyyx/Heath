@@ -53,3 +53,7 @@
   background-size: 200% 100% !important; animation: hearth-role-shimmer 3.2s ease-in-out infinite;
 }
 .role-style-tag[data-animation="pulse"] { animation: hearth-role-pulse 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .role-style-preview, .role-style-tag { animation: none !important; }
+}
