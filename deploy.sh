@@ -54,7 +54,6 @@ if [[ ! -f .env ]]; then
   jwt_secret="$(openssl rand -hex 48)"
   redis_password="$(openssl rand -hex 32)"
   turn_shared_secret="$(openssl rand -hex 48)"
-  turn_domain="turn.$domain"
   umask 077
   cat > .env <<EOF
 HEARTH_DOMAIN=$domain
