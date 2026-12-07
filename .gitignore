@@ -46,3 +46,6 @@ LICENSES.chromium.html
 
 # Local data and credentials
 data/
+
+# Local production backups (contain user data)
+backups/
