@@ -9,6 +9,7 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
   const routes = new Map();
   const permissionCalls = [];
   const insertCalls = [];
+  const auditCalls = [];
   const registeredRoutes = [];
   const app = new Proxy({}, {
     get: (_target, method) => (path, ...handlers) => {
@@ -40,7 +41,12 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
         return {
           get: () => sql.includes('SELECT id, server_id, type') ? parent : undefined,
           all: () => sql.includes('SELECT id FROM channels WHERE server_id') ? channelRows : [],
-          run: (...args) => { insertCalls.push({ sql, args }); return { lastInsertRowid: 21 }; }
+          run: (...args) => {
+            const call = { sql, args };
+            if (sql.includes('server_audit_log')) auditCalls.push(call);
+            else insertCalls.push(call);
+            return { lastInsertRowid: 21, changes: 1 };
+          }
         };
       }
     },
@@ -75,7 +81,7 @@ function setup({ deny = false, parent = { id: 12, server_id: 3, type: 'category'
     broadcastServerUpdate: () => {}
   });
 
-  return { routes, permissionCalls, insertCalls, registeredRoutes };
+  return { routes, permissionCalls, insertCalls, auditCalls, registeredRoutes };
 }
 
 function invoke(handler, body) {
@@ -433,4 +439,16 @@ test('channel permission overrides cannot be removed from a higher role or membe
   assert.equal(highRole.insertCalls.some((call) => call.deletedOverride), false);
   assert.equal(highMember.insertCalls.some((call) => call.deletedOverride), false);
   assert.equal(owner.insertCalls.some((call) => call.deletedOverride), false);
+});
+
+
+test('server profile edits write a server-scoped audit event', () => {
+  const { routes, auditCalls } = setup();
+  const result = invoke(routes.get('PUT /api/servers/:serverId/profile').at(-1), {
+    name: 'Audited space', description: 'Description'
+  });
+  assert.equal(result.status, 200);
+  assert.equal(auditCalls.length, 1);
+  assert.equal(auditCalls[0].args[2], 'server.profile.updated');
+  assert.deepEqual(JSON.parse(auditCalls[0].args[5]), { fields: ['name', 'description'] });
 });
