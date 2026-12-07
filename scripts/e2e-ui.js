@@ -14,23 +14,28 @@ async function expectOk(response, label) {
   return response.json();
 }
 
-async function assertNoHorizontalOverflow(page, label) {
+async function assertNoViewportOverflow(page, label) {
   const result = await page.evaluate(() => {
     const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
     const offenders = [...document.querySelectorAll('body *')].filter((element) => {
       const style = getComputedStyle(element);
       if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
       const rect = element.getBoundingClientRect();
-      return rect.width > 0 && (rect.left < -1 || rect.right > viewportWidth + 1);
+      const horizontalOverflow = rect.left < -1 || rect.right > viewportWidth + 1;
+      const fixedVerticalOverflow = style.position === 'fixed' && (rect.top < -1 || rect.bottom > viewportHeight + 1);
+      return rect.width > 0 && (horizontalOverflow || fixedVerticalOverflow);
     }).slice(0, 20).map((element) => ({
       tag: element.tagName, className: String(element.className || ''),
       left: Math.round(element.getBoundingClientRect().left),
-      right: Math.round(element.getBoundingClientRect().right)
+      right: Math.round(element.getBoundingClientRect().right),
+      top: Math.round(element.getBoundingClientRect().top),
+      bottom: Math.round(element.getBoundingClientRect().bottom)
     }));
-    return { viewportWidth, documentWidth: document.documentElement.scrollWidth, offenders };
+    return { viewportWidth, viewportHeight, documentWidth: document.documentElement.scrollWidth, offenders };
   });
   if (result.documentWidth > result.viewportWidth + 1 || result.offenders.length) {
-    throw new Error('Horizontal UI overflow in ' + label + ': ' + JSON.stringify(result));
+    throw new Error('UI element escaped the viewport in ' + label + ': ' + JSON.stringify(result));
   }
 }
 
@@ -295,7 +300,7 @@ async function waitForStableModal(page, modal) {
     if (await profileTrigger.count()) {
       await profileTrigger.hover();
       await pageA.locator('.hr-profile-hover-card').waitFor({ state: 'visible', timeout: 5000 });
-      await assertNoHorizontalOverflow(pageA, 'profile-hover-card');
+      await assertNoViewportOverflow(pageA, 'profile-hover-card');
       await pageA.mouse.move(8, 8);
     }
     const serverTrigger = pageA.locator('.hr-server-rail-button.server').first();
