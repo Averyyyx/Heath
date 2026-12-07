@@ -41,3 +41,15 @@
 }
 .role-style-options button:hover, .role-style-options button.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 @media (max-width: 680px) { .role-style-controls { grid-template-columns: minmax(0, 1fr); } }
+
+.role-style-tag {
+  display: inline-flex; align-items: center; width: fit-content; max-width: 100%;
+  margin: 2px 3px 2px 0; padding: 2px 7px; overflow: hidden;
+  border: 1px solid #ffffff22; border-radius: 999px; color: #fff;
+  font-size: 10px; font-weight: 650; line-height: 1.45; text-overflow: ellipsis;
+  vertical-align: middle; text-shadow: 0 1px 2px #0007;
+}
+.role-style-tag[data-animation="shimmer"] {
+  background-size: 200% 100% !important; animation: hearth-role-shimmer 3.2s ease-in-out infinite;
+}
+.role-style-tag[data-animation="pulse"] { animation: hearth-role-pulse 2.4s ease-in-out infinite; }
