@@ -101,3 +101,7 @@ Server administration is presented through `features/server-settings/ServerSetti
 The shared renderer `Select` component uses a themed listbox popup. Its visually hidden native select is retained only to preserve form semantics and React change events; visible selection is handled by Hearth controls. `scripts/check-ui-guards.js` is run by `npm test` and prevents raw native selects outside that wrapper, browser `alert/confirm`, and native HTML `title` tooltips.
 
 The desktop tray uses `src/main/tray-menu.html` in a frameless, isolated BrowserWindow instead of Electron's native context menu. Main-process prompts use `src/main/windows/dialog-window.js` with a separate preload bridge; dialog text is inserted as text content, responses are accepted only from the active dialog webContents, and updater/shutdown prompts no longer invoke native message boxes.
+
+## Idempotent resource creation
+
+Server and channel creation accept an optional client-generated `clientRequestId`. The server stores a user- and operation-scoped idempotency claim before creating the resource, returns the original status/body for completed retries, and returns HTTP 409 while an identical request is still in flight. Failed pre-creation attempts release their claim; stale claims are pruned after 48 hours. Older clients without the field retain the previous request behavior. This protects retries and double-clicks without making resource names globally unique.
