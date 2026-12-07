@@ -58,9 +58,9 @@ function createUpdateInstaller({ app, spawn, showDialog = async () => 0, showErr
     }
   }
 
-  function quitAfterStoppedServer(message) {
+  async function quitAfterStoppedServer(message) {
     try {
-      void Promise.resolve(showError('Не удалось установить обновление Hearth', message)).catch(() => sendUpdateStatus('error', message));
+      await showError('Не удалось установить обновление Hearth', message);
     } catch {
       sendUpdateStatus('error', message);
     }
@@ -74,7 +74,7 @@ function createUpdateInstaller({ app, spawn, showDialog = async () => 0, showErr
 
     if (!recordLaunchAttempt(installerPath, version)) {
       const message = 'Установка отменена: не удалось записать журнал обновления. Hearth будет закрыт; запустите его снова и повторите попытку.';
-      quitAfterStoppedServer(message);
+      await quitAfterStoppedServer(message);
       return { status: 'error', version, message };
     }
     sendUpdateStatus('installing', `Устанавливаем Hearth ${version}…`, version);
