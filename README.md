@@ -31,7 +31,7 @@ Download the latest `Hearth-<version>-Setup.exe` from the Releases page and run 
 
 ## Hosting a shared server
 
-For a single persistent Linux server with HTTPS and a browser client, see [the deployment guide](docs/deployment.md). On a host with Docker Engine, a DNS record, and ports 80/443 open, run `bash deploy.sh`. To connect an Electron build to that server, run `powershell -ExecutionPolicy Bypass -File scripts/build-hosted-desktop.ps1 -ServerOrigin https://<your-domain>` on Windows. Do not scale this SQLite deployment to multiple API containers.
+For a single persistent Linux server with HTTPS and a browser client, see [the deployment guide](docs/deployment.md). On a host with Docker Engine, DNS records, TCP 80/443 and 3478, UDP 3478 and 49160–49200 open, run `bash deploy.sh`. TURN needs its own DNS-only hostname, and ClamAV needs about 4 GB of available RAM. To connect an Electron build to that server, run `powershell -ExecutionPolicy Bypass -File scripts/build-hosted-desktop.ps1 -ServerOrigin https://<your-domain>` on Windows. Do not scale this SQLite deployment to multiple API containers.
 
 ## Running from source
 
