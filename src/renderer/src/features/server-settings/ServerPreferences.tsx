@@ -7,7 +7,7 @@ import type { Server } from '../../types';
 import { useServerPreferences } from './useServerPreferences';
 import { askConfirm } from '../dialogs/dialogs';
 
-type Props = { server: Server; onRefresh: () => Promise<void> };
+type Props = { server: Server; onRefresh: () => Promise<void>; onDirtyChange?: (dirty: boolean) => void };
 type Invite = { id: number; created_at: string; expires_at: string; max_uses: number; uses: number };
 type Ban = { user_id: number; username: string; display_name: string | null; avatar_url?: string | null; reason: string; created_at: string };
 
@@ -126,10 +126,15 @@ function ServerAccessManagement({ server }: { server: Server }) {
   );
 }
 
-export function ServerPreferences({ server, onRefresh }: Props) {
+export function ServerPreferences({ server, onRefresh, onDirtyChange }: Props) {
   const preferences = useServerPreferences(server, onRefresh);
   const { draft, status, loaded, hasChanges } = preferences;
   const disabled = !loaded || status.type === 'loading';
+
+  useEffect(() => {
+    onDirtyChange?.(hasChanges);
+    return () => onDirtyChange?.(false);
+  }, [hasChanges, onDirtyChange]);
 
   return (
     <>
