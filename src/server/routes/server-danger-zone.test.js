@@ -97,3 +97,13 @@ test('server deletion rejects a mismatched confirmation name', async () => {
   assert.equal(result.status, 400);
   assert.equal(calls.length, 0);
 });
+
+test('a non-owner cannot delete a server even if ownership lookup succeeds', async () => {
+  const { routes, calls } = setup();
+  const { result, res } = response();
+  await routes.get('POST /api/servers/:serverId/delete').at(-1)(
+    { params: { serverId: '7' }, body: { confirmName: 'Studio' }, user: { id: 3 } }, res
+  );
+  assert.equal(result.status, 403);
+  assert.equal(calls.length, 0);
+});
