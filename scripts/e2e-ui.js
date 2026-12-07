@@ -600,6 +600,15 @@ async function waitForStableModal(page, modal) {
           }
           await pageA.getByText('Покупка скоро станет доступна').first().waitFor({ state: 'visible', timeout: 5000 });
         }
+        if (key === 'voice') {
+          const dropdown = pageA.locator('.settings-device-row .hr-select-trigger').first();
+          if (await dropdown.count()) {
+            await dropdown.click();
+            await pageA.locator('.hr-select-menu').waitFor({ state: 'visible', timeout: 5000 });
+            await assertNoHorizontalOverflow(pageA, 'custom-dropdown-' + theme);
+            await pageA.keyboard.press('Escape');
+          }
+        }
         await pageA.waitForTimeout(500);
         await pageA.screenshot({
           path: path.join(screenshotDir, 'settings-' + key + '-' + theme + '-1440x900.png'),
