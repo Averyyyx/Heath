@@ -23,17 +23,18 @@ app.post('/api/servers', ensureAuthenticated, (req, res) => {
   if (claim.kind === 'invalid') return res.status(400).json({ message: 'Некорректный идентификатор запроса.' });
   if (claim.kind === 'pending') return res.status(409).json({ message: 'Создание пространства уже выполняется. Повтори запрос с тем же идентификатором.' });
   if (claim.kind === 'replay') return res.status(claim.statusCode).json(claim.payload);
-  let created = false;
   try {
-    const serverId = createServer(req.user.id, req.body || {});
-    created = true;
-    const server = selectServerById.get(serverId);
-    const responsePayload = { server: serializeServerEntity(server, req.user.id) };
-    completeIdempotencyRequest(db, claim, 201, responsePayload);
-    broadcastServerUpdate(serverId);
-    return res.status(201).json(responsePayload);
+    const created = db.transaction(() => {
+      const serverId = createServer(req.user.id, req.body || {});
+      const server = selectServerById.get(serverId);
+      const responsePayload = { server: serializeServerEntity(server, req.user.id) };
+      completeIdempotencyRequest(db, claim, 201, responsePayload);
+      return { serverId, responsePayload };
+    })();
+    broadcastServerUpdate(created.serverId);
+    return res.status(201).json(created.responsePayload);
   } catch (error) {
-    if (!created) releaseIdempotencyRequest(db, claim);
+    releaseIdempotencyRequest(db, claim);
     return res.status(error.statusCode || 500).json({
       message: error.statusCode ? error.message : 'Не удалось создать пространство.'
     });
