@@ -1,4 +1,3 @@
-'use client';
 import type { ReactNode } from 'react';
 import { BadgeCheck, Handshake, UserRound, Users } from 'lucide-react';
 import { Avatar } from './Avatar';
