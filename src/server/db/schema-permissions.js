@@ -15,7 +15,16 @@ function ensurePermissionTables(db) {
       FOREIGN KEY(server_id) REFERENCES servers(id)
     )
   `).run();
-  
+
+  const roleColumns = new Set(db.prepare('PRAGMA table_info(server_roles)').all().map((column) => column.name));
+  for (const [name, definition] of [
+    ['gradient_color', "gradient_color TEXT NOT NULL DEFAULT ''"],
+    ['animation', "animation TEXT NOT NULL DEFAULT 'none'"],
+    ['font_family', "font_family TEXT NOT NULL DEFAULT 'default'"]
+  ]) {
+    if (!roleColumns.has(name)) db.prepare('ALTER TABLE server_roles ADD COLUMN ' + definition).run();
+  }
+
   db.prepare(`
     CREATE TABLE IF NOT EXISTS server_member_roles (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
