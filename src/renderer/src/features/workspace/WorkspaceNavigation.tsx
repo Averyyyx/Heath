@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { FolderPlus, Plus, Search, Settings, Users } from 'lucide-react';
 import { Avatar } from '../../components/Avatar';
+import { ProfileHoverCard, ServerHoverCard } from '../../components/HoverCards';
 import { DefaultAvatar } from '../../components/DefaultAvatar';
 import { Input } from '../../components/ui';
 import { ServerChannelTree } from '../server-channels/ServerChannelTree';
@@ -109,15 +110,17 @@ export function WorkspaceNavigation({
           {servers.map((server) => {
             const active = selectedServerId === server.id;
             const imageUrl = server.icon.startsWith('http') || server.icon.startsWith('data:image/');
-            return <button key={server.id} type="button"
-              className={active ? 'hr-server-rail-button active server' : 'hr-server-rail-button server'}
-              aria-label={server.name} aria-pressed={active}
-              onClick={() => selectServer(server)}
-              onContextMenu={(event) => { event.preventDefault(); onServerContextMenu(event, server); }}>
-              {imageUrl ? <img src={server.icon} alt="" /> : server.icon
-                ? <span className="hr-server-rail-emoji">{server.icon}</span>
-                : <DefaultAvatar preset={(server.id * 7 + 3) % 12} size={34} />}
-            </button>;
+            return <ServerHoverCard key={server.id} server={server}>
+              <button type="button"
+                className={active ? 'hr-server-rail-button active server' : 'hr-server-rail-button server'}
+                aria-label={server.name} aria-pressed={active}
+                onClick={() => selectServer(server)}
+                onContextMenu={(event) => { event.preventDefault(); onServerContextMenu(event, server); }}>
+                {imageUrl ? <img src={server.icon} alt="" /> : server.icon
+                  ? <span className="hr-server-rail-emoji">{server.icon}</span>
+                  : <DefaultAvatar preset={(server.id * 7 + 3) % 12} size={34} />}
+              </button>
+            </ServerHoverCard>;
           })}
         </div>
         <button type="button" className="hr-server-rail-button add" aria-label="Создать пространство" data-tooltip="Создать пространство" onClick={onCreateServer}>
@@ -165,12 +168,14 @@ export function WorkspaceNavigation({
               <div className="hr-navigation-social-scroll">
                 <div className="hr-navigation-friend-list">
                   {filteredFriends.map((record) => (
-                    <button type="button" key={record.id} className="hr-navigation-friend"
-                      onClick={() => onOpenFriend(record.user.username)}
-                      onContextMenu={(event) => { event.preventDefault(); onFriendContextMenu(event, record); }}>
-                      <Avatar user={record.user} size={34} showStatus />
-                      <span><strong>{record.user.display_name || record.user.username}</strong><small>{friendStatus(record)}</small></span>
-                    </button>
+                    <ProfileHoverCard key={record.id} user={record.user}>
+                      <button type="button" className="hr-navigation-friend"
+                        onClick={() => onOpenFriend(record.user.username)}
+                        onContextMenu={(event) => { event.preventDefault(); onFriendContextMenu(event, record); }}>
+                        <Avatar user={record.user} size={34} showStatus />
+                        <span><strong>{record.user.display_name || record.user.username}</strong><small>{friendStatus(record)}</small></span>
+                      </button>
+                    </ProfileHoverCard>
                   ))}
                   {filteredFriends.length === 0 && <div className="hr-navigation-empty">
                     <Users size={20} />
