@@ -1,5 +1,6 @@
 'use strict';
 
+const { recordServerAuditEvent } = require('./server-audit');
 const { createHash } = require('node:crypto');
 
 function register(context) {
@@ -31,6 +32,7 @@ function register(context) {
       const expiresAt = new Date(Date.now() + expiresInHours * 60 * 60 * 1000).toISOString();
       db.prepare('INSERT INTO server_invites (server_id, token_hash, created_by, expires_at, max_uses) VALUES (?, ?, ?, ?, ?)')
         .run(serverId, hashToken(token), req.user.id, expiresAt, maxUses);
+      recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.invite.created', targetType: 'invite', details: { expiresInHours, maxUses } });
       return res.status(201).json({ invite: { token, expiresAt, maxUses } });
     } catch (error) {
       return res.status(error.statusCode || 500).json({ message: error.message || 'Не удалось создать приглашение.' });
@@ -63,6 +65,7 @@ function register(context) {
       const result = db.prepare("UPDATE server_invites SET revoked_at = CURRENT_TIMESTAMP WHERE id = ? AND server_id = ? AND revoked_at IS NULL")
         .run(inviteId, serverId);
       if (!result.changes) return res.status(404).json({ message: 'Приглашение не найдено или уже отозвано.' });
+      recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.invite.revoked', targetType: 'invite', targetId: inviteId });
       return res.json({ revoked: true });
     } catch (error) {
       return res.status(error.statusCode || 500).json({ message: error.message || 'Не удалось отозвать приглашение.' });
@@ -150,6 +153,7 @@ function register(context) {
         db.prepare('DELETE FROM server_member_roles WHERE server_id = ? AND user_id = ?').run(serverId, memberId);
         db.prepare('DELETE FROM server_members WHERE server_id = ? AND user_id = ?').run(serverId, memberId);
       })();
+      recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.member.banned', targetType: 'user', targetId: memberId, details: { reason } });
       const userRoom = getUserRoom(memberId);
       listChannelsForServer.all(serverId).forEach((channel) => io.in?.(userRoom)?.socketsLeave?.(getChannelRoom(channel.id)));
       io.to(userRoom).emit('server:kick', { serverId, banned: true });
@@ -184,6 +188,7 @@ function register(context) {
       ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_SERVER);
       const result = db.prepare('DELETE FROM server_bans WHERE server_id = ? AND user_id = ?').run(serverId, memberId);
       if (!result.changes) return res.status(404).json({ message: 'Блокировка не найдена.' });
+      recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.member.unbanned', targetType: 'user', targetId: memberId });
       return res.json({ unbanned: true, serverId, memberId });
     } catch (error) {
       return res.status(error.statusCode || 500).json({ message: error.message || 'Не удалось снять блокировку.' });
