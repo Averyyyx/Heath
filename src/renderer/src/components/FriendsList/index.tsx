@@ -74,7 +74,7 @@ export const FriendsList: FC<FriendsListProps> = ({ onSelectFriend }) => {
         ) : activeTab === 'pending' ? (
           filteredRequests.length ? filteredRequests.map((request) => (
             <article className="friends-quick-row" key={request.id}>
-              <ProfileHoverCard user={request.user}><FriendAvatar record={request} /></ProfileHoverCard>
+              <ProfileHoverCard user={request.user} compact><FriendAvatar record={request} /></ProfileHoverCard>
               <div className="friends-quick-person"><strong>{request.user.display_name || request.user.username}</strong><span>@{request.user.username} · {request.direction === 'incoming' ? 'Входящий запрос' : 'Ожидает ответа'}</span></div>
               {request.direction === 'incoming' && <div className="friends-quick-actions">
                 <button type="button" className="ghost-icon" aria-label="Принять запрос" data-tooltip="Принять" onClick={() => void respondToRequest(request.id, 'accept')}><Check size={15} /></button>
