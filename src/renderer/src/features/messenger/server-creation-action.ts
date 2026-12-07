@@ -9,15 +9,17 @@ export function createServerCreationAction(options: Options) {
 
 async function handleCreateServer(payload: { name: string; description: string }) {
   const signature = JSON.stringify(payload);
-  if (!requestRef.current || requestRef.current.signature !== signature) {
-    requestRef.current = { signature, id: createClientRequestId() };
+  let pending = requestRef.current;
+  if (!pending || pending.signature !== signature) {
+    pending = { signature, id: createClientRequestId() };
+    requestRef.current = pending;
   }
   setServerModalStatus({ type: 'loading', message: 'Создаём пространство…' });
   try {
     const response = await apiFetch('/api/servers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...payload, clientRequestId: requestRef.current.id })
+      body: JSON.stringify({ ...payload, clientRequestId: pending.id })
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
