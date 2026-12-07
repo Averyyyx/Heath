@@ -69,6 +69,7 @@ if (!fs.existsSync(publicDir)) {
 }
 
 let redisClient = null;
+let redisConnectPromise = Promise.resolve();
 
 if (!useSQLiteSession && !isDeveloperBootstrapCommand) {
   redisClient = createRedisClient({
@@ -77,9 +78,9 @@ if (!useSQLiteSession && !isDeveloperBootstrapCommand) {
   redisClient.on('error', (err) => {
     console.error('Redis error', err);
   });
-  redisClient.connect().catch((err) => {
-    console.error('Redis connection failed', err);
-  });
+  // Do not accept requests until the shared session store is actually available.
+  // Otherwise the process can appear healthy while every authenticated request fails.
+  redisConnectPromise = redisClient.connect();
 }
 
 const { createAttachmentService } = require('./services/attachments');
@@ -795,13 +796,19 @@ registerSocketHandlers({
 // Десктопный сервер слушает только loopback, чтобы он не был виден из локальной сети.
 const HOST = process.env.HOST || (isDesktop ? '127.0.0.1' : '0.0.0.0');
 
-server.listen(PORT, HOST, () => {
-  console.log(`Auth service listening on http://${HOST}:${PORT}`);
-  console.log(`Public directory: ${publicDir}`);
-  console.log(`Data directory: ${dataDir}`);
-  if (!githubReady) {
-    console.warn('GitHub OAuth is disabled. Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to enable it.');
-  }
+redisConnectPromise.then(() => {
+  server.listen(PORT, HOST, () => {
+    console.log(`Auth service listening on http://${HOST}:${PORT}`);
+    console.log(`Public directory: ${publicDir}`);
+    console.log(`Data directory: ${dataDir}`);
+    if (!githubReady) {
+      console.warn('GitHub OAuth is disabled. Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to enable it.');
+    }
+  });
+}).catch((error) => {
+  console.error('Required Redis session store is unavailable; refusing to start Hearth:', error);
+  process.exitCode = 1;
+  void shutdownServer('startup-failure');
 });
 
 // Обработка ошибок сервера
