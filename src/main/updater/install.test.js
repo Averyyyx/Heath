@@ -3,17 +3,21 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
+const fs = require('node:fs');
+const path = require('node:path');
 const { createUpdateInstaller } = require('./install');
 
 function createInstaller({ stopResult = { stopped: true }, updateState = null, failFirstLaunch = false, failAllLaunches = false, choice = 0 } = {}) {
   const events = [];
   let quitCount = 0;
   let spawnCount = 0;
+  const spawnArgs = [];
   const app = { isQuitting: false, quit() { quitCount += 1; } };
   const installer = createUpdateInstaller({
     app,
     spawn(_path, args) {
       spawnCount += 1;
+      spawnArgs.push([...args]);
       events.push('spawn');
       const child = new EventEmitter();
       if (failAllLaunches || (failFirstLaunch && spawnCount === 1)) queueMicrotask(() => child.emit('error', new Error('spawn failed')));
@@ -33,7 +37,7 @@ function createInstaller({ stopResult = { stopped: true }, updateState = null, f
       markFailed(code) { events.push('journal-failed'); return updateState.markFailed?.(code); }
     } : null
   });
-  return { installer, events, getQuitCount: () => quitCount, getSpawnCount: () => spawnCount, app };
+  return { installer, events, getQuitCount: () => quitCount, getSpawnCount: () => spawnCount, getSpawnArgs: () => spawnArgs, app };
 }
 
 test('installer waits for the embedded server before spawning the installer', async () => {
@@ -43,6 +47,7 @@ test('installer waits for the embedded server before spawning the installer', as
   assert.equal(result.status, 'installing');
   assert.deepEqual(state.events.filter((event) => event === 'stop-server' || event === 'spawn'), ['stop-server', 'spawn']);
   assert.equal(state.getSpawnCount(), 1);
+  assert.deepEqual(state.getSpawnArgs()[0], ['/S', '--updated']);
   assert.equal(state.getQuitCount(), 1);
 });
 
@@ -128,4 +133,13 @@ test('failed quiet launch is journaled and does not fall back to a visible insta
     ['stop-server', 'journal', 'spawn', 'journal-failed', 'error']
   );
   assert.equal(state.getQuitCount(), 1);
+});
+
+test('silent NSIS upgrades retain shortcuts and reopen Hearth after installation', () => {
+  const builderConfig = fs.readFileSync(path.resolve(__dirname, '../../../electron-builder.yml'), 'utf8');
+  assert.match(builderConfig, /^appId: com\\.nexo\\.app$/m);
+  assert.match(builderConfig, /^createDesktopShortcut: true$/m);
+  assert.match(builderConfig, /^createStartMenuShortcut: true$/m);
+  assert.match(builderConfig, /^runAfterFinish: true$/m);
+  assert.match(builderConfig, /^deleteAppDataOnUninstall: false$/m);
 });
