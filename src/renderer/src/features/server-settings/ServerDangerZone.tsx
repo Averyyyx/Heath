@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Crown, Trash2 } from 'lucide-react';
-import { Input } from '../../components/ui';
 import { apiFetch } from '../../lib/api';
 import { askConfirm, askText } from '../dialogs/dialogs';
 import type { Server } from '../../types';
