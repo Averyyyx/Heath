@@ -50,7 +50,7 @@ npm run build:app
 
 ## End-to-end tests and screenshots
 
-`scripts/e2e-ui.js` drives real browser windows with Playwright: two accounts in a direct call, a three-person call, voice channels, settings pages in both themes, the account dock, and the incoming-call window. It needs a running server with an empty or disposable database and `@playwright/test` installed:
+`scripts/e2e-ui.js` drives real browser windows with Playwright: two accounts in a direct call, a three-person call, voice channels, settings pages in both themes, the account dock, and the incoming-call window. It also opens the themed device dropdown and checks that visible UI elements and the document do not overflow the viewport on settings and workspace screens. Run the same check with `npm run check:ui-overflow`. It needs a running server with an empty or disposable database and `@playwright/test` installed:
 
 ```sh
 HEARTH_E2E_URL=http://127.0.0.1:4000 DB_PATH=<path to that server's database> node scripts/e2e-ui.js
