@@ -21,6 +21,8 @@ const ACTION_LABELS: Record<string, string> = {
   'server.invite.created': 'Создано приглашение',
   'server.invite.revoked': 'Отозвано приглашение',
   'server.member.banned': 'Участник заблокирован',
+  'server.member.joined': 'Участник вступил',
+  'server.member.left': 'Участник покинул пространство',
   'server.member.unbanned': 'С участника снята блокировка',
   'server.member.kicked': 'Участник исключён',
   'server.member.role.assigned': 'Участнику назначена роль',
