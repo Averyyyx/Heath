@@ -52,6 +52,8 @@ This is deliberately a **single application instance** using a persistent SQLite
 
 For Electron builds that use the hosted API, set `VITE_API_BASE=https://<your-domain>` before building the renderer/package. The deployment CORS allowlist includes the packaged desktop shell's loopback origin (`http://127.0.0.1:4000`); do not broaden it to arbitrary origins. The desktop client still serves its UI locally, but authentication, messages, uploads, and realtime traffic are directed to the hosted service by the build-time API base.
 
+The Compose stack also runs ClamAV and waits for its health check before starting Hearth. The first virus-definition download can delay initial startup. In hosted production, uploads fail with HTTP 503 rather than bypassing scanning if ClamAV is unavailable.
+
 The deployment script does not create DNS records, open firewall ports, buy a domain, provision a server, or deploy automatically from GitHub. Those are infrastructure-owner actions.
 
 ## Production environment
