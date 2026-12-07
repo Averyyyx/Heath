@@ -88,11 +88,10 @@ function createUpdateInstaller({ app, spawn, showDialog = async () => 0, showErr
 
     console.warn('Silent update install failed:', silentLaunch.error?.message || 'spawn failed');
     recordLaunchFailure('quiet-launch-failed');
-    sendUpdateStatus('install-fallback', 'Тихая установка не удалась. Откроется обычный установщик.', version);
-    if (!recordLaunchAttempt(installerPath, version)) {
-      const message = 'Не удалось сохранить состояние обычной установки. Hearth будет закрыт; запустите его снова и повторите попытку.';
-      await quitAfterStoppedServer(message);
-      return { status: 'error', version, message };
+    const message = 'Не удалось запустить тихую установку обновления. Окно установщика не будет открыто. Запустите Hearth снова и повторите обновление позже.';
+    sendUpdateStatus('error', message, version);
+    await quitAfterStoppedServer(message);
+    return { status: 'error', version, message };
     }
     const fallbackLaunch = await launchInstaller(installerPath, [], {
       detached: true,
