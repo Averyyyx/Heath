@@ -479,6 +479,27 @@ async function waitForStableModal(page, modal) {
     await pageA.locator('.hr-context-menu').getByRole('button', { name: 'Настройки пространства' }).click();
     await pageA.locator('.settings-shell.server-context').waitFor({ state: 'visible', timeout: 10000 });
     await pageA.locator('.server-manager-context').waitFor({ state: 'visible', timeout: 10000 });
+    const serverSettingsNav = pageA.locator('.hr-server-settings-nav');
+    await serverSettingsNav.waitFor({ state: 'visible', timeout: 10000 });
+    const serverSettingCategories = ['Обзор', 'Основные настройки', 'Каналы', 'Роли и участники', 'Журнал аудита', 'Опасная зона'];
+    for (const category of serverSettingCategories) {
+      await serverSettingsNav.getByRole('button', { name: new RegExp(category) }).waitFor({ state: 'visible', timeout: 5000 });
+    }
+    const serverSettingsSearch = serverSettingsNav.locator('input[type="search"]');
+    await serverSettingsSearch.fill('Журнал аудита');
+    await expect(serverSettingsNav.locator('nav > button')).toHaveCount(1);
+    await serverSettingsSearch.fill('');
+    await serverSettingsNav.getByRole('button', { name: /Журнал аудита/ }).click();
+    await pageA.locator('.hr-server-audit').waitFor({ state: 'visible', timeout: 10000 });
+    await serverSettingsNav.getByRole('button', { name: /Опасная зона/ }).click();
+    await pageA.locator('.hr-server-danger-zone').waitFor({ state: 'visible', timeout: 10000 });
+    await serverSettingsNav.getByRole('button', { name: /Обзор/ }).click();
+    const profileNameInput = pageA.locator('.hr-server-settings-content .manager-card input').first();
+    const originalServerName = await profileNameInput.inputValue();
+    await profileNameInput.fill(originalServerName + ' draft');
+    await pageA.getByText('Есть несохранённые изменения').waitFor({ state: 'visible', timeout: 5000 });
+    await profileNameInput.fill(originalServerName);
+    await pageA.getByText('Есть несохранённые изменения').waitFor({ state: 'hidden', timeout: 5000 });
     await pageA.locator('.hr-server-settings-context-header .settings-close').click();
     await serverHead.waitFor({ state: 'visible', timeout: 10000 });
     await serverHead.click({ button: 'right' });
