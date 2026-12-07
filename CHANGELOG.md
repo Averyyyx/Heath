@@ -409,3 +409,5 @@
 - Added a persistent server audit log for profile/settings, role, channel, invite, moderation, and ownership changes.
 - Added owner-only ownership transfer and server deletion with exact-name confirmation and related database/file cleanup.
 - Replaced the shared UI Select popup with a themed accessible dropdown and added a regression guard for native selects, alert/confirm calls, and title tooltips.
+
+- Replaced the Windows tray context menu with a Hearth-styled popup window and replaced updater/shutdown system dialogs with isolated custom Hearth dialog windows.
