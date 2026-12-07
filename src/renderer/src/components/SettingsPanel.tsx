@@ -114,6 +114,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   const [roleEditorOpen, setRoleEditorOpen] = useState(false);
   const [serverSettingsCategory, setServerSettingsCategory] = useState('profile');
   const [serverPreferencesDirty, setServerPreferencesDirty] = useState(false);
+  const [channelSettingsDirty, setChannelSettingsDirty] = useState(false);
   const [premium, setPremium] = useState<PremiumResponse | null>(null);
   const [updateStatus, setUpdateStatus] = useState<Status>({ type: 'idle' });
   const [autoDownloadUpdates, setAutoDownloadUpdates] = useState(true);
@@ -525,21 +526,29 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
             const activeCategory = items.some((item) => item.id === serverSettingsCategory) ? serverSettingsCategory : (items[0]?.id || 'profile');
             return <ServerSettingsShell items={items} activeCategory={activeCategory}
               onCategoryChange={setServerSettingsCategory}
-              hasUnsavedChanges={serverProfileHasChanges || serverPreferencesDirty || roleDraftHasChanges}>
-              {activeCategory === 'profile' && canManageServer && <section className="manager-card">
-                <header><Users size={18} /><div><h3>Профиль пространства</h3><p className="muted">Имя, описание и иконка</p></div></header>
-                <label><span>Название</span><Input value={profileDraft.name} onChange={(e) => setProfileDraft((prev) => ({ ...prev, name: e.target.value }))} /></label>
-                <label><span>Описание</span><Textarea rows={3} value={profileDraft.description} onChange={(e) => setProfileDraft((prev) => ({ ...prev, description: e.target.value }))} /></label>
-                <label><span>Иконка (URL)</span><Input value={profileDraft.icon} onChange={(e) => setProfileDraft((prev) => ({ ...prev, icon: e.target.value }))} /></label>
-                <button className="ghost" type="button" disabled={!serverProfileHasChanges} onClick={updateServerProfile}><Save size={14} />Сохранить профиль</button>
-              </section>}
-              {activeCategory === 'preferences' && canManageServer && <ServerPreferences server={serverDetail} onRefresh={refreshServers} onDirtyChange={setServerPreferencesDirty} />}
-              {activeCategory === 'roles' && canManageRoles && renderRoles()}
-              {activeCategory === 'channels' && canManageChannels && <ChannelManager server={serverDetail} onRefresh={refreshServers} />}
-              {activeCategory === 'audit' && canManageServer && <ServerAuditLog server={serverDetail} />}
-              {activeCategory === 'danger' && Number(serverDetail.owner_id) === Number(user.id) && <ServerDangerZone server={serverDetail} userId={user.id}
-                onDeleted={() => { setServerDetail(null); setActiveServerId(null); setServerSettingsCategory('profile'); void refreshServers(); }}
-                onOwnershipTransferred={() => { setServerSettingsCategory('profile'); void refreshServers(); }} />}
+              hasUnsavedChanges={serverProfileHasChanges || serverPreferencesDirty || channelSettingsDirty || roleDraftHasChanges}>
+              <div hidden={activeCategory !== 'profile'}>
+                {canManageServer && <section className="manager-card">
+                  <header><Users size={18} /><div><h3>Профиль пространства</h3><p className="muted">Имя, описание и иконка</p></div></header>
+                  <label><span>Название</span><Input value={profileDraft.name} onChange={(e) => setProfileDraft((prev) => ({ ...prev, name: e.target.value }))} /></label>
+                  <label><span>Описание</span><Textarea rows={3} value={profileDraft.description} onChange={(e) => setProfileDraft((prev) => ({ ...prev, description: e.target.value }))} /></label>
+                  <label><span>Иконка (URL)</span><Input value={profileDraft.icon} onChange={(e) => setProfileDraft((prev) => ({ ...prev, icon: e.target.value }))} /></label>
+                  <button className="ghost" type="button" disabled={!serverProfileHasChanges} onClick={updateServerProfile}><Save size={14} />Сохранить профиль</button>
+                </section>}
+              </div>
+              <div hidden={activeCategory !== 'preferences'}>
+                {canManageServer && <ServerPreferences server={serverDetail} onRefresh={refreshServers} onDirtyChange={setServerPreferencesDirty} />}
+              </div>
+              <div hidden={activeCategory !== 'roles'}>{canManageRoles && renderRoles()}</div>
+              <div hidden={activeCategory !== 'channels'}>
+                {canManageChannels && <ChannelManager server={serverDetail} onRefresh={refreshServers} onDirtyChange={setChannelSettingsDirty} />}
+              </div>
+              <div hidden={activeCategory !== 'audit'}>{canManageServer && <ServerAuditLog server={serverDetail} />}</div>
+              <div hidden={activeCategory !== 'danger'}>
+                {Number(serverDetail.owner_id) === Number(user.id) && <ServerDangerZone server={serverDetail} userId={user.id}
+                  onDeleted={() => { setServerDetail(null); setActiveServerId(null); setServerSettingsCategory('profile'); void refreshServers(); }}
+                  onOwnershipTransferred={() => { setServerSettingsCategory('profile'); void refreshServers(); }} />}
+              </div>
             </ServerSettingsShell>;
           })()}
         </div>
