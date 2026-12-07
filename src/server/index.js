@@ -807,8 +807,8 @@ redisConnectPromise.then(() => {
   });
 }).catch((error) => {
   console.error('Required Redis session store is unavailable; refusing to start Hearth:', error);
-  process.exitCode = 1;
-  void shutdownServer('startup-failure');
+  db.close();
+  process.exit(1);
 });
 
 // Обработка ошибок сервера
