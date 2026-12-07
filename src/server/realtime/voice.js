@@ -102,6 +102,41 @@ function registerVoiceHandlers(socket, context) {
         }
       });
 
+      const peerRestartCooldowns = new Map();
+      socket.on('voice:peer-restart', ({ channelId, to }) => {
+        const safeChannelId = Number(channelId);
+        const recipientId = Number(to);
+        if (!Number.isSafeInteger(safeChannelId) || safeChannelId <= 0 ||
+            !Number.isSafeInteger(recipientId) || recipientId <= 0 || recipientId === socket.user.id) return;
+        const key = safeChannelId + ':' + recipientId;
+        const now = Date.now();
+        const previous = peerRestartCooldowns.get(key) || 0;
+        if (now - previous < 1500) return;
+        try {
+          const serverId = Number(db.prepare('SELECT server_id FROM channels WHERE id = ?').get(safeChannelId)?.server_id);
+          const senderAccess = ensureChannelAccess(serverId, safeChannelId, socket.user.id);
+          const recipientAccess = ensureChannelAccess(serverId, safeChannelId, recipientId);
+          const requiredPermissions = PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.CONNECT_VOICE;
+          if (senderAccess.channel.type !== 'voice' || recipientAccess.channel.type !== 'voice' ||
+              !hasPermission(senderAccess.permissions, requiredPermissions) ||
+              !hasPermission(recipientAccess.permissions, requiredPermissions)) {
+            throw new Error('Недостаточно прав для восстановления голосового соединения.');
+          }
+          const senderSession = db.prepare('SELECT id FROM voice_sessions WHERE channel_id = ? AND user_id = ?').get(safeChannelId, socket.user.id);
+          const recipientSession = db.prepare('SELECT id FROM voice_sessions WHERE channel_id = ? AND user_id = ?').get(safeChannelId, recipientId);
+          if (!senderSession || !recipientSession) throw new Error('Оба участника должны оставаться в голосовом канале.');
+          peerRestartCooldowns.set(key, now);
+          for (const [cooldownKey, timestamp] of peerRestartCooldowns.entries()) {
+            if (now - timestamp > 60_000) peerRestartCooldowns.delete(cooldownKey);
+          }
+          io.to(getUserRoom(recipientId)).emit('voice:peer-restart', {
+            channelId: safeChannelId, from: socket.user.id
+          });
+        } catch (error) {
+          socket.emit('error', { message: error.message || 'Не удалось восстановить голосовое соединение.' });
+        }
+      });
+
       socket.on('voice:signal', ({ channelId, to, payload }) => {
         const safeChannelId = Number(channelId);
         const recipientId = Number(to);
