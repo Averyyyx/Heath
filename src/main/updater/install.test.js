@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { createUpdateInstaller } = require('./install');
 
-function createInstaller({ stopResult = { stopped: true }, updateState = null, failFirstLaunch = false, failAllLaunches = false } = {}) {
+function createInstaller({ stopResult = { stopped: true }, updateState = null, failFirstLaunch = false, failAllLaunches = false, choice = 0 } = {}) {
   const events = [];
   let quitCount = 0;
   let spawnCount = 0;
@@ -20,10 +20,8 @@ function createInstaller({ stopResult = { stopped: true }, updateState = null, f
       else queueMicrotask(() => child.emit('spawn'));
       return child;
     },
-    dialog: {
-      showMessageBox: async () => ({ response: 0 }),
-      showErrorBox(_title, message) { events.push('error-box'); events.push(message); }
-    },
+    showDialog: async () => choice,
+    showError(_title, message) { events.push('error-box'); events.push(message); },
     getMainWindow: () => null,
     sendUpdateStatus: (status) => events.push(status),
     stopServer: async () => {
@@ -64,7 +62,7 @@ test('choosing Later does not stop the server or launch the installer', async ()
   const installer = createUpdateInstaller({
     app: { quit() {} },
     spawn() { spawnCalls += 1; return new EventEmitter(); },
-    dialog: { showMessageBox: async () => ({ response: 1 }) },
+    showDialog: async () => 1,
     getMainWindow: () => null,
     sendUpdateStatus() {},
     stopServer: async () => { stopCalls += 1; return { stopped: true }; }
