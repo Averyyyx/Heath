@@ -80,7 +80,7 @@ test('deleting a server requires an exact name confirmation and removes related 
     { params: { serverId: '7' }, body: { confirmName: 'Studio' }, user: { id: 1 } }, res
   );
   assert.equal(result.status, 200);
-  for (const table of ['server_messages', 'server_attachments', 'server_invites', 'server_bans', 'server_roles', 'channels', 'server_members', 'server_settings', 'servers']) {
+  for (const table of ['message_reactions', 'message_pins', 'channel_read_states', 'channel_permission_overrides', 'voice_sessions', 'server_attachments', 'server_messages', 'server_invites', 'server_bans', 'server_member_roles', 'server_roles', 'channels', 'server_members', 'server_settings', 'servers']) {
     assert.equal(calls.some((call) => call.sql.includes('DELETE FROM ' + table)), true, table);
   }
   assert.deepEqual(removedFiles, ['/hearth/uploads/stored-image.png']);
