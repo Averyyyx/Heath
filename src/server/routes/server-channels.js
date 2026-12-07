@@ -1,8 +1,10 @@
 'use strict';
 
+const { recordServerAuditEvent } = require('./server-audit');
+
 function register(context) {
   const {
-    PERMISSIONS, app, broadcastServerUpdate, deleteChannelData, deleteOverride, ensureAuthenticated, ensurePermission, insertChannelWithSettings,
+    PERMISSIONS, app, broadcastServerUpdate, db, deleteChannelData, deleteOverride, ensureAuthenticated, ensurePermission, insertChannelWithSettings,
     ensureServerMembership, friendActionLimiter, getChannelRoom, hasPermission, io, listChannelsForServer,
     path, removeFileSafe, reorderChannels, selectChannelById, selectRoleById, selectServerById, selectServerMember, updateChannelSettings,
     serializeChannel, serializeServerEntity, selectMemberRoles, selectDefaultRole, upsertOverride, uploadsDir
@@ -88,6 +90,7 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
       serverId, normalizedType, trimmedName, topic.trim(), existingCount, categoryId,
       slowMode, isNsfw, bitrate, userLimit, soundscape
     );
+    recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.channel.created', targetType: 'channel', details: { name: trimmedName, type: normalizedType } });
     broadcastServerUpdate(serverId);
     const server = selectServerById.get(serverId);
     return res.status(201).json({ server: serializeServerEntity(server, req.user.id) });
@@ -108,6 +111,7 @@ app.delete('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, fr
   catch (error) { return res.status(error.statusCode || 500).json({ message: error.message }); }
   try {
     const attachments = deleteChannelData(channelId, serverId);
+    recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.channel.deleted', targetType: 'channel', targetId: channelId, details: { name: channel.name } });
     await Promise.all(attachments.map((attachment) => removeFileSafe(path.join(uploadsDir, attachment.path))));
     io.to(getChannelRoom(channelId)).emit('channel:deleted', { serverId, channelId });
     broadcastServerUpdate(serverId);
@@ -138,6 +142,7 @@ app.put('/api/servers/:serverId/channels/reorder', ensureAuthenticated, (req, re
       return res.status(400).json({ message: 'The order must include every channel in this space exactly once.' });
     }
     reorderChannels(serverId, channelIds);
+    recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.channels.reordered', targetType: 'channels', details: { count: channelIds.length } });
     broadcastServerUpdate(serverId);
     return res.json({ reordered: true, channelIds });
   } catch (error) {
@@ -216,6 +221,7 @@ app.put('/api/servers/:serverId/channels/:channelId', ensureAuthenticated, (req,
       if (name.length < 3 || name.length > 32) return res.status(400).json({ message: 'Имя канала должно содержать от 3 до 32 символов (латиница, цифры и дефис).' });
     }
     updateChannelSettings.run(name, topic, slowMode, isNsfw, bitrate, userLimit, soundscape, categoryId, channelId);
+    recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.channel.updated', targetType: 'channel', targetId: channelId, details: { fields: Object.keys(payload) } });
     broadcastServerUpdate(serverId);
     const updated = selectChannelById.get(channelId);
     return res.json({ channel: serializeChannel(updated) });
@@ -293,6 +299,7 @@ app.post('/api/servers/:serverId/channels/:channelId/permissions', ensureAuthent
       }
     }
     upsertOverride.run(channelId, targetType, targetId, allow, deny);
+    recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.channel.permission.updated', targetType, targetId, details: { channelId, allow, deny } });
     broadcastServerUpdate(serverId);
     return res.json({ saved: true, channelId, targetType, targetId, allow, deny });
   } catch (error) {
@@ -353,6 +360,7 @@ app.delete('/api/servers/:serverId/channels/:channelId/permissions', ensureAuthe
       }
     }
     deleteOverride.run(channelId, targetType, targetId);
+    recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.channel.permission.deleted', targetType, targetId, details: { channelId } });
     broadcastServerUpdate(serverId);
     return res.json({ deleted: true, channelId, targetType, targetId });
   } catch (error) {
