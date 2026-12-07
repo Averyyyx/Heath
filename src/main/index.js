@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, Tray, nativeImage, ipcMain, dialog, nativeTheme, Notification, screen } = require('electron');
+const { app, BrowserWindow, shell, Tray, nativeImage, ipcMain, nativeTheme, Notification, screen } = require('electron');
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
@@ -46,6 +46,9 @@ const serverService = createServerProcessService({
 });
 
 const { setupLogging } = require('./lib/logging');
+
+const { createDialogService } = require('./windows/dialog-window');
+const dialogService = createDialogService({ BrowserWindow, ipcMain, getMainWindow: () => mainWindow, dialogHtml: appPaths.dialogHtml, dialogPreload: appPaths.dialogPreload });
 
 const { createUpdaterPreferences } = require('./updater/preferences');
 const { createUpdateDownloader } = require('./updater/download');
@@ -101,7 +104,7 @@ const updateDownloader = createUpdateDownloader({
   sendUpdateStatus: (...args) => sendUpdaterStatus(...args)
 });
 const updateInstaller = createUpdateInstaller({
-  app, spawn: require('child_process').spawn, dialog,
+  app, spawn: require('child_process').spawn, showDialog: dialogService.showDialog, showError: dialogService.showError,
   getMainWindow: () => mainWindow,
   sendUpdateStatus: (...args) => sendUpdaterStatus(...args),
   stopServer: () => serverService.stop(),
@@ -225,7 +228,7 @@ app.on('before-quit', (event) => {
           // Keep the app alive so the user can retry or terminate it explicitly.
           app.isQuitting = false;
           shutdownPromise = null;
-          dialog.showErrorBox(
+          void dialogService.showError(
             'Hearth не удалось безопасно закрыть',
             'Встроенный сервер всё ещё работает. Hearth оставлен открытым, чтобы избежать повреждения данных и файлов. Закройте зависший процесс и повторите выход.'
           );
