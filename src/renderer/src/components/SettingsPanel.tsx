@@ -33,6 +33,8 @@ import './ServerSettingsContext.css';
 import { ChannelManager } from '../features/server-settings/ChannelManager';
 import { ServerPreferences } from '../features/server-settings/ServerPreferences';
 import { ServerSettingsShell } from '../features/server-settings/ServerSettingsShell';
+import { ServerAuditLog } from '../features/server-settings/ServerAuditLog';
+import { ServerDangerZone } from '../features/server-settings/ServerDangerZone';
 import type { Server, ServerRole } from '../types';
 
 type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'developer' | 'updates';
@@ -516,7 +518,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
                 { id: 'preferences', label: 'Основные настройки', description: 'Уведомления, проверка участников, системный канал, баннер, приглашения и блокировки' }
               ] : []),
               ...(canManageChannels ? [{ id: 'channels', label: 'Каналы', description: 'Каналы, категории, порядок и разрешения' }] : []),
-              ...(canManageRoles ? [{ id: 'roles', label: 'Роли и участники', description: 'Роли, разрешения и назначения участникам' }] : [])
+              ...(canManageRoles ? [{ id: 'roles', label: 'Роли и участники', description: 'Роли, разрешения и назначения участникам' }] : []),
+              ...(canManageServer ? [{ id: 'audit', label: 'Журнал аудита', description: 'История изменений и действий администраторов' }] : []),
+              ...(Number(serverDetail.owner_id) === Number(user.id) ? [{ id: 'danger', label: 'Опасная зона', description: 'Передача владения и удаление пространства' }] : [])
             ];
             const activeCategory = items.some((item) => item.id === serverSettingsCategory) ? serverSettingsCategory : (items[0]?.id || 'profile');
             return <ServerSettingsShell items={items} activeCategory={activeCategory}
@@ -532,6 +536,10 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
               {activeCategory === 'preferences' && canManageServer && <ServerPreferences server={serverDetail} onRefresh={refreshServers} onDirtyChange={setServerPreferencesDirty} />}
               {activeCategory === 'roles' && canManageRoles && renderRoles()}
               {activeCategory === 'channels' && canManageChannels && <ChannelManager server={serverDetail} onRefresh={refreshServers} />}
+              {activeCategory === 'audit' && canManageServer && <ServerAuditLog server={serverDetail} />}
+              {activeCategory === 'danger' && Number(serverDetail.owner_id) === Number(user.id) && <ServerDangerZone server={serverDetail} userId={user.id}
+                onDeleted={() => { setServerDetail(null); setActiveServerId(null); setServerSettingsCategory('profile'); void refreshServers(); }}
+                onOwnershipTransferred={() => { setServerSettingsCategory('profile'); void refreshServers(); }} />}
             </ServerSettingsShell>;
           })()}
         </div>
