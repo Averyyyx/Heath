@@ -9,7 +9,7 @@ test('renderer guard rejects native selects, alert, confirm, and title attribute
     { path: 'src/renderer/src/Bad.tsx', content: '<select><option>Bad</option></select> alert("x");' },
     { path: 'src/renderer/src/Other.tsx', content: '<button title="native">Open</button> window.confirm("x")' }
   ]);
-  assert.equal(violations.length, 3);
+  assert.equal(violations.length, 4);
 });
 
 test('the themed Select implementation is the only allowed native select wrapper', () => {
