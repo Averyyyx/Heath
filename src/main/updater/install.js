@@ -1,6 +1,6 @@
 'use strict';
 
-function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateStatus, stopServer = async () => ({ stopped: true }), updateState = null }) {
+function createUpdateInstaller({ app, spawn, showDialog = async () => 0, showError = () => {}, getMainWindow, sendUpdateStatus, stopServer = async () => ({ stopped: true }), updateState = null }) {
   function launchInstaller(installerPath, args, options) {
     return new Promise((resolve) => {
       let child;
@@ -60,7 +60,7 @@ function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateSt
 
   function quitAfterStoppedServer(message) {
     try {
-      dialog.showErrorBox('Не удалось установить обновление Hearth', message);
+      void Promise.resolve(showError('Не удалось установить обновление Hearth', message)).catch(() => sendUpdateStatus('error', message));
     } catch {
       sendUpdateStatus('error', message);
     }
@@ -116,20 +116,16 @@ function createUpdateInstaller({ app, spawn, dialog, getMainWindow, sendUpdateSt
     if (silent) return launchAfterShutdown(installerPath, version);
 
     const mainWindow = getMainWindow();
-    const choice = await dialog.showMessageBox(
-      mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined,
-      {
-        type: 'info',
-        title: 'Обновление Hearth',
-        message: `Доступна новая версия Hearth ${version}`,
-        detail: 'Обновление скачано и проверено. Hearth закроется на время установки.',
-        buttons: ['Установить сейчас', 'Позже'],
-        defaultId: 0,
-        cancelId: 1,
-        noLink: true
-      }
-    );
-    if (choice.response !== 0) {
+    const choice = await showDialog({
+      type: 'info',
+      title: 'Обновление Hearth',
+      message: `Доступна новая версия Hearth ${version}`,
+      detail: 'Обновление скачано и проверено. Hearth закроется на время установки.',
+      buttons: ['Установить сейчас', 'Позже'],
+      defaultId: 0,
+      cancelId: 1
+    });
+    if (choice !== 0) {
       return {
         status: 'downloaded',
         version,
