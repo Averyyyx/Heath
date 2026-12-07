@@ -69,7 +69,7 @@ domain="$(sed -n 's/^HEARTH_DOMAIN=//p' .env | tail -n 1)"
 turn_domain="$(sed -n 's/^TURN_DOMAIN=//p' .env | tail -n 1)"
 if [[ -z "$turn_domain" ]]; then
   turn_domain="turn.$domain"
-  printf 'TURN_DOMAIN=%s\\n' "$turn_domain" >> .env
+  printf 'TURN_DOMAIN=%s\n' "$turn_domain" >> .env
 fi
 turn_external_ip="$(sed -n 's/^TURN_EXTERNAL_IP=//p' .env | tail -n 1)"
 if ! is_ipv4 "$turn_external_ip"; then
