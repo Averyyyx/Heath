@@ -15,7 +15,7 @@
 
 .hr-profile-hover-banner { height: 54px; flex: none; background: linear-gradient(110deg, var(--accent-soft), var(--surface-hover)); }
 .hr-profile-hover-body { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 0 14px 14px; }
-.hr-profile-hover-body > .avatar { margin-top: -26px; border: 3px solid var(--surface); border-radius: 50%; }
+.hr-profile-hover-body > .hr-avatar { margin-top: -26px; border: 3px solid var(--surface); border-radius: 50%; }
 .hr-profile-hover-body > strong { margin-top: 5px; font-size: 14px; }
 .hr-profile-hover-body > small { color: var(--text-muted); font-size: 11px; }
 .hr-profile-hover-status { color: var(--text-muted); font-size: 11px; }
