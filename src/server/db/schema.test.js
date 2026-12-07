@@ -11,7 +11,7 @@ test('database schema creates core tables and required user columns', () => {
   const db = createDatabase({ Database, path, dataDir: process.cwd(), env: { DB_PATH: ':memory:' } });
   try {
     const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name));
-    for (const table of ['http_sessions', 'users', 'conversations', 'messages', 'servers', 'channels', 'voice_sessions']) {
+    for (const table of ['http_sessions', 'users', 'conversations', 'messages', 'servers', 'channels', 'voice_sessions', 'server_audit_log']) {
       assert.equal(tables.has(table), true, table + ' should exist');
     }
     const roleColumns = new Set(db.prepare('PRAGMA table_info(server_roles)').all().map((column) => column.name));
