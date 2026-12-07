@@ -38,6 +38,12 @@ if [[ ! -f .env ]]; then
     echo "A valid ACME contact email is required." >&2
     exit 1
   fi
+  read -r -p "TURN hostname (DNS-only A record) [turn.$domain]: " turn_domain
+  turn_domain="${turn_domain:-turn.$domain}"
+  if [[ ! "$turn_domain" =~ ^[A-Za-z0-9.-]+$ || "$turn_domain" == .* || "$turn_domain" == *. ]]; then
+    echo "A valid TURN hostname is required." >&2
+    exit 1
+  fi
   read -r -p "Public IPv4 address of this host for TURN relay traffic: " turn_external_ip
   if ! is_ipv4 "$turn_external_ip"; then
     echo "A valid public IPv4 address is required for TURN." >&2
