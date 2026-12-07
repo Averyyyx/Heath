@@ -130,6 +130,7 @@ app.post('/api/servers/:serverId/leave', ensureAuthenticated, friendActionLimite
       db.prepare('DELETE FROM server_members WHERE server_id = ? AND user_id = ?').run(serverId, req.user.id);
     });
     leaveTransaction();
+    recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.member.left', targetType: 'user', targetId: req.user.id });
     const userRoom = getUserRoom(req.user.id);
     listChannelsForServer.all(serverId).forEach((channel) => {
       io.in?.(userRoom)?.socketsLeave?.(getChannelRoom(channel.id));
