@@ -168,12 +168,10 @@
 }
 .settings-device-row > span:first-child { width: 220px; min-width: 220px; white-space: nowrap; }
 .settings-device-row .hr-select-wrap { position: relative; display: block; width: 320px; max-width: 100%; min-width: 0; }
-.settings-device-row .hr-select-wrap select, .settings-device-row select {
+.settings-device-row .hr-select-wrap .hr-select-trigger, .settings-device-row select {
   width: 100%; min-width: 0; max-width: 100%; padding-right: 36px;
 }
-.settings-device-row .hr-select-wrap > svg {
-  position: absolute; top: 50%; right: 11px; transform: translateY(-50%); pointer-events: none;
-}
+
 .hr-settings-page > .eyebrow { text-transform: none; letter-spacing: normal; font-size: 12px; color: var(--text-muted); }
 .settings-section .settings-group > .hr-field {
   display: grid; grid-template-columns: 220px minmax(0, 320px); align-items: center; gap: 12px;
