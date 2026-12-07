@@ -1,5 +1,7 @@
 'use strict';
 
+const { recordServerAuditEvent } = require('./server-audit');
+
 const MAX_PERMISSION_MASK = (1 << 11) - 1;
 
 function createRoleHelpers(context) {
@@ -69,7 +71,7 @@ function createRoleHelpers(context) {
 }
 
 function registerCreateRoleRoute(context, helpers) {
-  const { PERMISSIONS, app, ensureAuthenticated, insertRole, selectRolesForServer, broadcastServerUpdate, selectActiveSubscription = { get: () => null } } = context;
+  const { PERMISSIONS, app, db, ensureAuthenticated, insertRole, selectRolesForServer, broadcastServerUpdate, selectActiveSubscription = { get: () => null } } = context;
   const { getAuthority, reject, requireGrantablePermissions, validateRoleInput } = helpers;
   app.post('/api/servers/:serverId/roles', ensureAuthenticated, (req, res) => {
     const serverId = Number(req.params.serverId);
@@ -88,6 +90,7 @@ function registerCreateRoleRoute(context, helpers) {
       if ((payload.gradient_color !== '' || payload.animation !== 'none' || payload.font_family !== 'default') && !selectActiveSubscription.get(req.user.id)) reject(403, 'Hearth Plus is required to customize role styles.');
       if (!authority.admin && payload.position >= authority.ceiling) reject(403, 'A new role must be below your highest role.');
       const result = insertRole.run(serverId, payload.name, payload.color, payload.gradient_color, payload.animation, payload.font_family, payload.position, payload.permissions, 0);
+      recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.role.created', targetType: 'role', targetId: Number(result.lastInsertRowid), details: { name: payload.name } });
       broadcastServerUpdate(serverId);
       return res.status(201).json({ role: { id: result.lastInsertRowid, server_id: serverId, ...payload, is_default: false } });
     } catch (error) {
@@ -97,7 +100,7 @@ function registerCreateRoleRoute(context, helpers) {
 }
 
 function registerUpdateRoleRoute(context, helpers) {
-  const { PERMISSIONS, app, ensureAuthenticated, selectRoleById, updateRole, broadcastServerUpdate, selectActiveSubscription = { get: () => null } } = context;
+  const { PERMISSIONS, app, db, ensureAuthenticated, selectRoleById, updateRole, broadcastServerUpdate, selectActiveSubscription = { get: () => null } } = context;
   const { getAuthority, reject, requireRoleBelow, requireGrantablePermissions, validateRoleInput } = helpers;
   app.put('/api/servers/:serverId/roles/:roleId', ensureAuthenticated, (req, res) => {
     const serverId = Number(req.params.serverId), roleId = Number(req.params.roleId);
@@ -114,6 +117,7 @@ function registerUpdateRoleRoute(context, helpers) {
       if (styleChanged && !selectActiveSubscription.get(req.user.id)) reject(403, 'Hearth Plus is required to customize role styles.');
       if (!authority.admin && payload.position >= authority.ceiling) reject(403, 'A role cannot be moved to or above your highest role.');
       updateRole.run(payload.name, payload.color, payload.gradient_color, payload.animation, payload.font_family, payload.position, payload.permissions, role.is_default ? 1 : 0, roleId);
+      recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.role.updated', targetType: 'role', targetId: roleId, details: { name: payload.name, changedFields: Object.keys(req.body || {}) } });
       broadcastServerUpdate(serverId);
       return res.json({ role: { ...role, ...payload, is_default: Boolean(role.is_default) } });
     } catch (error) {
@@ -139,6 +143,7 @@ function registerDeleteRoleRoute(context, helpers) {
         db.prepare("DELETE FROM channel_permission_overrides WHERE target_type = 'role' AND target_id = ?").run(roleId);
         deleteRole.run(roleId, serverId);
       })();
+      recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.role.deleted', targetType: 'role', targetId: roleId, details: { name: role.name } });
       broadcastServerUpdate(serverId);
       return res.json({ deleted: true, roleId });
     } catch (error) {
