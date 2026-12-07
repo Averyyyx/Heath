@@ -56,6 +56,10 @@ The Compose stack also runs ClamAV and waits for its health check before startin
 
 The deployment script does not create DNS records, open firewall ports, buy a domain, provision a server, or deploy automatically from GitHub. Those are infrastructure-owner actions.
 
+## Backups
+
+Run `bash scripts/backup-server.sh` on the host (or `npm run backup:server`). It uses SQLite's online backup API and archives the database together with `uploads/` and `avatars/`; it does not copy a live SQLite file directly. Local archives are written under `backups/` with mode-restricted permissions and a 14-day local retention policy. Copy the archives and `.env` to encrypted off-host storage; a backup left only on the same VPS does not protect against disk or host loss. Practice restoring the archive to a separate test volume before relying on it.
+
 ## Production environment
 
 At minimum, hosted production requires:
