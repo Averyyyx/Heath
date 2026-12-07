@@ -100,18 +100,18 @@ test('installer does not launch when the update journal cannot be written', asyn
   assert.ok(state.events.includes('error-box'));
 });
 
-test('both installer launch attempts failing closes Hearth after server shutdown', async () => {
+test('a failed silent installer launch closes Hearth without opening a visible installer', async () => {
   const state = createInstaller({ failAllLaunches: true });
   const result = await state.installer.installUpdate('/tmp/Hearth-0.2.0-Setup.exe', '0.2.0', { silent: true });
 
   assert.equal(result.status, 'error');
-  assert.equal(state.getSpawnCount(), 2);
+  assert.equal(state.getSpawnCount(), 1);
   assert.equal(state.getQuitCount(), 1);
   assert.equal(state.app.isQuitting, true);
   assert.ok(state.events.includes('error-box'));
 });
 
-test('failed quiet launch is journaled before the visible installer fallback', async () => {
+test('failed quiet launch is journaled and does not fall back to a visible installer', async () => {
   const state = createInstaller({
     failFirstLaunch: true,
     updateState: {
@@ -121,11 +121,11 @@ test('failed quiet launch is journaled before the visible installer fallback', a
   });
   const result = await state.installer.installUpdate('/tmp/Hearth-0.2.0-Setup.exe', '0.2.0', { silent: true });
 
-  assert.equal(result.status, 'installing');
-  assert.equal(state.getSpawnCount(), 2);
+  assert.equal(result.status, 'error');
+  assert.equal(state.getSpawnCount(), 1);
   assert.deepEqual(
-    state.events.filter((event) => ['stop-server', 'journal', 'spawn', 'journal-failed', 'install-fallback'].includes(event)),
-    ['stop-server', 'journal', 'spawn', 'journal-failed', 'install-fallback', 'journal', 'spawn']
+    state.events.filter((event) => ['stop-server', 'journal', 'spawn', 'journal-failed', 'error'].includes(event)),
+    ['stop-server', 'journal', 'spawn', 'journal-failed', 'error']
   );
   assert.equal(state.getQuitCount(), 1);
 });
