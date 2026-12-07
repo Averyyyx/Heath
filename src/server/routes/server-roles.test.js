@@ -22,6 +22,7 @@ function setup({ actorPermissions = PERMISSIONS.MANAGE_ROLES, roles = [], ownerI
     ensureAuthenticated: (_req, _res, next) => next(),
     ensurePermission: () => actorPermissions,
     hasPermission: (permissions, required) => (permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN || (permissions & required) === required,
+    selectActiveSubscription: { get: () => ({ id: 1 }) },
     selectServerById: { get: (id) => id === 3 ? { id, owner_id: ownerId } : null },
     selectMemberRoles: { all: (_serverId, userId) => userId === 8 ? [{ id: 5, position: 10, permissions: PERMISSIONS.MANAGE_ROLES }] : [] },
     selectDefaultRole: { get: () => ({ id: 1, position: 0, is_default: true }) },
@@ -58,7 +59,7 @@ test('role creation uses the caller permission ceiling and stores validated valu
     body: { name: 'Moderators', color: '#123456', permissions: 4 }
   });
   assert.equal(result.status, 201);
-  assert.deepEqual(inserted[0], [3, 'Moderators', '#123456', 9, 4, 0]);
+  assert.deepEqual(inserted[0], [3, 'Moderators', '#123456', '', 'none', 'default', 9, 4, 0]);
 });
 
 test('role creation rejects non-text names instead of coercing them', () => {
@@ -312,4 +313,27 @@ test('role lookup accepts numeric database ids represented as strings', () => {
   });
   assert.equal(result.status, 200);
   assert.equal(updated.length, 1);
+});
+
+
+test('Hearth Plus role styles are validated and persisted', () => {
+  const { routes, inserted } = setup();
+  const result = invoke(routes.get('POST /api/servers/:serverId/roles').at(-1), {
+    body: { name: 'Designers', color: '#123456', gradient_color: '#abcdef', animation: 'shimmer', font_family: 'serif', permissions: 4 }
+  });
+  assert.equal(result.status, 201);
+  assert.deepEqual(inserted[0], [3, 'Designers', '#123456', '#abcdef', 'shimmer', 'serif', 9, 4, 0]);
+  assert.equal(result.payload.role.gradient_color, '#abcdef');
+  assert.equal(result.payload.role.animation, 'shimmer');
+  assert.equal(result.payload.role.font_family, 'serif');
+});
+
+test('role style validation rejects invalid gradient colors and animation values', () => {
+  const { routes, inserted } = setup();
+  const route = routes.get('POST /api/servers/:serverId/roles').at(-1);
+  const badColor = invoke(route, { body: { name: 'Designers', color: '#123456', gradient_color: 'red', animation: 'none', font_family: 'default', permissions: 0 } });
+  const badAnimation = invoke(route, { body: { name: 'Designers', color: '#123456', gradient_color: '', animation: 'blink', font_family: 'default', permissions: 0 } });
+  assert.equal(badColor.status, 400);
+  assert.equal(badAnimation.status, 400);
+  assert.equal(inserted.length, 0);
 });
