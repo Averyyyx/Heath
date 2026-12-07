@@ -291,6 +291,21 @@ async function waitForStableModal(page, modal) {
     ]);
     await Promise.all([assertActiveDmTabMatchesHeader(pageA), assertActiveDmTabMatchesHeader(pageB)]);
 
+    const profileTrigger = pageA.locator('.hr-navigation-friend').first();
+    if (await profileTrigger.count()) {
+      await profileTrigger.hover();
+      await pageA.locator('.hr-profile-hover-card').waitFor({ state: 'visible', timeout: 5000 });
+      await assertNoHorizontalOverflow(pageA, 'profile-hover-card');
+      await pageA.mouse.move(8, 8);
+    }
+    const serverTrigger = pageA.locator('.hr-server-rail-button.server').first();
+    if (await serverTrigger.count()) {
+      await serverTrigger.hover();
+      await pageA.locator('.hr-server-hover-card').waitFor({ state: 'visible', timeout: 5000 });
+      await assertNoHorizontalOverflow(pageA, 'server-hover-card');
+      await pageA.mouse.move(8, 8);
+    }
+
     await expect.poll(() => pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item').count()).toBeGreaterThan(0);
     await expect.poll(() => pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item').count()).toBeLessThanOrEqual(60);
     await pageA.locator('.message-stream.virtualized-message-stream').evaluate((stream) => { stream.scrollTop = 0; });
