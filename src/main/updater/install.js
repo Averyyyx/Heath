@@ -98,7 +98,6 @@ function createUpdateInstaller({ app, spawn, showDialog = async () => 0, showErr
   async function installUpdate(installerPath, version, { silent = false } = {}) {
     if (silent) return launchAfterShutdown(installerPath, version);
 
-    const mainWindow = getMainWindow();
     const choice = await showDialog({
       type: 'info',
       title: 'Обновление Hearth',
