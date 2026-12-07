@@ -1,5 +1,7 @@
 'use strict';
 
+const { recordServerAuditEvent } = require('./server-audit');
+
 function register(context) {
   const {
     PERMISSIONS, app, broadcastServerUpdate, db, ensureAuthenticated, ensurePermission,
@@ -43,6 +45,7 @@ function register(context) {
         db.prepare('DELETE FROM server_member_roles WHERE server_id = ? AND user_id = ?').run(serverId, memberId);
         db.prepare('DELETE FROM server_members WHERE server_id = ? AND user_id = ?').run(serverId, memberId);
       })();
+      recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.member.kicked', targetType: 'user', targetId: memberId });
 
       const userRoom = getUserRoom(memberId);
       listChannelsForServer.all(serverId).forEach((channel) => {
