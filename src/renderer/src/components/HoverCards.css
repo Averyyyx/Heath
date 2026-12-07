@@ -1,17 +1,18 @@
 .hr-hover-card-anchor { position: relative; display: inline-flex; min-width: 0; }
 .hr-hover-card {
-  position: absolute; z-index: 240; display: flex; width: 264px; flex-direction: column;
+  position: fixed; top: 0; left: 0; z-index: 240; display: flex; width: 264px; flex-direction: column;
   overflow: hidden; border: 1px solid var(--border-strong); border-radius: 12px;
   background: var(--surface); color: var(--text); box-shadow: 0 16px 42px #0005;
-  opacity: 0; visibility: hidden; pointer-events: none;
+  opacity: 0; visibility: hidden; pointer-events: auto;
   transform: translateY(5px) scale(.985);
   transition: opacity var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard), visibility var(--motion-fast);
 }
 .hr-hover-card-anchor:hover > .hr-hover-card,
 .hr-hover-card-anchor:focus-within > .hr-hover-card { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
 .hr-profile-hover-anchor { display: flex; width: 100%; }
+.hr-profile-hover-anchor.compact { display: inline-flex; width: auto; }
 .hr-profile-hover-anchor > button { width: 100%; }
-.hr-profile-hover-card { top: 0; left: calc(100% + 10px); }
+
 .hr-profile-hover-banner { height: 54px; flex: none; background: linear-gradient(110deg, var(--accent-soft), var(--surface-hover)); }
 .hr-profile-hover-body { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 0 14px 14px; }
 .hr-profile-hover-body > .avatar { margin-top: -26px; border: 3px solid var(--surface); border-radius: 50%; }
@@ -22,9 +23,9 @@
 .hr-profile-hover-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .hr-profile-hover-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-muted); font-size: 9px; }
 .hr-profile-hover-badge svg { color: var(--accent); }
-.hr-server-hover-card { top: 50%; left: calc(100% + 10px); transform: translateY(-46%) scale(.985); padding: 12px; gap: 10px; }
+.hr-server-hover-card { transform: translateY(5px) scale(.985); padding: 12px; gap: 10px; }
 .hr-server-hover-anchor:hover > .hr-server-hover-card,
-.hr-server-hover-anchor:focus-within > .hr-server-hover-card { transform: translateY(-50%) scale(1); }
+.hr-server-hover-anchor:focus-within > .hr-server-hover-card { transform: translateY(0) scale(1); }
 .hr-server-hover-top { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .hr-server-hover-icon { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; overflow: hidden; border-radius: 10px; background: var(--surface-hover); font-size: 22px; }
 .hr-server-hover-icon img { width: 100%; height: 100%; object-fit: cover; }
