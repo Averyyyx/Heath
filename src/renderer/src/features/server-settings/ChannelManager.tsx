@@ -8,10 +8,17 @@ import { ChannelSettingsCard } from './ChannelSettingsCard';
 import { useChannelManager } from './useChannelManager';
 
 type ChannelMemberOption = { user: { id: number; username: string; display_name: string } };
-type Props = { server: Server; onRefresh: () => Promise<void> };
+type Props = { server: Server; onRefresh: () => Promise<void>; onDirtyChange?: (dirty: boolean) => void };
 
-export function ChannelManager({ server, onRefresh }: Props) {
+export function ChannelManager({ server, onRefresh, onDirtyChange }: Props) {
   const manager = useChannelManager(server, onRefresh);
+  const hasDraftChanges = Object.entries(manager.channelDrafts).some(([channelId, draft]) => {
+    const saved = server.channels.find((channel) => channel.id === Number(channelId));
+    return saved && JSON.stringify(draft) !== JSON.stringify(saved);
+  });
+
+  useEffect(() => { onDirtyChange?.(hasDraftChanges); }, [hasDraftChanges, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const [members, setMembers] = useState<ChannelMemberOption[]>([]);
   const [membersError, setMembersError] = useState('');
   const [membersLoading, setMembersLoading] = useState(true);
