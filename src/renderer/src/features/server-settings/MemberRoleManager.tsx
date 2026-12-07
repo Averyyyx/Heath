@@ -5,7 +5,7 @@ import './MemberRoleManager.css';
 import { apiFetch } from '../../lib/api';
 import type { Server } from '../../types';
 
-type MemberRole = { id: number; name: string; color: string; position: number };
+type MemberRole = { id: number; name: string; color: string; gradient_color: string; animation: 'none' | 'shimmer' | 'pulse'; font_family: 'default' | 'serif' | 'mono'; position: number };
 type Member = {
   id: number;
   user: { id: number; username: string; display_name: string; avatar_url: string };
@@ -97,9 +97,9 @@ export function MemberRoleManager({ server }: Props) {
               const assigned = member.roles.some((item) => item.id === role.id);
               const key = `${member.user.id}:${role.id}`;
               return (
-                <label key={role.id} style={{ color: role.color }}>
+                <label key={role.id}>
                   <Checkbox checked={assigned} disabled={Boolean(busyKey)} onChange={() => void toggleRole(member, role, assigned)} />
-                  {role.name}
+                  <span className="role-style-tag" data-animation={role.animation} style={{ color: '#fff', background: role.gradient_color ? 'linear-gradient(110deg, ' + role.color + ', ' + role.gradient_color + ')' : role.color, fontFamily: role.font_family === 'serif' ? 'Georgia, serif' : role.font_family === 'mono' ? 'ui-monospace, monospace' : 'inherit' }}>{role.name}</span>
                   {busyKey === key && <small className="muted">Сохранение…</small>}
                 </label>
               );
