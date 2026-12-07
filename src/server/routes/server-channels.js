@@ -1,6 +1,7 @@
 'use strict';
 
 const { recordServerAuditEvent } = require('./server-audit');
+const { beginIdempotencyRequest, completeIdempotencyRequest, releaseIdempotencyRequest } = require('../utils/idempotency');
 
 function register(context) {
   const {
@@ -74,6 +75,10 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
   }
   try {
     ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
+    const claim = beginIdempotencyRequest(db, req.user.id, 'server.channel.create:' + serverId, payload.clientRequestId);
+    if (claim.kind === 'invalid') return res.status(400).json({ message: 'Некорректный идентификатор запроса.' });
+    if (claim.kind === 'pending') return res.status(409).json({ message: 'Создание канала уже выполняется. Повтори запрос с тем же идентификатором.' });
+    if (claim.kind === 'replay') return res.status(claim.statusCode).json(claim.payload);
     if (categoryId !== null) {
       const parent = selectChannelById.get(categoryId);
       if (!parent || parent.server_id !== serverId || parent.type !== 'category') {
@@ -86,6 +91,7 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
     const bitrate = normalizedType === 'voice' ? payload.bitrate ?? 64000 : 64000;
     const userLimit = normalizedType === 'voice' ? payload.user_limit ?? 8 : 8;
     const soundscape = normalizedType === 'voice' ? payload.soundscape ?? '' : '';
+    const claim = beginIdempotencyRequest(db, req.user.id, 'server.channel.create:' + serverId, payload.clientRequestId);
     insertChannelWithSettings.run(
       serverId, normalizedType, trimmedName, topic.trim(), existingCount, categoryId,
       slowMode, isNsfw, bitrate, userLimit, soundscape
@@ -93,7 +99,9 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
     recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.channel.created', targetType: 'channel', details: { name: trimmedName, type: normalizedType } });
     broadcastServerUpdate(serverId);
     const server = selectServerById.get(serverId);
-    return res.status(201).json({ server: serializeServerEntity(server, req.user.id) });
+    const responsePayload = { server: serializeServerEntity(server, req.user.id) };
+    completeIdempotencyRequest(db, claim, 201, responsePayload);
+    return res.status(201).json(responsePayload);
   } catch (error) {
     return res.status(error.statusCode || 500).json({ message: error.message });
   }
