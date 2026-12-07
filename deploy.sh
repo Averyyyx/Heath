@@ -16,6 +16,10 @@ if [[ ! -f .env ]]; then
     exit 1
   fi
   read -r -p "ACME contact email for TLS certificate notices: " acme_email
+  if [[ -z "$acme_email" || "$acme_email" != *@* ]]; then
+    echo "A valid ACME contact email is required." >&2
+    exit 1
+  fi
   session_secret="$(openssl rand -hex 48)"
   jwt_secret="$(openssl rand -hex 48)"
   redis_password="$(openssl rand -hex 32)"
