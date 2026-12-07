@@ -14,6 +14,26 @@ async function expectOk(response, label) {
   return response.json();
 }
 
+async function assertNoHorizontalOverflow(page, label) {
+  const result = await page.evaluate(() => {
+    const viewportWidth = window.innerWidth;
+    const offenders = [...document.querySelectorAll('body *')].filter((element) => {
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && (rect.left < -1 || rect.right > viewportWidth + 1);
+    }).slice(0, 20).map((element) => ({
+      tag: element.tagName, className: String(element.className || ''),
+      left: Math.round(element.getBoundingClientRect().left),
+      right: Math.round(element.getBoundingClientRect().right)
+    }));
+    return { viewportWidth, documentWidth: document.documentElement.scrollWidth, offenders };
+  });
+  if (result.documentWidth > result.viewportWidth + 1 || result.offenders.length) {
+    throw new Error('Horizontal UI overflow in ' + label + ': ' + JSON.stringify(result));
+  }
+}
+
 async function assertHearthBrand(page) {
   await expect(page).toHaveTitle('Hearth');
   const visibleText = await page.locator('body').innerText();
@@ -536,13 +556,13 @@ async function waitForStableModal(page, modal) {
           copyWidth: copy?.getBoundingClientRect().width || 0,
           twelveCharNameFits,
           ariaLabel: identity?.getAttribute('aria-label') || '',
-          title: identity?.getAttribute('title') || '',
-          loginTitle: identity?.querySelector('small')?.getAttribute('title') || '',
+          titleTooltip: identity?.getAttribute('data-tooltip') || '',
+          loginTooltip: identity?.querySelector('small')?.getAttribute('data-tooltip') || '',
           buttons: buttons.length,
           buttonsInside: Boolean(dockRect) && buttons.every((button) => button.getBoundingClientRect().left >= dockRect.left && button.getBoundingClientRect().right <= dockRect.right)
         };
       });
-      if (Math.abs(dockLayout.width - width) > 1 || dockLayout.avatarWidth < 35 || dockLayout.copyWidth < 1 || dockLayout.buttons !== 3 || !dockLayout.buttonsInside || (width >= 340 && !dockLayout.twelveCharNameFits) || !dockLayout.ariaLabel.includes('@') || !dockLayout.title.includes('@') || !dockLayout.loginTitle.includes('@')) {
+      if (Math.abs(dockLayout.width - width) > 1 || dockLayout.avatarWidth < 35 || dockLayout.copyWidth < 1 || dockLayout.buttons !== 3 || !dockLayout.buttonsInside || (width >= 340 && !dockLayout.twelveCharNameFits) || !dockLayout.ariaLabel.includes('@') || !dockLayout.titleTooltip.includes('@') || !dockLayout.loginTooltip.includes('@')) {
         throw new Error('User dock layout failed at sidebar width ' + width + 'px: ' + JSON.stringify(dockLayout));
       }
     }
@@ -585,7 +605,8 @@ async function waitForStableModal(page, modal) {
           path: path.join(screenshotDir, 'settings-' + key + '-' + theme + '-1440x900.png'),
           fullPage: false
         });
-        const unstyledFields = await pageA.locator('input:not(.hr-input):not(.hr-slider):not([type="hidden"]), select:not(.hr-select), textarea:not(.hr-textarea)').evaluateAll((nodes) =>
+        await assertNoHorizontalOverflow(pageA, 'settings-' + key + '-' + theme);
+        const unstyledFields = await pageA.locator('input:not(.hr-input):not(.hr-slider):not([type="hidden"]), select:not(.hr-select-native), textarea:not(.hr-textarea)').evaluateAll((nodes) =>
           nodes.filter((node) => node.getClientRects().length > 0)
             .map((node) => ({ tag: node.tagName, type: node.getAttribute('type'), className: node.className }))
         );
@@ -603,6 +624,7 @@ async function waitForStableModal(page, modal) {
           path: path.join(screenshotDir, 'workspace-' + theme + '-1440x' + height + '.png'),
           fullPage: false
         });
+        await assertNoHorizontalOverflow(pageA, 'workspace-' + theme + '-1440x' + height);
       }
     }
 
