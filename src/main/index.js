@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, Tray, Menu, nativeImage, ipcMain, dialog, nativeTheme, Notification } = require('electron');
+const { app, BrowserWindow, shell, Tray, nativeImage, ipcMain, dialog, nativeTheme, Notification, screen } = require('electron');
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
@@ -122,10 +122,12 @@ sendUpdaterStatus = updaterService.sendUpdateStatus;
 const { checkForUpdates, getUpdatePreferences, setUpdatePreferences, skipUpdate } = updaterService;
 
 const trayService = createTrayService({
-  app, Tray, Menu, nativeImage,
+  app, Tray, BrowserWindow, ipcMain, screen,
   getMainWindow: () => mainWindow,
   checkForUpdates,
-  createTrayImage, getIconPath, createTaskbarOverlay,
+  createTrayImage, createTaskbarOverlay,
+  trayMenuHtml: appPaths.trayMenuHtml,
+  trayMenuPreload: appPaths.trayMenuPreload,
   process,
   getNotificationCount: () => notificationCount,
   setNotificationCountState: (value) => { notificationCount = value; }
