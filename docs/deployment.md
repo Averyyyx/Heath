@@ -39,6 +39,19 @@ This is not yet a horizontally scalable cloud deployment. The following state is
 - **Stage 3 — multi-instance realtime:** add the Socket.IO Redis adapter, shared rate limiting and cross-instance presence/voice state; test reconnects and event delivery with clients connected to different instances.
 - **Stage 4 — production voice and resilience:** configure TURN, backup/restore drills, load tests, rolling deploys, and failure/recovery tests. Only then enable multiple API instances and call the service highly available.
 
+## Single-host Docker deployment
+
+The repository includes a concrete Stage 1 deployment path:
+1. Point a DNS A/AAAA record for a hostname at the Linux server and allow inbound TCP 80/443 (plus UDP 443 for HTTP/3).
+2. Install Docker Engine and the Compose plugin, clone this branch, and run `bash deploy.sh`.
+3. On first run, the script asks for the public hostname and ACME contact email, generates unique session/JWT/Redis secrets into a mode-restricted `.env`, validates Compose, builds the browser bundle and runtime image, then starts Hearth, Redis, and Caddy.
+4. Caddy obtains and renews the HTTPS certificate. The browser app is available at the hostname; `/readyz` reports database and Redis readiness.
+5. Back up the Docker volumes `hearth_data`, `hearth_redis`, `caddy_data`, and `caddy_config`. Keep `.env` outside Git and protect it as a secret.
+
+This is deliberately a **single application instance** using a persistent SQLite database and Redis-backed sessions. It moves the authoritative service and data off the user's PC, so closing the desktop client does not stop Hearth. It is not high availability: do not run multiple Hearth containers against this SQLite volume. The included Docker image is a browser/server image; Electron clients must be built separately with `VITE_API_BASE=https://<your-domain>` to use this hosted service. TURN still needs its own public service and credentials for reliable voice across restrictive networks.
+
+The deployment script does not create DNS records, open firewall ports, buy a domain, provision a server, or deploy automatically from GitHub. Those are infrastructure-owner actions.
+
 ## Production environment
 
 At minimum, hosted production requires:
