@@ -48,9 +48,11 @@ if [[ ! -f .env ]]; then
   jwt_secret="$(openssl rand -hex 48)"
   redis_password="$(openssl rand -hex 32)"
   turn_shared_secret="$(openssl rand -hex 48)"
+  turn_domain="turn.$domain"
   umask 077
   cat > .env <<EOF
 HEARTH_DOMAIN=$domain
+TURN_DOMAIN=$turn_domain
 ACME_EMAIL=$acme_email
 SESSION_SECRET=$session_secret
 JWT_SECRET=$jwt_secret
@@ -63,6 +65,12 @@ fi
 
 # Upgrade an existing single-host deployment by adding TURN configuration without
 # rotating its existing session, JWT, or Redis secrets.
+domain="$(sed -n 's/^HEARTH_DOMAIN=//p' .env | tail -n 1)"
+turn_domain="$(sed -n 's/^TURN_DOMAIN=//p' .env | tail -n 1)"
+if [[ -z "$turn_domain" ]]; then
+  turn_domain="turn.$domain"
+  printf 'TURN_DOMAIN=%s\\n' "$turn_domain" >> .env
+fi
 turn_external_ip="$(sed -n 's/^TURN_EXTERNAL_IP=//p' .env | tail -n 1)"
 if ! is_ipv4 "$turn_external_ip"; then
   read -r -p "Public IPv4 address of this host for TURN relay traffic: " turn_external_ip
@@ -90,6 +98,7 @@ fi
 docker compose config --quiet
 docker compose up -d --build
 
+echo "Ensure DNS-only A record $turn_domain points to $turn_external_ip (do not proxy TURN through a web CDN)."
 echo "Hearth deployment started. Waiting for HTTPS readiness at https://$domain/readyz"
 for attempt in $(seq 1 30); do
   if curl --fail --silent --show-error "https://$domain/readyz"; then
