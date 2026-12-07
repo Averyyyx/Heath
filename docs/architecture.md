@@ -93,3 +93,9 @@ This is only the first hosted-foundation step. Core data remains SQLite-backed, 
 
 
 The renderer's `src/shared/api-origin.mjs` resolver gives an explicit build-time `VITE_API_BASE` precedence over the page origin. This supports Electron packages that load their local UI shell but send REST and Socket.IO traffic to the hosted service. The hosted server combines `CLIENT_ORIGIN` and `CORS_ORIGIN`; local shell origins are not implicitly trusted in hosted production and must be listed explicitly. See [deployment.md](deployment.md).
+
+## Server settings and audit
+
+Server administration is presented through `features/server-settings/ServerSettingsShell.tsx`, which groups profile, general settings, channels, and roles into searchable categories and surfaces unsaved profile/role/preference changes. `routes/server-audit.js` exposes the most recent 100 server audit events; writes are recorded for profile and preference changes, role changes, channel and permission changes, invites, member moderation, and ownership lifecycle operations. The additive `server_audit_log` table intentionally has no foreign key to `servers`, so a final deletion event can remain as a tombstone after a space is removed. `routes/server-danger-zone.js` restricts ownership transfer and deletion to the current owner, requires an exact server-name confirmation for deletion, removes related server records and uploaded files, and disconnects members from the deleted space.
+
+The shared renderer `Select` component uses a themed listbox popup. Its visually hidden native select is retained only to preserve form semantics and React change events; visible selection is handled by Hearth controls. `scripts/check-ui-guards.js` is run by `npm test` and prevents raw native selects outside that wrapper, browser `alert/confirm`, and native HTML `title` tooltips.
