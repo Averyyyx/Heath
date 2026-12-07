@@ -547,7 +547,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
               <div hidden={activeCategory !== 'danger'}>
                 {Number(serverDetail.owner_id) === Number(user.id) && <ServerDangerZone server={serverDetail} userId={user.id}
                   onDeleted={() => { setServerDetail(null); setActiveServerId(null); setServerSettingsCategory('profile'); void refreshServers(); }}
-                  onOwnershipTransferred={() => { setServerSettingsCategory('profile'); void refreshServers(); }} />}
+                  onOwnershipTransferred={() => { setServerSettingsCategory('profile'); void refreshServers(); void loadServer(serverDetail.id); }} />}
               </div>
             </ServerSettingsShell>;
           })()}
