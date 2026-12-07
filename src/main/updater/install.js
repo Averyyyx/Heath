@@ -80,7 +80,7 @@ function createUpdateInstaller({ app, spawn, showDialog = async () => 0, showErr
 
     sendUpdateStatus('installing', 'Устанавливаем Hearth ' + version + '…', version);
     const options = { detached: true, stdio: 'ignore', windowsHide: true };
-    const silentLaunch = await launchInstaller(installerPath, ['/S', '--updated'], options);
+    const silentLaunch = await launchInstaller(installerPath, ['--updated', '/S', '--force-run'], options);
     if (silentLaunch.started) {
       app.isQuitting = true;
       app.quit();
