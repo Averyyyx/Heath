@@ -39,6 +39,20 @@ function ensurePermissionTables(db) {
   `).run();
   
   db.prepare(`
+    CREATE TABLE IF NOT EXISTS server_audit_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      server_id INTEGER NOT NULL,
+      actor_id INTEGER NOT NULL,
+      action TEXT NOT NULL,
+      target_type TEXT NOT NULL DEFAULT '',
+      target_id INTEGER,
+      details TEXT NOT NULL DEFAULT '{}',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_server_audit_log_server_id_id ON server_audit_log(server_id, id DESC)').run();
+
+  db.prepare(`
     CREATE TABLE IF NOT EXISTS channel_permission_overrides (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       channel_id INTEGER NOT NULL,
