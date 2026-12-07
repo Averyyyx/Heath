@@ -382,6 +382,9 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         body: JSON.stringify({
           name: draft.name,
           color: draft.color,
+          gradient_color: draft.gradient_color,
+          animation: draft.animation,
+          font_family: draft.font_family,
           permissions: draft.permissions,
           position: draft.position,
           is_default: draft.is_default
@@ -424,7 +427,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       const response = await apiFetch(`/api/servers/${serverDetail.id}/roles`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: 'Новая роль', color: '#8b5cf6', permissions: 0 })
+        body: JSON.stringify({ name: 'Новая роль', color: '#D97757', gradient_color: '', animation: 'none', font_family: 'default', permissions: 0 })
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
@@ -448,7 +451,7 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
       {roleEditorOpen && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')} onMouseDown={(event) => { if (event.target === event.currentTarget) setRoleEditorOpen(false); }}>
         <motion.div className="modal-panel role-editor-window" role="dialog" aria-modal="true" aria-label="Редактор ролей"
           initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
-          <RoleEditor server={server} roleDrafts={roleDrafts} status={roleStatus}
+          <RoleEditor server={server} roleDrafts={roleDrafts} status={roleStatus} hasPlus={Boolean(subscription?.active)}
             onCreate={createRole}
             onDraftChange={(roleId, patch) => setRoleDrafts((prev) => ({ ...prev, [roleId]: { ...(prev[roleId] || server.roles.find((role) => role.id === roleId)!), ...patch } }))}
             onTogglePermission={togglePermission} onSave={saveRole} onDelete={deleteRole}
