@@ -536,3 +536,19 @@
 .message-body header .message-time { position: relative; opacity: 0; transition: opacity var(--motion-fast) var(--ease-standard); }
 .message-row:hover .message-body header .message-time,
 .message-row:focus-within .message-body header .message-time { opacity: 1; }
+
+
+.message-author-restricted {
+  display: inline-flex;
+  align-items: center;
+  margin-inline: 7px;
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--danger, #c45c54) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--danger, #c45c54) 10%, transparent);
+  color: var(--danger, #c45c54);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: middle;
+}

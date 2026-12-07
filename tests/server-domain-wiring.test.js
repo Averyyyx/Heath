@@ -11,7 +11,7 @@ test('the server domain service receives every dependency it destructures', () =
   const root = path.join(__dirname, '..', 'src', 'server');
   const service = fs.readFileSync(path.join(root, 'services', 'server-domain.js'), 'utf8');
   const index = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
-  const destructured = service.match(/const \{([\s\S]*?)\} = dependencies;/);
+  const destructured = service.match(/createServerDomainServices\(dependencies\) \{\s*const \{([\s\S]*?)\} = dependencies;/);
   assert.ok(destructured, 'server-domain.js destructures its dependencies');
   const required = destructured[1].split(',').map((name) => name.trim()).filter(Boolean);
   const call = index.match(/\} = createServerDomainServices\(\{([\s\S]*?)\n\}\);/);

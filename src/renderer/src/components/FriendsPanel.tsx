@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent, MouseEvent, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { motionTransition } from '../lib/motion';
-import { Check, Copy, UserPlus, X, MessageCircle, Search, Users } from 'lucide-react';
+import { Ban, Check, Copy, MessageCircle, Search, ShieldCheck, Unlock, UserPlus, Users, X } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { getSocket } from '../lib/socket';
 import { Avatar } from './Avatar';
-import { Checkbox, Input } from './ui';
+import { Button, Checkbox, Input, Modal } from './ui';
 import { ContextMenu, MenuAction } from './AppChrome';
 import type { Conversation, FriendPayload, FriendRecord, User } from '../types';
+import { useFriendAdmin } from '../features/friends/useFriendAdmin';
 
 type FriendsPanelProps = {
   user: User;
@@ -17,12 +18,13 @@ type FriendsPanelProps = {
   onCreateGroup?: (conversation: Conversation) => void;
   initialGroupFriendId?: number | null;
   onInitialGroupHandled?: () => void;
+  onOpenDeveloperPanel?: () => void;
 };
 type Status = { type: 'idle' | 'loading' | 'success' | 'error'; message?: string };
 type FriendsView = 'online' | 'all' | 'pending' | 'add' | 'group';
 const emptyPayload: FriendPayload = { incoming: [], outgoing: [], friends: [] };
 
-export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGroup, initialGroupFriendId, onInitialGroupHandled }: FriendsPanelProps) {
+export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGroup, initialGroupFriendId, onInitialGroupHandled, onOpenDeveloperPanel }: FriendsPanelProps) {
   const [handleQuery, setHandleQuery] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [friends, setFriends] = useState<FriendPayload>(emptyPayload);
@@ -32,6 +34,10 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>([]);
   const [groupTitle, setGroupTitle] = useState('');
   const [friendContextMenu, setFriendContextMenu] = useState<{ x: number; y: number; record: FriendRecord } | null>(null);
+  const isDeveloper = user.badges?.includes('dev') === true;
+  const admin = useFriendAdmin({ setFriends, setStatus, setFriendContextMenu, isDeveloper });
+  const { friendBanStatus, friendBadges, banDialogTarget, setBanDialogTarget, pendingBadgeChange, setPendingBadgeChange, banReason, setBanReason,
+    banExpiresAt, setBanExpiresAt, banActionLoading, openFriendContextMenu, updateFriendBadge, submitFriendBan, removeFriendBan } = admin;
 
   useEffect(() => {
     void refreshFriends();
@@ -264,7 +270,7 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
                 </div>
               )}
               {shownFriends.map((record) => <FriendRow key={record.id} record={record}
-                onContextMenu={(event) => setFriendContextMenu({ x: event.clientX, y: event.clientY, record })}
+                onContextMenu={(event) => void openFriendContextMenu(event, record)}
                 actions={<button type="button" className="friend-message" data-tooltip="Написать" aria-label="Написать сообщение"
                   onClick={() => onOpenConversation?.({ username: record.user.username })}><MessageCircle size={17} /></button>} />)}
             </motion.section>
@@ -279,7 +285,74 @@ export function FriendsPanel({ user, onRefresh, onOpenConversation, onCreateGrou
             onOpenConversation?.({ username: friendContextMenu.record.user.username });
             setFriendContextMenu(null);
           }} />
+          {isDeveloper && <>
+            <div className="hr-context-menu-divider" />
+            <MenuAction icon={<ShieldCheck size={15} />} label="Панель разработчика" onClick={() => {
+              onOpenDeveloperPanel?.();
+              setFriendContextMenu(null);
+            }} />
+            <div className="hr-developer-context-badges" aria-label="Значки аккаунта">
+              {friendBadges?.userId === friendContextMenu.record.user.id && friendBadges.loading
+                ? <span className="hr-developer-context-note">Загружаем значки…</span>
+                : friendBadges?.userId === friendContextMenu.record.user.id && friendBadges.error
+                  ? <span className="hr-developer-context-note">Не удалось загрузить значки: {friendBadges.error}</span>
+                  : <>
+                      <label><Checkbox aria-label="Подтверждённый аккаунт" checked={Boolean(friendBadges && friendBadges.userId === friendContextMenu.record.user.id && friendBadges.badges.includes('confirmed'))}
+                        onChange={(event) => setPendingBadgeChange({ record: friendContextMenu.record, badge: 'confirmed', enabled: event.target.checked })} />Подтверждённый</label>
+                      <label><Checkbox aria-label="Партнёр Hearth" checked={Boolean(friendBadges && friendBadges.userId === friendContextMenu.record.user.id && friendBadges.badges.includes('partner'))}
+                        onChange={(event) => setPendingBadgeChange({ record: friendContextMenu.record, badge: 'partner', enabled: event.target.checked })} />Партнёр Hearth</label>
+                    </>}
+            </div>
+            {friendContextMenu.record.user.badges?.includes('dev') ? (
+              <span className="hr-developer-context-note">Защищённая учётная запись</span>
+            ) : friendBanStatus?.userId === friendContextMenu.record.user.id && friendBanStatus.loading ? (
+              <span className="hr-developer-context-note">Проверяем блокировку…</span>
+            ) : friendBanStatus?.userId === friendContextMenu.record.user.id && friendBanStatus.error ? (
+              <span className="hr-developer-context-note">Не удалось проверить блокировку: {friendBanStatus.error}</span>
+            ) : friendBanStatus?.userId === friendContextMenu.record.user.id && friendBanStatus.banned ? (
+              <>
+                <span className="hr-developer-context-note">Заблокирован: {friendBanStatus.reason} · {friendBanStatus.expiresAt ? `до ${new Date(friendBanStatus.expiresAt.replace(' ', 'T') + 'Z').toLocaleString()}` : 'бессрочно'}</span>
+                <MenuAction icon={<Unlock size={15} />} label="Снять блокировку" onClick={() => void removeFriendBan(friendContextMenu.record)} />
+              </>
+            ) : (
+              <MenuAction icon={<Ban size={15} />} label="Заблокировать пользователя" onClick={() => {
+                setBanDialogTarget(friendContextMenu.record);
+                setBanReason('');
+                setBanExpiresAt('');
+                setFriendContextMenu(null);
+              }} />
+            )}
+          </>}
         </ContextMenu>}
+      {pendingBadgeChange && <Modal title="Подтверждение изменения значка" onClose={() => setPendingBadgeChange(null)}
+        footer={<>
+          <Button variant="secondary" onClick={() => setPendingBadgeChange(null)}>Отмена</Button>
+          <Button variant="primary" onClick={() => {
+            const change = pendingBadgeChange;
+            setPendingBadgeChange(null);
+            void updateFriendBadge(change.record, change.badge, change.enabled);
+          }}>Подтвердить</Button>
+        </>}>
+        <p>{pendingBadgeChange.enabled ? 'Выдать' : 'Снять'} значок «{pendingBadgeChange.badge === 'confirmed' ? 'Подтверждённый аккаунт' : 'Партнёр Hearth'}» для @{pendingBadgeChange.record.user.username}?</p>
+        <p>Изменение будет записано в журнал действий разработчика.</p>
+      </Modal>}
+      {banDialogTarget && <Modal title="Блокировка пользователя" onClose={() => {
+        if (!banActionLoading) setBanDialogTarget(null);
+      }} footer={<>
+        <Button variant="secondary" disabled={banActionLoading} onClick={() => setBanDialogTarget(null)}>Отмена</Button>
+        <Button variant="danger" disabled={banActionLoading || !banReason.trim()} onClick={() => void submitFriendBan()}>
+          {banActionLoading ? 'Блокируем…' : 'Заблокировать'}
+        </Button>
+      </>}>
+        <p>Пользователь @{banDialogTarget.user.username} будет отключён от активных сессий и голосовых комнат. Его сообщения сохранятся.</p>
+        <label className="hr-developer-context-reason">Причина блокировки
+          <Input autoFocus maxLength={500} value={banReason} onChange={(event) => setBanReason(event.target.value)} placeholder="Опишите причину" />
+        </label>
+        <label className="hr-developer-context-reason">Срок блокировки
+          <Input type="datetime-local" value={banExpiresAt} onChange={(event) => setBanExpiresAt(event.target.value)} />
+          <small>Оставьте пустым для бессрочной блокировки</small>
+        </label>
+      </Modal>}
       </main>
     </div>
   );

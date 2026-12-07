@@ -8,8 +8,7 @@ type Options = {
 };
 export function useMessengerSearch({
   isActive, messageSearchOpen, setMessageSearchOpen, messageSearchQuery,
-  activeChannel, activeChannelMessages, activeMessages, openMessageId,
-  mode, activeConversationId, activeServerId, activeChannelId
+  activeChannel, activeChannelMessages, activeMessages
 }: Options) {
   useEffect(() => {
     if (!isActive) return;
@@ -29,14 +28,5 @@ export function useMessengerSearch({
     if (!query) return [];
     return messageSearchItems.filter((message) => `${message.author.display_name || message.author.username} ${message.content || ''}`.toLocaleLowerCase('ru-RU').includes(query)).slice(0, 20);
   }, [messageSearchItems, messageSearchQuery]);
-  useEffect(() => {
-    if (!openMessageId) return;
-    const exists = activeMessages.some((message) => message.id === openMessageId) || activeChannelMessages.some((message) => message.id === openMessageId);
-    if (!exists) return;
-    const frame = window.requestAnimationFrame(() => {
-      document.getElementById(mode === 'friends' ? `hr-message-${openMessageId}` : `hr-channel-message-${openMessageId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [openMessageId, activeMessages.length, activeChannelMessages.length, mode, activeConversationId, activeServerId, activeChannelId]);
   return { messageSearchResults };
 }

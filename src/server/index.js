@@ -10,7 +10,6 @@ const RedisStore = require('connect-redis').default;
 const { createClient: createRedisClient } = require('redis');
 const cors = require('cors');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
 const csrf = require('csurf');
 const mongoSanitize = require('express-mongo-sanitize');
 const hpp = require('hpp');
@@ -30,10 +29,16 @@ const { registerSocketHandlers } = require('./realtime/socket');
 const { randomUUID, randomBytes } = require('crypto');
 const { SQLiteSessionStore } = require('./middleware/sqlite-session-store');
 const { isValidEmail } = require('../shared/email-validation');
+const { createAllowedOrigins } = require('./utils/origins');
+const { createHealthHandlers } = require('./utils/health');
+
+const isDeveloperBootstrapCommand = process.argv.includes('--create-developer');
+if (isDeveloperBootstrapCommand && !process.env.NODE_ENV) process.env.NODE_ENV = 'development';
 
 const { createServerConfig } = require('./config');
 const {
   isDesktop,
+  trustProxy,
   PORT,
   dataDir,
   publicDir,
@@ -65,7 +70,7 @@ if (!fs.existsSync(publicDir)) {
 
 let redisClient = null;
 
-if (!useSQLiteSession) {
+if (!useSQLiteSession && !isDeveloperBootstrapCommand) {
   redisClient = createRedisClient({
     url: process.env.REDIS_URL || 'redis://127.0.0.1:6379'
   });
@@ -116,6 +121,7 @@ if (!fs.existsSync(avatarsDir)) {
 const { createDatabase } = require('./db/schema');
 const { createQueries } = require('./db/queries');
 const db = createDatabase({ Database, path, dataDir, env: process.env });
+
 const {
   selectUserByEmail,
   selectUserById,
@@ -123,6 +129,7 @@ const {
   selectUserByUsername,
   updateTwoFactor,
   updatePasswordHash,
+  updateUserEmail,
   markProfile,
   selectOAuthAccount,
   insertOAuthAccount,
@@ -202,7 +209,6 @@ const {
   updatePremiumTransactionStatus,
   insertPremiumSubscription,
   selectPremiumBalance,
-  setDeveloperByEmail,
   selectAdminOverview,
   selectDeveloperPremiumPreference,
   updateDeveloperPremiumPreference,
@@ -210,12 +216,16 @@ const {
   insertDeveloperPremiumSubscription,
   cancelDeveloperPremiumSubscriptions,
   selectActiveUserBan,
+  incrementUserAuthVersion,
+  updateUserBadges,
   upsertUserBan,
   deleteUserBan,
   insertAdminAuditLog,
   listAdminAuditLog,
   listAdminUsers,
   countAdminUsers,
+  listAdminServers,
+  countAdminServers,
   selectRolesForServer,
   selectRoleById,
   insertRole,
@@ -239,16 +249,6 @@ const {
   deleteVoiceSessionsForUser,
   PERMISSIONS
 } = createQueries(db);
-
-if (HEARTH_DEVELOPER_EMAIL) {
-  if (!isValidEmail(HEARTH_DEVELOPER_EMAIL)) {
-    console.warn('HEARTH_DEVELOPER_EMAIL is not a valid email address; developer access was not changed.');
-  } else if (selectUserByEmail.get(HEARTH_DEVELOPER_EMAIL)) {
-    setDeveloperByEmail.run(HEARTH_DEVELOPER_EMAIL);
-  } else {
-    console.warn('HEARTH_DEVELOPER_EMAIL does not match an existing account; create the account before enabling developer access.');
-  }
-}
 
 const { createIdentityService } = require('./services/identity');
 const {
@@ -286,6 +286,25 @@ if (!defaultPlan) {
   );
 }
 
+if (isDeveloperBootstrapCommand) {
+  const { createDeveloperBootstrapService } = require('./services/developer-bootstrap');
+  try {
+    const bootstrap = createDeveloperBootstrapService({
+      db, randomBytes, bcrypt, selectUserByEmail, insertUser, markProfile,
+      selectUserById, generateHandleFromEmail, selectPremiumPlanBySlug,
+      isValidEmail, configuredEmail: HEARTH_DEVELOPER_EMAIL
+    });
+    const credentials = bootstrap.createDeveloperAccount();
+    process.stdout.write(JSON.stringify(credentials, null, 2) + '\n');
+    db.close();
+    process.exit(0);
+  } catch (error) {
+    console.error(error.message || 'Не удалось создать защищённую учётную запись разработчика.');
+    db.close();
+    process.exit(1);
+  }
+}
+
 const selectActiveSubscription = db.prepare(`
   SELECT s.id, s.renews_at, p.id AS plan_id, p.name AS plan_name
   FROM premium_subscriptions s
@@ -297,23 +316,16 @@ const selectActiveSubscription = db.prepare(`
   LIMIT 1
 `);
 
-
-const allowedOrigins = (process.env.CLIENT_ORIGIN || process.env.CORS_ORIGIN || '')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-
-// Добавляем localhost и 127.0.0.1 для Electron приложения
-if (!allowedOrigins.includes('http://localhost:4000')) {
-  allowedOrigins.push('http://localhost:4000');
-}
-if (!allowedOrigins.includes('http://127.0.0.1:4000')) {
-  allowedOrigins.push('http://127.0.0.1:4000');
-}
+const allowedOrigins = createAllowedOrigins({
+  clientOrigin: process.env.CLIENT_ORIGIN,
+  corsOrigin: process.env.CORS_ORIGIN,
+  isProduction,
+  isDesktop
+});
 
 // Десктопный сервер никогда не стоит за прокси: иначе X-Forwarded-For подделывается клиентом
 // и обходит лимиты по IP. Для веб-деплоя число доверенных прокси задаётся TRUST_PROXY (по умолчанию 1).
-app.set('trust proxy', isDesktop ? false : Number(process.env.TRUST_PROXY ?? 1));
+app.set('trust proxy', isDesktop ? false : trustProxy);
 
 if (REQUIRE_HTTPS) {
   app.use((req, res, next) => {
@@ -341,72 +353,22 @@ app.use(cors({
   credentials: true
 }));
 
+let isShuttingDown = false;
+const healthHandlers = createHealthHandlers({
+  db,
+  redisClient,
+  useSQLiteSession,
+  isShuttingDown: () => isShuttingDown
+});
+app.get('/healthz', healthHandlers.liveness);
+app.get('/readyz', healthHandlers.readiness);
+
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(mongoSanitize());
 app.use(hpp());
 
-// Rate limiting configuration
-const createRateLimiter = (
-  windowMs,
-  max,
-  message,
-  keyGen = (req) => req.ip,
-  skipFailedRequests = true
-) => rateLimit({
-  windowMs,
-  max,
-  message: { message },
-  standardHeaders: true,
-  legacyHeaders: false,
-  skipFailedRequests,
-  keyGenerator: keyGen
-});
-
-// Rate limiters for different endpoints
-// Для входа/регистрации считаем и неудачные попытки, иначе брутфорс пароля не ограничивается.
-const authLimiter = createRateLimiter(
-  15 * 60 * 1000,
-  20,
-  'Too many login attempts, please try again later',
-  undefined,
-  false
-);
-
-const apiLimiter = createRateLimiter(
-  15 * 60 * 1000, 
-  100, 
-  'Too many requests, please try again later'
-);
-
-const strictLimiter = createRateLimiter(
-  60 * 1000, 
-  10, 
-  'Too many requests, please slow down'
-);
-
-const userScopedKey = (req) => (req.user?.id ? `user:${req.user.id}` : req.ip);
-
-const messageLimiter = createRateLimiter(
-  15 * 1000, 
-  40, 
-  'You are sending messages too quickly',
-  userScopedKey
-);
-
-const deliveryLimiter = createRateLimiter(
-  15 * 1000,
-  240,
-  'Too many delivery receipts',
-  userScopedKey
-);
-
-const friendActionLimiter = createRateLimiter(
-  15 * 60 * 1000,
-  30,
-  'Too many friend actions, please try again later',
-  userScopedKey
-);
+const { authLimiter, messageLimiter, deliveryLimiter, friendActionLimiter } = require('./middleware/rate-limiters');
 
 app.use(['/api/auth/login', '/api/auth/register', '/api/auth/github'], authLimiter);
 
@@ -484,8 +446,8 @@ const upload = multer({
 // Initialize Socket.IO after session middleware
 const io = new Server(server, {
   cors: {
-    origin: process.env.NODE_ENV === 'production'
-      ? process.env.CLIENT_ORIGIN
+    origin: isProduction
+      ? allowedOrigins
       : ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:4000', 'http://127.0.0.1:4000'],
     methods: ['GET', 'POST'],
     credentials: true
@@ -501,12 +463,13 @@ const io = new Server(server, {
 
 io.use((socket, next) => {
   sessionMiddleware(socket.request, {}, () => {
-    const userId = socket.request.session?.passport?.user;
-    if (!userId) {
-      return next(new Error('Unauthorized'));
-    }
-    const socketAccount = selectUserById.get(userId);
-    socket.user = selectActiveUserBan.get(userId) ? null : sanitizeUser(socketAccount);
+    const sessionUser = socket.request.session?.passport?.user;
+    const identity = readSessionIdentity(sessionUser);
+    if (!identity.valid) return next(new Error('Unauthorized'));
+    const socketAccount = selectUserById.get(identity.id);
+    socket.user = !isSessionVersionCurrent(sessionUser, socketAccount) || selectActiveUserBan.get(identity.id)
+      ? null
+      : sanitizeUser(socketAccount);
     if (!socket.user) {
       return next(new Error('Unauthorized'));
     }
@@ -517,10 +480,8 @@ io.use((socket, next) => {
 const activeCallParticipants = new Map();
 const pendingVoiceInvites = new Map();
 
-
-
 const { sanitizeUser } = require('./utils/users');
-
+const { readSessionIdentity, isSessionVersionCurrent } = require('./utils/session-auth');
 
 const { ensureAuthenticated } = require('./middleware/auth');
 const { createEnsureDeveloper } = require('./middleware/developer');
@@ -566,25 +527,24 @@ const {
   cancelDeveloperPremiumSubscriptions, selectPremiumPlanBySlug
 });
 const { createDeveloperCredentialsService } = require('./services/developer-credentials');
-const { rotatePassword: rotateDeveloperPassword } = createDeveloperCredentialsService({
-  db, randomBytes, bcrypt, selectUserById, updatePasswordHash, insertAdminAuditLog,
-  fs, path, dataDir, configuredPassword: process.env.HEARTH_DEV_PASSWORD || ''
+const {
+  rotatePassword: rotateDeveloperPassword,
+  changeEmail: changeDeveloperEmail
+} = createDeveloperCredentialsService({
+  db, randomBytes, bcrypt, selectUserById, selectUserByEmail,
+  updatePasswordHash, updateUserEmail, insertAdminAuditLog, isValidEmail,
 });
 const { createAdminModerationService } = require('./services/admin-moderation');
 const { banUser, unbanUser } = createAdminModerationService({
-  db, selectUserById, selectActiveUserBan, upsertUserBan, deleteUserBan,
+  db, selectUserById, selectActiveUserBan, incrementUserAuthVersion, upsertUserBan, deleteUserBan,
   insertAdminAuditLog, deleteVoiceSessionsForUser, io, getUserRoom
 });
-
-const { createDevAccountSeeder } = require('./services/dev-account');
-const { seedDevAccount } = createDevAccountSeeder({
-  process, path, fs, dataDir, REQUIRE_HTTPS, isDesktop,
-  selectUserByEmail, insertUser, bcrypt, generateHandleFromEmail,
-  selectUserById, markProfile, updatePasswordHash,
-  selectPremiumPlanBySlug, db,
-  logger: console
+const { createAdminBadgesService } = require('./services/admin-badges');
+const { setUserBadge } = createAdminBadgesService({
+  db, selectUserById, updateUserBadges, insertAdminAuditLog, sanitizeUser, broadcastUserUpdate
 });
-seedDevAccount();
+
+// Developer accounts are created explicitly with `node src/server/index.js --create-developer`.
 
 app.get('/api/security/csrf-token', (req, res) => {
   // В режиме разработки CSRF отключен для API, возвращаем фиктивный токен
@@ -603,13 +563,16 @@ const { createPasswordPolicy } = require('./services/password-policy');
 const { validatePasswordStrength } = createPasswordPolicy({ minimumScore: PASSWORD_MIN_SCORE });
 
 passport.serializeUser((user, done) => {
-  done(null, user.id);
+  done(null, { id: user.id, authVersion: Number(user.auth_version) || 0 });
 });
 
-passport.deserializeUser((id, done) => {
+passport.deserializeUser((serializedUser, done) => {
   try {
-    const user = selectUserById.get(id);
-    if (user && selectActiveUserBan.get(id)) return done(null, false);
+    const identity = readSessionIdentity(serializedUser);
+    const user = identity.valid ? selectUserById.get(identity.id) : null;
+    if (!isSessionVersionCurrent(serializedUser, user) || selectActiveUserBan.get(identity.id)) {
+      return done(null, false);
+    }
     done(null, sanitizeUser(user));
   } catch (error) {
     done(error);
@@ -771,7 +734,7 @@ const routeContext = {
   path, processDmAttachment, processServerAttachment, randomBytes, randomUUID,
   normalizeBadges, removeFileSafe, removeRoleFromMember, sanitizeUser, selectActiveSubscription, selectAttachmentById,
   selectChannelById, selectChannelReadState, selectMessageWithAuthor, selectPremiumBalance, selectPremiumPlanById,
-  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, selectActiveUserBan, upsertUserBan, deleteUserBan, insertAdminAuditLog, listAdminAuditLog, listAdminUsers, countAdminUsers, banUser, unbanUser, getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
+  selectPremiumPlans, selectPremiumTransactionById, selectAdminOverview, selectActiveUserBan, incrementUserAuthVersion, updateUserBadges, upsertUserBan, deleteUserBan, insertAdminAuditLog, listAdminAuditLog, listAdminUsers, countAdminUsers, listAdminServers, countAdminServers, banUser, unbanUser, getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, changeDeveloperEmail, setUserBadge, selectRoleById, selectRolesForServer, selectMemberRoles, selectDefaultRole, selectServerAttachmentById, selectServerById,
   selectServerMember, selectServerMessageWithAuthor, selectUserById, serializeChannel, serializeMessage, serializeServerEntity,
   serializeServerMessage, server, session, updateConversationRead, updatePremiumTransactionStatus,
   updateServerProfile, updateServerSettingsRecord, upload, uploadsDir, upsertChannelReadState,
@@ -783,7 +746,7 @@ require('./routes/server-messages').register(routeContext);
 require('./routes/server-voice').register(routeContext);
 require('./routes/premium').register(routeContext);
 require('./routes/admin').register(routeContext);
-require('./routes/call-config').register({ ...routeContext, buildIceServers: require('./services/ice-servers').buildIceServers });
+require('./routes/call-config').register(routeContext);
 require('./routes/server-message-moderation').register(routeContext);
 require('./routes/conversation-messages').register(routeContext);
 require('./routes/auth-session').register(routeContext);
@@ -846,6 +809,43 @@ server.on('error', (error) => {
   console.error('Server error:', error);
   process.exit(1);
 });
+
+let shutdownPromise = null;
+
+async function shutdownServer(signal) {
+  if (shutdownPromise) return shutdownPromise;
+  isShuttingDown = true;
+  console.log(`Received ${signal}; draining Hearth server.`);
+
+  shutdownPromise = (async () => {
+    const forceExitTimer = setTimeout(() => {
+      console.error('Graceful shutdown deadline exceeded; forcing process exit.');
+      process.exit(1);
+    }, Number(process.env.SHUTDOWN_TIMEOUT_MS || 10000));
+    forceExitTimer.unref?.();
+
+    try {
+      // Socket.IO closes active transports and the underlying HTTP listener.
+      await new Promise((resolve) => io.close(resolve));
+      if (redisClient?.isOpen) {
+        await redisClient.quit();
+      }
+      db.close();
+      clearTimeout(forceExitTimer);
+      console.log('Hearth server shutdown completed.');
+      process.exit(0);
+    } catch (error) {
+      console.error('Graceful shutdown failed:', error);
+      clearTimeout(forceExitTimer);
+      process.exit(1);
+    }
+  })();
+
+  return shutdownPromise;
+}
+
+process.once('SIGTERM', () => { void shutdownServer('SIGTERM'); });
+process.once('SIGINT', () => { void shutdownServer('SIGINT'); });
 
 // Обработка неперехваченных ошибок
 process.on('uncaughtException', (error) => {

@@ -16,6 +16,7 @@ function createQueries(db) {
   const selectUserByUsername = db.prepare('SELECT * FROM users WHERE username = ?');
   const updateTwoFactor = db.prepare('UPDATE users SET twofa_secret = ?, twofa_enabled = ? WHERE id = ?');
   const updatePasswordHash = db.prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+  const updateUserEmail = db.prepare('UPDATE users SET email = ? WHERE id = ?');
   const markProfile = db.prepare(`
     UPDATE users
     SET display_name = ?, username = ?, discriminator = ?, bio = ?, avatar_color = ?,
@@ -71,9 +72,11 @@ function createQueries(db) {
   const insertMessage = db.prepare('INSERT INTO messages (conversation_id, author_id, content, attachment, reply_to_message_id) VALUES (?, ?, ?, ?, ?)');
   const selectMessageById = db.prepare('SELECT * FROM messages WHERE id = ?');
   const selectMessageWithAuthor = db.prepare(`
-    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer
+    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges,
+      CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
     FROM messages m
     JOIN users u ON u.id = m.author_id
+    LEFT JOIN user_bans ub ON ub.user_id = u.id
     WHERE m.id = ?
   `);
   const selectMessagePin = db.prepare('SELECT pinned_at, pinned_by FROM message_pins WHERE scope = ? AND message_id = ?');
@@ -91,9 +94,11 @@ function createQueries(db) {
   const deleteMessageReaction = db.prepare('DELETE FROM message_reactions WHERE scope = ? AND message_id = ? AND user_id = ? AND emoji = ?');
   
   const listMessages = db.prepare(`
-    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer
+    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges,
+      CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
     FROM messages m
     JOIN users u ON u.id = m.author_id
+    LEFT JOIN user_bans ub ON ub.user_id = u.id
     WHERE m.conversation_id = ?
       AND (? IS NULL OR m.id < ?)
     ORDER BY m.id DESC
@@ -101,8 +106,10 @@ function createQueries(db) {
     OFFSET ?
   `);
   const selectLastMessageForConversation = db.prepare(`
-    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer
+    SELECT m.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges,
+      CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
     FROM messages m JOIN users u ON u.id = m.author_id
+    LEFT JOIN user_bans ub ON ub.user_id = u.id
     WHERE m.conversation_id = ? ORDER BY m.id DESC LIMIT 1
   `);
   const listFriendships = db.prepare('SELECT * FROM friendships WHERE requester_id = ? OR addressee_id = ?');
@@ -145,7 +152,7 @@ function createQueries(db) {
       (SELECT COUNT(*) FROM server_members WHERE server_id = ? AND user_id != ?) AS member_count
   `);
   const listServerMembersDetailed = db.prepare(`
-    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer
+    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges
     FROM server_members sm
     JOIN users u ON u.id = sm.user_id
     WHERE sm.server_id = ?
@@ -157,15 +164,19 @@ function createQueries(db) {
   const insertServerMessage = db.prepare('INSERT INTO server_messages (server_id, channel_id, author_id, content, attachment, reply_to_message_id) VALUES (?, ?, ?, ?, ?, ?)');
   const selectServerMessageById = db.prepare('SELECT * FROM server_messages WHERE id = ?');
   const selectServerMessageWithAuthor = db.prepare(`
-    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer
+    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.avatar_preset, u.is_developer, u.badges AS user_badges,
+      CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
     FROM server_messages sm
     JOIN users u ON u.id = sm.author_id
+    LEFT JOIN user_bans ub ON ub.user_id = u.id
     WHERE sm.id = ?
   `);
   const listChannelMessages = db.prepare(`
-    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.is_developer
+    SELECT sm.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.is_developer, u.badges AS user_badges,
+      CASE WHEN ub.user_id IS NOT NULL AND (ub.expires_at IS NULL OR datetime(ub.expires_at) > CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS author_is_banned
     FROM server_messages sm
     JOIN users u ON u.id = sm.author_id
+    LEFT JOIN user_bans ub ON ub.user_id = u.id
     WHERE sm.channel_id = ?
       AND (? IS NULL OR sm.id < ?)
     ORDER BY sm.id DESC
@@ -254,20 +265,6 @@ function createQueries(db) {
   const selectOverridesForChannel = db.prepare(`
     SELECT * FROM channel_permission_overrides WHERE channel_id = ?
   `);
-  const selectVoiceSessionsByChannel = db.prepare(`
-    SELECT vs.*, u.username, u.display_name, u.avatar_url, u.avatar_color, u.is_developer
-    FROM voice_sessions vs
-    JOIN users u ON u.id = vs.user_id
-    WHERE vs.channel_id = ?
-    ORDER BY vs.joined_at ASC
-  `);
-  const upsertVoiceSession = db.prepare(`
-    INSERT INTO voice_sessions (server_id, channel_id, user_id, muted, deafened)
-    VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(channel_id, user_id) DO UPDATE SET muted = excluded.muted, deafened = excluded.deafened
-  `);
-  const deleteVoiceSession = db.prepare('DELETE FROM voice_sessions WHERE channel_id = ? AND user_id = ?');
-  const deleteVoiceSessionsForUser = db.prepare('DELETE FROM voice_sessions WHERE user_id = ?');
   
   const PERMISSIONS = {
     ADMIN: 1 << 0,
@@ -295,6 +292,7 @@ function createQueries(db) {
     selectUserByUsername,
     updateTwoFactor,
     updatePasswordHash,
+    updateUserEmail,
     markProfile,
     selectOAuthAccount,
     insertOAuthAccount,
@@ -378,10 +376,6 @@ function createQueries(db) {
     upsertOverride,
     deleteOverride,
     selectOverridesForChannel,
-    selectVoiceSessionsByChannel,
-    upsertVoiceSession,
-    deleteVoiceSession,
-    deleteVoiceSessionsForUser,
     PERMISSIONS,
     ...channelQueries,
     ...conversationManagementQueries,

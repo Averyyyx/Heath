@@ -64,7 +64,7 @@ test('rejects unknown badge types and missing servers', () => {
 
 test('developer can search servers by name or id', () => {
   const { routes } = setup();
-  assert.equal(call(routes, 'GET /api/admin/servers', { userId: 1, query: { q: 'hearth' } }).payload.servers[0].id, 10);
-  assert.equal(call(routes, 'GET /api/admin/servers', { userId: 1, query: { q: '11' } }).payload.servers[0].name, 'Other');
-  assert.equal(call(routes, 'GET /api/admin/servers', { userId: 2, query: { q: '11' } }).status, 403);
+  assert.equal(call(routes, 'GET /api/admin/server-badges', { userId: 1, query: { q: 'hearth' } }).payload.servers[0].id, 10);
+  assert.equal(call(routes, 'GET /api/admin/server-badges', { userId: 1, query: { q: '11' } }).payload.servers[0].name, 'Other');
+  assert.equal(call(routes, 'GET /api/admin/server-badges', { userId: 2, query: { q: '11' } }).status, 403);
 });

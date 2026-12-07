@@ -28,3 +28,11 @@ test('ordinary accounts cannot receive a developer badge from their user row', (
   const user = sanitizeUser({ id: 2, username: 'member', is_developer: 0 });
   assert.deepEqual(user.badges, []);
 });
+
+test('server-managed public badges survive sanitization while reserved badges cannot be forged', () => {
+  const user = sanitizeUser({
+    id: 3, username: 'member', is_developer: 0,
+    badges: JSON.stringify(['confirmed', 'partner', 'dev', 'premium', 'unknown'])
+  });
+  assert.deepEqual(user.badges, ['confirmed', 'partner']);
+});

@@ -105,7 +105,7 @@
 .titlebar-logout {
   border: 1px solid var(--border); border-radius: 9px; padding: 7px 13px;
   background: var(--surface); color: var(--text-muted); font: 500 12px var(--font-sans);
-  cursor: pointer; transition: var(--motion-normal) var(--ease-standard);
+  cursor: pointer; transition: background var(--motion-normal) var(--ease-standard), color var(--motion-normal) var(--ease-standard), border-color var(--motion-normal) var(--ease-standard);
 }
 .titlebar-logout:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border-strong); }
 .window-controls { gap: 5px; margin-left: 4px; }
@@ -239,7 +239,7 @@
 .friends-filter-tabs button {
   display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 8px 4px;
   border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-muted);
-  font: inherit; font-size: 12px; cursor: pointer; transition: var(--motion-normal) var(--ease-standard);
+  font: inherit; font-size: 12px; cursor: pointer; transition: background var(--motion-normal) var(--ease-standard), color var(--motion-normal) var(--ease-standard), border-color var(--motion-normal) var(--ease-standard);
 }
 .friends-filter-tabs button span { color: var(--text-faint); font-size: 12px; }
 .friends-filter-tabs button:hover { background: var(--surface-hover); color: var(--text); }
@@ -264,7 +264,7 @@
 .friends-quick-person { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
 .friends-quick-person strong { overflow: hidden; color: var(--text); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .friends-quick-person span { overflow: hidden; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.friends-quick-open { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 7px; color: var(--text-faint); opacity: 0; transition: var(--motion-normal) var(--ease-standard); }
+.friends-quick-open { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 7px; color: var(--text-faint); opacity: 0; transition: opacity var(--motion-normal) var(--ease-standard), background var(--motion-normal) var(--ease-standard), color var(--motion-normal) var(--ease-standard); }
 .friends-quick-row-button:hover .friends-quick-open { background: var(--accent-soft); color: var(--accent); opacity: 1; }
 .friends-quick-actions { display: flex; gap: 5px; }
 .friends-quick-actions button {
@@ -303,7 +303,7 @@
   display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 12px;
   border: 1px solid var(--border); border-radius: var(--radius-md); background: transparent;
   color: var(--text-muted); font: inherit; font-size: var(--text-md); text-align: left; cursor: pointer;
-  transition: var(--motion-normal) var(--ease-standard);
+  transition: border-color var(--motion-normal) var(--ease-standard), background var(--motion-normal) var(--ease-standard), color var(--motion-normal) var(--ease-standard);
 }
 .settings-logout:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .settings-nav { min-height: calc(100% - 0px); }

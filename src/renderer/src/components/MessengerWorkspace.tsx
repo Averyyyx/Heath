@@ -220,6 +220,8 @@ export function MessengerWorkspace({
           onFindFriends={onFindFriends}
           conversations={conversations}
           activeConversationId={activeConversationId}
+          openMessageId={openMessageId ?? null}
+          messageHistoryReady={activeConversationId ? Boolean(messagePages[activeConversationId]) : false}
           setActiveConversationId={setActiveConversationId}
           activeConversation={activeConversation}
           user={user}
@@ -246,7 +248,7 @@ export function MessengerWorkspace({
           loadingMessages={loadingMessages}
           hasMoreMessages={activeConversationId ? messagePages[activeConversationId]?.hasMore === true : false}
           loadingOlderMessages={activeConversationId ? messagePages[activeConversationId]?.loadingOlder === true : false}
-          onLoadOlderMessages={() => { if (activeConversationId) void loadOlderMessages(activeConversationId); }}
+          onLoadOlderMessages={() => activeConversationId ? loadOlderMessages(activeConversationId) : Promise.resolve(false)}
           activeMessages={activeMessages}
           animatedMessageIds={animatedMessageIds}
           openMessageMenu={openMessageMenu}
@@ -271,12 +273,18 @@ export function MessengerWorkspace({
           showChannelSidebar={showChannelSidebar}
           activeServer={activeServer}
           activeChannelId={activeChannelId}
+          openMessageId={openMessageId ?? null}
+          channelHistoryReady={activeChannelId ? Boolean(channelPages[activeChannelId]) : false}
           setActiveChannelId={setActiveChannelId}
           onOpenSettings={onOpenSettings}
           onEditChannel={onEditChannel}
           activeChannel={activeChannel}
           setMessageSearchOpen={setMessageSearchOpen}
           setMessageSearchQuery={setMessageSearchQuery}
+          messageSearchOpen={messageSearchOpen}
+          messageSearchQuery={messageSearchQuery}
+          messageSearchResults={messageSearchResults}
+          jumpToSearchResult={jumpToSearchResult}
           pinnedPanelOpen={pinnedPanelOpen}
           togglePinnedPanel={togglePinnedPanel}
           showMembersPanel={showMembersPanel}
@@ -286,9 +294,9 @@ export function MessengerWorkspace({
           loadingChannelMessages={loadingChannelMessages}
           hasMoreChannelMessages={activeChannelId ? channelPages[activeChannelId]?.hasMore === true : false}
           loadingOlderChannelMessages={activeChannelId ? channelPages[activeChannelId]?.loadingOlder === true : false}
-          onLoadOlderChannelMessages={() => {
-            if (activeServerId && activeChannelId) void loadOlderChannelMessages(activeServerId, activeChannelId);
-          }}
+          onLoadOlderChannelMessages={() => activeServerId && activeChannelId
+            ? loadOlderChannelMessages(activeServerId, activeChannelId)
+            : Promise.resolve(false)}
           activeChannelMessages={activeChannelMessages}
           animatedMessageIds={animatedMessageIds}
           openMessageMenu={openMessageMenu}

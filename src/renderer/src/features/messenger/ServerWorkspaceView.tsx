@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type MutableRefObject } from 'react';
-import { Plus, Hash, Search, Pin, Users, Settings, Paperclip, Code, SendHorizontal, Image as ImageIcon } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type MutableRefObject } from 'react';
+import { Plus, Hash, Search, Pin, Users, Settings, Paperclip, Code, SendHorizontal, Image as ImageIcon, X } from 'lucide-react';
 import type { Channel, ChannelMessage, Message, Server, User } from '../../types';
 import { Avatar } from '../../components/Avatar';
 import { Button, Input, Textarea } from '../../components/ui';
@@ -16,12 +16,18 @@ type ServerWorkspaceViewProps = {
   showChannelSidebar: boolean;
   activeServer: Server | null;
   activeChannelId: number | null;
+  openMessageId: number | null;
+  channelHistoryReady: boolean;
   setActiveChannelId: (id: number | null) => void;
   onOpenSettings?: () => void;
   onEditChannel?: () => void;
   activeChannel: Channel | null;
   setMessageSearchOpen: (open: boolean) => void;
   setMessageSearchQuery: (query: string) => void;
+  messageSearchOpen: boolean;
+  messageSearchQuery: string;
+  messageSearchResults: Array<Message | ChannelMessage>;
+  jumpToSearchResult: (messageId: number) => void;
   pinnedPanelOpen: boolean;
   togglePinnedPanel: (kind: 'dm' | 'channel') => Promise<void>;
   showMembersPanel: boolean;
@@ -31,7 +37,7 @@ type ServerWorkspaceViewProps = {
   loadingChannelMessages: boolean;
   hasMoreChannelMessages: boolean;
   loadingOlderChannelMessages: boolean;
-  onLoadOlderChannelMessages: () => void;
+  onLoadOlderChannelMessages: () => Promise<boolean>;
   activeChannelMessages: ChannelMessage[];
   animatedMessageIds: string[];
   openMessageMenu: (event: ReactMouseEvent, message: ChannelMessage, kind: 'dm' | 'channel') => void;
@@ -52,9 +58,10 @@ type ServerWorkspaceViewProps = {
 };
 
 export function ServerWorkspaceView({
-  servers, setShowCreateServer, showChannelSidebar, activeServer, activeChannelId,
+  servers, setShowCreateServer, showChannelSidebar, activeServer, activeChannelId, openMessageId, channelHistoryReady,
   setActiveChannelId, onOpenSettings, onEditChannel, activeChannel, setMessageSearchOpen,
-  setMessageSearchQuery, pinnedPanelOpen, togglePinnedPanel, showMembersPanel,
+  setMessageSearchQuery, messageSearchOpen, messageSearchQuery, messageSearchResults, jumpToSearchResult,
+  pinnedPanelOpen, togglePinnedPanel, showMembersPanel,
   setShowMembersPanel, pinnedMessages, setPinnedPanelOpen, loadingChannelMessages,
   hasMoreChannelMessages, loadingOlderChannelMessages, onLoadOlderChannelMessages,
   activeChannelMessages, animatedMessageIds, openMessageMenu, user,
@@ -65,7 +72,18 @@ export function ServerWorkspaceView({
 }: ServerWorkspaceViewProps) {
     const messageStreamRef = useRef<HTMLDivElement>(null);
     const previousScrollHeightRef = useRef<number | null>(null);
-    const virtualMessages = useVirtualizedList(activeChannelMessages, messageStreamRef, getChannelMessageKey, 112, 8);
+    const activeChannelIdRef = useRef(activeChannelId);
+    activeChannelIdRef.current = activeChannelId;
+    const processedOpenMessageRef = useRef<string | null>(null);
+    const activeChannelMessagesRef = useRef(activeChannelMessages);
+    const hasMoreChannelMessagesRef = useRef(hasMoreChannelMessages);
+    const loadingOlderChannelMessagesRef = useRef(loadingOlderChannelMessages);
+    const onLoadOlderChannelMessagesRef = useRef(onLoadOlderChannelMessages);
+    activeChannelMessagesRef.current = activeChannelMessages;
+    hasMoreChannelMessagesRef.current = hasMoreChannelMessages;
+    loadingOlderChannelMessagesRef.current = loadingOlderChannelMessages;
+    onLoadOlderChannelMessagesRef.current = onLoadOlderChannelMessages;
+    const virtualMessages = useVirtualizedList(activeChannelMessages, messageStreamRef, getChannelMessageKey, 112, 8, 2, activeChannel?.id ?? null);
 
     useLayoutEffect(() => {
       const previousHeight = previousScrollHeightRef.current;
@@ -87,18 +105,65 @@ export function ServerWorkspaceView({
       }
     }, [activeServer?.id, activeChannelId, loadingChannelMessages]);
 
+    const scrollToMessage = useCallback(async (messageId: number) => {
+      const requestedServerId = activeServer?.id;
+      const requestedChannelId = activeChannelIdRef.current;
+      let index = activeChannelMessagesRef.current.findIndex((message) => message.id === messageId);
+      while (index < 0 && hasMoreChannelMessagesRef.current) {
+        if (activeServerIdRef.current !== requestedServerId || activeChannelIdRef.current !== requestedChannelId) return;
+        if (loadingOlderChannelMessagesRef.current) {
+          await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+        } else {
+          const loaded = await onLoadOlderChannelMessagesRef.current();
+          if (!loaded) {
+            await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+            if (!loadingOlderChannelMessagesRef.current) break;
+          }
+        }
+        await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+        index = activeChannelMessagesRef.current.findIndex((message) => message.id === messageId);
+      }
+      if (index < 0 || activeServerIdRef.current !== requestedServerId || activeChannelIdRef.current !== requestedChannelId) return;
+      virtualMessages.scrollToIndex(index);
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      document.getElementById(`hr-channel-message-${messageId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, [activeServer?.id, activeChannelId, virtualMessages.scrollToIndex]);
+
+    function handleJumpToSearchResult(messageId: number) {
+      void scrollToMessage(messageId).then(() => jumpToSearchResult(messageId));
+    }
+
+    useEffect(() => {
+      processedOpenMessageRef.current = null;
+    }, [activeServer?.id, activeChannelId]);
+
+    useEffect(() => {
+      if (!openMessageId) {
+        processedOpenMessageRef.current = null;
+        return;
+      }
+      const requestKey = `${activeServer?.id ?? 'none'}:${activeChannelId ?? 'none'}:${openMessageId}`;
+      if (loadingChannelMessages || !channelHistoryReady || !activeChannelMessages.length || processedOpenMessageRef.current === requestKey) return;
+      processedOpenMessageRef.current = requestKey;
+      void scrollToMessage(openMessageId);
+    }, [openMessageId, activeServer?.id, activeChannelId, activeChannelMessages.length, channelHistoryReady, loadingChannelMessages, scrollToMessage]);
+
     function handleMessageStreamScroll() {
       const stream = messageStreamRef.current;
       if (!stream || stream.scrollTop > 80 || !hasMoreChannelMessages || loadingOlderChannelMessages || loadingChannelMessages || !activeChannelId || !activeServer) return;
       previousScrollHeightRef.current = stream.scrollHeight;
-      onLoadOlderChannelMessages();
+      void onLoadOlderChannelMessages().then((loaded) => {
+        if (!loaded) previousScrollHeightRef.current = null;
+      });
     }
 
     useEffect(() => {
       const stream = messageStreamRef.current;
       if (!stream || stream.scrollHeight > stream.clientHeight + 80 || !hasMoreChannelMessages || loadingOlderChannelMessages || loadingChannelMessages || !activeChannelId || !activeServer) return;
       previousScrollHeightRef.current = stream.scrollHeight;
-      onLoadOlderChannelMessages();
+      void onLoadOlderChannelMessages().then((loaded) => {
+        if (!loaded) previousScrollHeightRef.current = null;
+      });
     }, [activeChannelMessages.length, hasMoreChannelMessages, loadingOlderChannelMessages, loadingChannelMessages, activeChannelId, activeServer, onLoadOlderChannelMessages]);
 
     if (servers.length === 0) {
@@ -147,10 +212,27 @@ export function ServerWorkspaceView({
                   {onEditChannel && <Button type="button" variant="ghost" size="sm" className="chat-action" onClick={onEditChannel} data-tooltip="Настройки канала" aria-label="Настройки канала"><Settings size={16} />Канал</Button>}
                 </div>
               </header>
+              {messageSearchOpen && <div className="message-search-panel">
+                <div className="message-search-input-wrap">
+                  <Search size={15} />
+                  <Input autoFocus value={messageSearchQuery} onChange={(event) => setMessageSearchQuery(event.target.value)}
+                    placeholder="Поиск по сообщениям и авторам…" aria-label="Поиск по сообщениям" />
+                  <button type="button" className="ghost-icon" onClick={() => setMessageSearchOpen(false)} aria-label="Закрыть поиск"><X size={15} /></button>
+                </div>
+                {messageSearchQuery.trim() && <div className="message-search-results">
+                  {messageSearchResults.length ? messageSearchResults.map((message) => (
+                    <button className="message-search-result" key={message.id} type="button" onClick={() => handleJumpToSearchResult(message.id)}>
+                      <strong>{message.author.display_name || message.author.username}</strong>{message.author.is_banned && <small className="message-author-restricted">Заблокирован</small>}
+                      <span>{message.content || 'Вложение'}</span>
+                      <time>{new Date(message.created_at).toLocaleDateString('ru-RU')}</time>
+                    </button>
+                  )) : <p>Ничего не найдено в загруженной истории.</p>}
+                </div>}
+              </div>}
               {pinnedPanelOpen && <div className="pinned-messages-panel">
                 <strong>Закреплённые сообщения</strong>
-                {pinnedMessages.length ? pinnedMessages.map((pin) => <button className="pinned-message-item" key={pin.id} type="button" onClick={() => { setPinnedPanelOpen(false); document.getElementById(`hr-channel-message-${pin.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
-                  <span>{pin.author.display_name || pin.author.username}</span><small>{pin.content || 'Вложение'}</small>
+                {pinnedMessages.length ? pinnedMessages.map((pin) => <button className="pinned-message-item" key={pin.id} type="button" onClick={() => { setPinnedPanelOpen(false); void scrollToMessage(pin.id); }}>
+                  <span>{pin.author.display_name || pin.author.username}{pin.author.is_banned && <small className="message-author-restricted">Заблокирован</small>}</span><small>{pin.content || 'Вложение'}</small>
                 </button>) : <p>Пока ничего не закреплено.</p>}
               </div>}
               <div className="message-stream virtualized-message-stream" ref={messageStreamRef} onScroll={handleMessageStreamScroll}>
@@ -172,8 +254,8 @@ export function ServerWorkspaceView({
                           onContextMenu={(event) => openMessageMenu(event, message, 'channel')}>
                           {grouped ? <span className="message-avatar-spacer" /> : <Avatar user={message.author} size={34} />}
                           <div className="message-body">
-                            {!grouped && <header><strong>{authorName}</strong><time data-tooltip={new Date(message.created_at).toLocaleString('ru-RU')}>{new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></header>}
-                            {message.reply_to && <MessageReplyPreview replyTo={message.reply_to} onClick={() => document.getElementById(`hr-channel-message-${message.reply_to!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />}
+                            {!grouped && <header><strong>{authorName}</strong>{message.author.is_banned && <small className="message-author-restricted" role="status">Заблокирован</small>}<time data-tooltip={new Date(message.created_at).toLocaleString('ru-RU')}>{new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></header>}
+                            {message.reply_to && <MessageReplyPreview replyTo={message.reply_to} onClick={() => void scrollToMessage(message.reply_to!.id)} />}
                             {message.content && <MessageContent content={message.content} />}
                             {message.pin && <small className="message-pinned-label"><Pin size={11} />Закреплено</small>}
                             {message.author.id === user.id && message.read_receipt && message.read_receipt.read_count > 0 && <small className="message-read-receipt">Прочитано {message.read_receipt.read_count}/{message.read_receipt.member_count}</small>}
@@ -189,7 +271,7 @@ export function ServerWorkspaceView({
               </div>
               {replyingTo?.kind === 'channel' && (
                 <div className="composer-editing-banner composer-replying-banner">
-                  <span>Ответ для {replyingTo.message.author.display_name || replyingTo.message.author.username}: {replyingTo.message.content || 'Вложение'}</span>
+                  <span>Ответ для {replyingTo.message.author.display_name || replyingTo.message.author.username}{replyingTo.message.author.is_banned && <small className="message-author-restricted">Заблокирован</small>}: {replyingTo.message.content || 'Вложение'}</span>
                   <button type="button" className="link" onClick={() => setReplyingTo(null)}>Отмена</button>
                 </div>
               )}

@@ -1,6 +1,8 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { buildVirtualOffsets, findVirtualIndex } from './virtual-list-metrics.mjs';
 
+const MAX_CACHED_ROWS = 10000;
+
 type VirtualListResult = {
   startIndex: number;
   endIndex: number;
@@ -8,6 +10,7 @@ type VirtualListResult = {
   bottomPadding: number;
   getRowRef: (key: number | string) => (node: HTMLDivElement | null) => void;
   syncScroll: () => void;
+  scrollToIndex: (index: number) => void;
 };
 
 export function useVirtualizedList<T>(
@@ -16,13 +19,22 @@ export function useVirtualizedList<T>(
   getKey: (item: T) => number | string,
   estimatedHeight = 112,
   overscan = 8,
-  itemGap = 2
+  itemGap = 2,
+  mountKey: number | string | null = null
 ): VirtualListResult {
   const [, setRangeVersion] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(640);
   const scrollTopRef = useRef(0);
   const [measurementVersion, setMeasurementVersion] = useState(0);
   const measuredHeightsRef = useRef(new Map<string, number>());
+  const previousMountKeyRef = useRef(mountKey);
+  if (previousMountKeyRef.current !== mountKey) {
+    // Message IDs are only unique inside their conversation/channel. Never reuse
+    // measured heights from a different history when the view changes scope.
+    measuredHeightsRef.current.clear();
+    scrollTopRef.current = 0;
+    previousMountKeyRef.current = mountKey;
+  }
   const rowNodesRef = useRef(new Map<string, HTMLDivElement>());
   const rowCallbacksRef = useRef(new Map<string, (node: HTMLDivElement | null) => void>());
   const observerRef = useRef<ResizeObserver | null>(null);
@@ -92,7 +104,15 @@ export function useVirtualizedList<T>(
     const nextHeight = container.clientHeight || 640;
     setViewportHeight((current) => current === nextHeight ? current : nextHeight);
     updateRangeFromContainer();
-  }, [containerRef, estimatedHeight, updateRangeFromContainer]);
+  }, [containerRef, updateRangeFromContainer]);
+
+  const scrollToIndex = useCallback((index: number) => {
+    const container = containerRef.current;
+    if (!container || !itemsLengthRef.current) return;
+    const safeIndex = Math.max(0, Math.min(index, itemsLengthRef.current - 1));
+    container.scrollTop = offsetsRef.current[safeIndex] || 0;
+    syncScroll();
+  }, [containerRef, syncScroll]);
 
   const getRowRef = useCallback((key: number | string) => {
     const id = String(key);
@@ -100,6 +120,14 @@ export function useVirtualizedList<T>(
     if (!callback) {
       callback = (node) => registerRow(id, node);
       rowCallbacksRef.current.set(id, callback);
+      if (rowCallbacksRef.current.size > MAX_CACHED_ROWS) {
+        for (const cachedKey of rowCallbacksRef.current.keys()) {
+          if (!rowNodesRef.current.has(cachedKey)) {
+            rowCallbacksRef.current.delete(cachedKey);
+            break;
+          }
+        }
+      }
     }
     return callback;
   }, [registerRow]);
@@ -135,6 +163,14 @@ export function useVirtualizedList<T>(
         const difference = nextHeight - previousHeight;
         if (Math.abs(difference) < 0.5) continue;
         measuredHeightsRef.current.set(id, nextHeight);
+        if (measuredHeightsRef.current.size > MAX_CACHED_ROWS) {
+          for (const cachedKey of measuredHeightsRef.current.keys()) {
+            if (!rowNodesRef.current.has(cachedKey)) {
+              measuredHeightsRef.current.delete(cachedKey);
+              break;
+            }
+          }
+        }
         const index = indexByKeyRef.current.get(id);
         if (index !== undefined && index < firstVisibleIndexRef.current) scrollAdjustment += difference;
         changed = true;
@@ -157,7 +193,7 @@ export function useVirtualizedList<T>(
       observer?.disconnect();
       observerRef.current = null;
     };
-  }, [containerRef, updateRangeFromContainer]);
+  }, [containerRef, estimatedHeight, updateRangeFromContainer, mountKey]);
 
   return {
     startIndex,
@@ -165,6 +201,7 @@ export function useVirtualizedList<T>(
     topPadding: offsets[startIndex] || 0,
     bottomPadding: Math.max(0, offsets[items.length] - (offsets[endIndex] || 0)),
     getRowRef,
-    syncScroll
+    syncScroll,
+    scrollToIndex
   };
 }

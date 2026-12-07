@@ -55,7 +55,7 @@ type WorkspaceTab = {
   serverId?: number;
   channelId?: number;
   messageId?: number;
-  initialSection?: 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'updates';
+  initialSection?: 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'developer' | 'updates';
   pinned?: boolean;
   unread?: number;
 };
@@ -64,12 +64,14 @@ type IncomingCallInfo = { conversationId: number; from: number; user: User; medi
 type VoiceInviteInfo = { serverId: number; channelId: number; serverName: string; channelName: string; from: number; user: User };
 type DeepLinkPayload = { type: 'dm'; conversationId: number; messageId?: number } | { type: 'channel'; serverId: number; channelId: number; messageId?: number } | { type: 'invite'; token: string };
 type ActiveCallInfo = { conversationId: number; title: string; startedAt: number; group?: boolean };
+type AccountBanNotice = { reason: string; expiresAt: string | null; appeal: string };
 
 const tabHome: WorkspaceTab = { id: 'home', kind: 'home', title: 'Главная', pinned: true };
 
 export default function App() {
   const [theme, setTheme] = useState<ThemeChoice>('system');
   const [user, setUser] = useState<User | null>(null);
+  const [accountBanNotice, setAccountBanNotice] = useState<AccountBanNotice | null>(null);
   const [loading, setLoading] = useState(true);
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
   const [loadingError, setLoadingError] = useState('');
@@ -308,6 +310,7 @@ export default function App() {
         const payload = await sessionResponse.json();
         const currentUser = payload.user as User | null;
         if (cancelled) return;
+        if (!currentUser && payload.banNotice) setAccountBanNotice(payload.banNotice as AccountBanNotice);
         if (currentUser) {
           setUser(currentUser);
           const settingsResponse = await apiFetch('/api/settings/me');
@@ -383,6 +386,11 @@ export default function App() {
   useEffect(() => {
     if (!user) return;
     const socket = getSocket();
+    const onAccountBanned = (notice: AccountBanNotice) => {
+      setAccountBanNotice(notice);
+      setUser(null);
+      setWorkspaceRestored(false);
+    };
     const onUserUpdate = ({ user: updated }: { user: User }) => {
       if (!updated) return;
       setConversations((current) => current.map((conversation) => ({
@@ -406,7 +414,8 @@ export default function App() {
       }));
     };
     socket.on('user:update', onUserUpdate);
-    return () => { socket.off('user:update', onUserUpdate); };
+    socket.on('account:banned', onAccountBanned);
+    return () => { socket.off('user:update', onUserUpdate); socket.off('account:banned', onAccountBanned); };
   }, [user?.id, conversations]);
 
   // Keep restored/open group tabs in sync when the conversation title changes.
@@ -760,24 +769,16 @@ export default function App() {
   function openVoiceTab(server: Server, channelId: number): boolean {
     const channel = server.channels.find((item) => item.id === channelId && item.type === 'voice');
     if (!channel) return false;
+    const open = () => openTab({ id: `voice:${channel.id}`, kind: 'voice', title: `Голосовой · ${channel.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id });
+    const switchFrom = (question: string, leave: () => void, delay: number) => void askConfirm(question, { confirmLabel: 'Выйти и подключиться' }).then((ok) => {
+      if (ok) { leave(); window.setTimeout(open, delay); }
+    });
     if (activeCallInfo) {
-      void askConfirm('Выйти из личного звонка и подключиться к голосовому каналу?', { confirmLabel: 'Выйти и подключиться' }).then((ok) => {
-        if (!ok) return;
-        window.dispatchEvent(new CustomEvent('hearth-end-call'));
-        window.setTimeout(() => openTab({ id: `voice:${channel.id}`, kind: 'voice', title: `Голосовой · ${channel.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id }), 180);
-      });
-      return true;
-    }
-    if (activeVoiceInfo && activeVoiceInfo.channelId !== channelId) {
+      switchFrom('Выйти из личного звонка и подключиться к голосовому каналу?', () => window.dispatchEvent(new CustomEvent('hearth-end-call')), 180);
+    } else if (activeVoiceInfo && activeVoiceInfo.channelId !== channelId) {
       const leavingChannelId = activeVoiceInfo.channelId;
-      void askConfirm('Выйти из текущего голосового канала и подключиться к другому?', { confirmLabel: 'Выйти и подключиться' }).then((ok) => {
-        if (!ok) return;
-        window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId: leavingChannelId, action: 'leave' } }));
-        window.setTimeout(() => openTab({ id: `voice:${channel.id}`, kind: 'voice', title: `Голосовой · ${channel.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id }), 140);
-      });
-      return true;
-    }
-    openTab({ id: `voice:${channel.id}`, kind: 'voice', title: `Голосовой · ${channel.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id });
+      switchFrom('Выйти из текущего голосового канала и подключиться к другому?', () => window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId: leavingChannelId, action: 'leave' } })), 140);
+    } else open();
     return true;
   }
 
@@ -1347,6 +1348,7 @@ export default function App() {
                     }}
                     initialGroupFriendId={groupSeedFriendId}
                     onInitialGroupHandled={() => setGroupSeedFriendId(null)}
+                    onOpenDeveloperPanel={() => openSettingsTab('developer')}
                     onOpenConversation={(friend) => void handleOpenFriend(friend.username)}
                     onCreateGroup={(conversation) => {
                       setConversations((current) => [conversation, ...current.filter((item) => item.id !== conversation.id)]);
@@ -1496,6 +1498,20 @@ export default function App() {
               getSocket().emit('voice:invite-response', { to: pendingVoiceInvite.from, channelId: pendingVoiceInvite.channelId, accepted: true });
               setPendingVoiceInvite(null);
             }}>Принять</button>
+          </div>
+        </motion.section>
+      </motion.div>}
+      </AnimatePresence>
+      <AnimatePresence>
+      {accountBanNotice && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')}>
+        <motion.section className="modal-panel" role="dialog" aria-modal="true" aria-label="Учётная запись заблокирована"
+          initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
+          <header><h2>Учётная запись заблокирована</h2></header>
+          <p><strong>Причина:</strong> {accountBanNotice.reason}</p>
+          <p><strong>Срок:</strong> {accountBanNotice.expiresAt ? new Date(accountBanNotice.expiresAt.replace(' ', 'T') + 'Z').toLocaleString() : 'Бессрочно'}</p>
+          <p>{accountBanNotice.appeal}</p>
+          <div className="channel-settings-actions">
+            <button type="button" className="primary" onClick={() => setAccountBanNotice(null)}>Понятно</button>
           </div>
         </motion.section>
       </motion.div>}

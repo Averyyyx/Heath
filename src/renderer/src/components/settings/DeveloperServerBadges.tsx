@@ -14,7 +14,7 @@ export function DeveloperServerBadges() {
   const [busyId, setBusyId] = useState<number | null>(null);
 
   async function search(value: string) {
-    const response = await apiFetch(`/api/admin/servers?q=${encodeURIComponent(value)}`);
+    const response = await apiFetch(`/api/admin/server-badges?q=${encodeURIComponent(value)}`);
     const data = await response.json().catch(() => ({}));
     if (response.ok) setRows(Array.isArray(data.servers) ? data.servers : []);
   }

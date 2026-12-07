@@ -110,9 +110,10 @@ export function useMessengerWorkspaceData({
     }
   }
 
-  async function loadOlderMessages(conversationId: number) {
+  async function loadOlderMessages(conversationId: number): Promise<boolean> {
     const page = messagePagesRef.current[conversationId];
-    if (!page?.hasMore || !page.nextBeforeId || loadingDmOlderRef.current.has(conversationId)) return;
+    if (!page?.hasMore || !page.nextBeforeId) return false;
+    if (loadingDmOlderRef.current.has(conversationId)) return true;
     loadingDmOlderRef.current.add(conversationId);
     updateMessagePage(conversationId, { ...page, loadingOlder: true });
     try {
@@ -134,9 +135,11 @@ export function useMessengerWorkspaceData({
       if (incomingIds.length) {
         acknowledgeDelivered(conversationId, incomingIds);
       }
+      return older.length > 0;
     } catch (error) {
       console.error(error);
       updateMessagePage(conversationId, { ...page, loadingOlder: false });
+      return false;
     } finally {
       loadingDmOlderRef.current.delete(conversationId);
     }
@@ -162,9 +165,10 @@ export function useMessengerWorkspaceData({
     }
   }
 
-  async function loadOlderChannelMessages(serverId: number, channelId: number) {
+  async function loadOlderChannelMessages(serverId: number, channelId: number): Promise<boolean> {
     const page = channelPagesRef.current[channelId];
-    if (!page?.hasMore || !page.nextBeforeId || loadingChannelOlderRef.current.has(channelId)) return;
+    if (!page?.hasMore || !page.nextBeforeId) return false;
+    if (loadingChannelOlderRef.current.has(channelId)) return true;
     loadingChannelOlderRef.current.add(channelId);
     updateChannelPage(channelId, { ...page, loadingOlder: true });
     try {
@@ -182,9 +186,11 @@ export function useMessengerWorkspaceData({
         nextBeforeId: Number.isSafeInteger(data.nextBeforeId) ? data.nextBeforeId : older[0]?.id ?? null,
         loadingOlder: false
       });
+      return older.length > 0;
     } catch (error) {
       console.error(error);
       updateChannelPage(channelId, { ...page, loadingOlder: false });
+      return false;
     } finally {
       loadingChannelOlderRef.current.delete(channelId);
     }

@@ -51,7 +51,7 @@ test('server config refuses built-in secrets in production outside the desktop a
 });
 
 test('server config accepts explicit production secrets', () => {
-  const env = { NODE_ENV: 'production', SESSION_SECRET: 'a'.repeat(40), JWT_SECRET: 'b'.repeat(40) };
+  const env = { NODE_ENV: 'production', SESSION_SECRET: 'a'.repeat(40), JWT_SECRET: 'b'.repeat(40), REDIS_URL: 'redis://redis.internal:6379', CLIENT_ORIGIN: 'https://hearth.example.com', DATA_DIR: '/var/lib/hearth', DB_PATH: '/var/lib/hearth/hearth.db', REQUIRE_HTTPS: 'true' };
   createServerConfig(env, __dirname);
   assert.equal(env.SESSION_SECRET, 'a'.repeat(40));
 });

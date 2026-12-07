@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import SimplePeer from 'simple-peer';
 import { getIceConfig } from '../lib/iceServers';
+import { attachVoiceReconnect } from './voice-reconnect';
 import { Camera, CameraOff, Mic, MicOff, MonitorUp, PhoneOff, Volume2, VolumeX, UserPlus, X, MoreHorizontal } from 'lucide-react';
 import type { Channel, Server, User, VoiceState } from '../types';
 import { apiFetch } from '../lib/api';
@@ -9,6 +10,7 @@ import { playHearthSound } from '../lib/sounds';
 import { Avatar } from './Avatar';
 import { Select, Slider, Switch } from './ui';
 import { useVoicePeerLatency } from '../features/voice/useVoicePeerLatency';
+import { useVoiceMicDevice } from '../features/voice/useVoiceMicDevice';
 type VoiceMember = {
   user: { id: number; username: string; display_name: string; avatar_url: string; avatar_color?: string };
   muted: boolean;
@@ -56,6 +58,8 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
   const screenRef = useRef<MediaStream | null>(null);
   const cameraRef = useRef<MediaStream | null>(null);
   const joinedRef = useRef(false);
+  const hasJoinedOnceRef = useRef(false);
+  const reconnectInFlightRef = useRef(false);
   const audioRefs = useRef<Record<number, HTMLAudioElement | null>>({});
   const analyserFrame = useRef<number | null>(null);
   const peerLatency = useVoicePeerLatency(peers, joinedAt !== null);
@@ -114,25 +118,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
     localStream.getAudioTracks().forEach((track) => { track.enabled = !micMuted && participants.find((p) => p.user.id === user.id)?.canSpeak !== false; });
   }, [localStream, micMuted, participants, user.id]);
 
-  useEffect(() => {
-    if (!joinedRef.current || !localRef.current) return;
-    let cancelled = false;
-    void navigator.mediaDevices.getUserMedia({
-      audio: audioInputId ? { deviceId: { exact: audioInputId }, echoCancellation: true, noiseSuppression: true } : { echoCancellation: true, noiseSuppression: true },
-      video: false
-    }).then((replacementStream) => {
-      if (cancelled) { replacementStream.getTracks().forEach((track) => track.stop()); return; }
-      const currentStream = localRef.current;
-      const nextTrack = replacementStream.getAudioTracks()[0];
-      const oldTrack = currentStream?.getAudioTracks()[0];
-      if (!currentStream || !nextTrack) { replacementStream.getTracks().forEach((track) => track.stop()); return; }
-      if (oldTrack) peers.current.forEach((peer) => { try { peer.replaceTrack(oldTrack, nextTrack, currentStream); } catch {} });
-      if (oldTrack) { currentStream.removeTrack(oldTrack); oldTrack.stop(); }
-      currentStream.addTrack(nextTrack);
-      setLocalStream(new MediaStream(currentStream.getTracks()));
-    }).catch((reason) => setError((reason as Error).message || 'Не удалось переключить микрофон.'));
-    return () => { cancelled = true; };
-  }, [audioInputId, joinedAt]);
+  useVoiceMicDevice({ joinedRef, localRef, peers, setLocalStream, setError, audioInputId, joinedAt });
 
   useEffect(() => {
     localStream?.getAudioTracks().forEach((track) => { void track.applyConstraints({ noiseSuppression }).catch(() => {}); });
@@ -245,6 +231,10 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
     const onLeft = ({ channelId, userId }: { channelId: number; userId: number }) => {
       if (channelId === channel.id) { if (userId === user.id) window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId, action: 'leave' } })); else closePeer(userId); }
     };
+    const detachReconnect = attachVoiceReconnect({
+      socket, isDisposed: () => disposed, joinedRef, hasJoinedOnceRef, reconnectInFlightRef, peers, localRef,
+      setRemoteStreams, setBusy, setError, setParticipants, serverId: server.id, channelId: channel.id, micMuted, deafened, userId: user.id
+    });
     socket.on('voice:peers', onPeers);
     socket.on('voice:signal', onSignal);
     socket.on('voice:state', onState);
@@ -278,8 +268,11 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
         joinedRef.current = true;
         setJoinedAt(Date.now());
         setParticipants(payload.participants || []);
+        hasJoinedOnceRef.current = true;
         playHearthSound('voice-join');
-        socket.emit('channel:join', { serverId: server.id, channelId: channel.id });
+        // Do not buffer a stale room join while offline: reconnect performs a fresh
+        // authenticated HTTP join before asking the socket for the peer snapshot.
+        if (socket.connected) socket.emit('channel:join', { serverId: server.id, channelId: channel.id });
         window.dispatchEvent(new CustomEvent('hearth-voice-state', { detail: {
           active: true, serverId: server.id, channelId: channel.id, serverName: server.name,
           channelName: channel.name, joinedAt: Date.now()
@@ -302,6 +295,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
 
     return () => {
       disposed = true;
+      detachReconnect();
       socket.off('voice:peers', onPeers);
       socket.off('voice:signal', onSignal);
       socket.off('voice:state', onState);
