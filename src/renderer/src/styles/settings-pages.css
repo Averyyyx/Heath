@@ -7,9 +7,8 @@
 .account-settings .settings-group > label > span { white-space: normal; color: var(--text-muted); font-size: 13px; }
 .settings-section .settings-group > .hr-field .hr-field-control { width: 100%; }
 .settings-section .settings-group { gap: 14px; margin-top: 22px; }
-.settings-section .hr-select-wrap { position: relative; display: block; width: 100%; }
-.settings-section .hr-select-wrap select { width: 100%; padding-right: 36px; }
-.settings-section .hr-select-wrap > svg { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; }
+.settings-section .hr-select-wrap { position: relative; display: flex; width: 100%; }
+.settings-section .hr-select-wrap .hr-select-trigger { width: 100%; }
 .account-settings .settings-group > label > input { width: 100%; min-width: 0; text-overflow: clip; }
 .settings-section .hr-ui-button { width: auto; min-width: 0; align-self: flex-start; }
 .settings-section h3 { font-size: 15px; letter-spacing: 0; text-transform: none; }
