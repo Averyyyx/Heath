@@ -1,5 +1,5 @@
 import { Children, forwardRef, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, InputHTMLAttributes, KeyboardEvent, ReactElement, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 
 type FieldProps = { label: string; hint?: string; error?: string; children: ReactNode; className?: string };
@@ -74,7 +74,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
     }
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!open) {
@@ -91,6 +91,13 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
     }
   }
 
+  function toggleOpen() {
+    setOpen((current) => {
+      if (!current) setActiveIndex(selectedIndex >= 0 ? selectedIndex : options.findIndex((option) => !option.disabled));
+      return !current;
+    });
+  }
+
   return <span ref={rootRef} className="hr-select-wrap">
     <select ref={nativeRef} className="hr-select-native" aria-hidden="true" tabIndex={-1}
       value={currentValue} name={name} form={form} required={required} disabled={disabled} onChange={onChange}>
@@ -99,7 +106,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
     <button id={id} type="button" className={`hr-select hr-select-trigger ${className}`} disabled={disabled}
       role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy} aria-describedby={ariaDescribedBy} aria-invalid={ariaInvalid}
-      onClick={() => setOpen((current) => !current)} onKeyDown={handleKeyDown}>
+      onClick={toggleOpen} onKeyDown={handleKeyDown}>
       <span>{selected?.label ?? options[0]?.label ?? 'Выбрать…'}</span><ChevronDown size={15} aria-hidden="true" />
     </button>
     {open && <div className="hr-select-menu" role="listbox" aria-label={ariaLabel || 'Варианты'}>
