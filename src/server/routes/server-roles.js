@@ -52,18 +52,24 @@ function createRoleHelpers(context) {
     const color = payload.color === undefined ? currentRole?.color : payload.color;
     const permissions = payload.permissions === undefined ? currentRole?.permissions : payload.permissions;
     const position = payload.position === undefined ? currentRole?.position : payload.position;
+    const gradient_color = payload.gradient_color === undefined ? (currentRole?.gradient_color || '') : payload.gradient_color;
+    const animation = payload.animation === undefined ? (currentRole?.animation || 'none') : payload.animation;
+    const font_family = payload.font_family === undefined ? (currentRole?.font_family || 'default') : payload.font_family;
     if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 32) reject(400, 'Role name must be between 2 and 32 characters.');
     if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) reject(400, 'Role color must be a six-digit hex value.');
     if (!Number.isSafeInteger(permissions) || permissions < 0 || (permissions & ~MAX_PERMISSION_MASK) !== 0) reject(400, 'Role permissions contain invalid flags.');
     if (!Number.isSafeInteger(position) || position < -1000 || position > 1000) reject(400, 'Role position is invalid.');
-    return { name: name.trim(), color, permissions, position };
+    if (typeof gradient_color !== 'string' || (gradient_color !== '' && !/^#[0-9a-f]{6}$/i.test(gradient_color))) reject(400, 'Role gradient color must be empty or a six-digit hex value.');
+    if (!['none', 'shimmer', 'pulse'].includes(animation)) reject(400, 'Role animation is invalid.');
+    if (!['default', 'serif', 'mono'].includes(font_family)) reject(400, 'Role font is invalid.');
+    return { name: name.trim(), color, gradient_color, animation, font_family, permissions, position };
   }
 
   return { reject, getAuthority, requireRoleBelow, requireGrantablePermissions, getMemberCeiling, validateRoleInput };
 }
 
 function registerCreateRoleRoute(context, helpers) {
-  const { PERMISSIONS, app, ensureAuthenticated, insertRole, selectRolesForServer, broadcastServerUpdate } = context;
+  const { PERMISSIONS, app, ensureAuthenticated, insertRole, selectRolesForServer, broadcastServerUpdate, selectActiveSubscription = { get: () => null } } = context;
   const { getAuthority, reject, requireGrantablePermissions, validateRoleInput } = helpers;
   app.post('/api/servers/:serverId/roles', ensureAuthenticated, (req, res) => {
     const serverId = Number(req.params.serverId);
@@ -73,14 +79,15 @@ function registerCreateRoleRoute(context, helpers) {
       const positions = selectRolesForServer.all(serverId).map((role) => Number(role.position)).filter(Number.isFinite);
       const defaultPosition = authority.admin ? Math.max(1, Math.min(999, Math.max(0, ...positions) - 1)) : authority.ceiling - 1;
       const payload = validateRoleInput(req.body || {}, {
-        name: 'Новая роль', color: '#8b5cf6', permissions: 0, position: defaultPosition
+        name: 'Новая роль', color: '#D97757', gradient_color: '', animation: 'none', font_family: 'default', permissions: 0, position: defaultPosition
       });
       if (!authority.admin && (payload.permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN) {
         reject(403, 'Only a space owner or administrator can grant administrator permission.');
       }
       requireGrantablePermissions(payload.permissions, authority);
+      if ((payload.gradient_color !== '' || payload.animation !== 'none' || payload.font_family !== 'default') && !selectActiveSubscription.get(req.user.id)) reject(403, 'Hearth Plus is required to customize role styles.');
       if (!authority.admin && payload.position >= authority.ceiling) reject(403, 'A new role must be below your highest role.');
-      const result = insertRole.run(serverId, payload.name, payload.color, payload.position, payload.permissions, 0);
+      const result = insertRole.run(serverId, payload.name, payload.color, payload.gradient_color, payload.animation, payload.font_family, payload.position, payload.permissions, 0);
       broadcastServerUpdate(serverId);
       return res.status(201).json({ role: { id: result.lastInsertRowid, server_id: serverId, ...payload, is_default: false } });
     } catch (error) {
@@ -90,7 +97,7 @@ function registerCreateRoleRoute(context, helpers) {
 }
 
 function registerUpdateRoleRoute(context, helpers) {
-  const { PERMISSIONS, app, ensureAuthenticated, selectRoleById, updateRole, broadcastServerUpdate } = context;
+  const { PERMISSIONS, app, ensureAuthenticated, selectRoleById, updateRole, broadcastServerUpdate, selectActiveSubscription = { get: () => null } } = context;
   const { getAuthority, reject, requireRoleBelow, requireGrantablePermissions, validateRoleInput } = helpers;
   app.put('/api/servers/:serverId/roles/:roleId', ensureAuthenticated, (req, res) => {
     const serverId = Number(req.params.serverId), roleId = Number(req.params.roleId);
@@ -103,8 +110,10 @@ function registerUpdateRoleRoute(context, helpers) {
       const payload = validateRoleInput(req.body || {}, role);
       if (!authority.admin && (payload.permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN) reject(403, 'Only a space owner or administrator can grant administrator permission.');
       requireGrantablePermissions(payload.permissions, authority, Number(role.permissions) || 0);
+      const styleChanged = payload.gradient_color !== (role.gradient_color || '') || payload.animation !== (role.animation || 'none') || payload.font_family !== (role.font_family || 'default');
+      if (styleChanged && !selectActiveSubscription.get(req.user.id)) reject(403, 'Hearth Plus is required to customize role styles.');
       if (!authority.admin && payload.position >= authority.ceiling) reject(403, 'A role cannot be moved to or above your highest role.');
-      updateRole.run(payload.name, payload.color, payload.position, payload.permissions, role.is_default ? 1 : 0, roleId);
+      updateRole.run(payload.name, payload.color, payload.gradient_color, payload.animation, payload.font_family, payload.position, payload.permissions, role.is_default ? 1 : 0, roleId);
       broadcastServerUpdate(serverId);
       return res.json({ role: { ...role, ...payload, is_default: Boolean(role.is_default) } });
     } catch (error) {
