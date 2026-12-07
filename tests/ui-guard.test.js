@@ -20,6 +20,14 @@ test('UI guard permits the single hidden select used by the themed Select compon
   assert.deepEqual(violations, []);
 });
 
+test('UI guard ignores component title props that are not native HTML tooltips', () => {
+  const violations = findUiViolations([{
+    path: 'src/renderer/src/ModalHost.tsx',
+    content: '<Modal title="Manage workspace" />'
+  }]);
+  assert.deepEqual(violations, []);
+});
+
 test('UI guard does not mistake local title variables or custom dialogs for browser APIs', () => {
   const violations = findUiViolations([{
     path: 'src/renderer/src/Good.tsx',
