@@ -30,7 +30,11 @@ export function useMessengerCalls(options: MessengerCallsOptions) {
   const incomingActions = createIncomingCallActions({ ...options, startCall });
   const { toggleCamera, shareScreen } = useMessengerMediaControls({ callStateRef, setCallState, setCallError, videoInputId });
 
-  useEffect(() => { void loadIceServers(); }, []);
+  useEffect(() => {
+    void loadIceServers(true);
+    const refresh = window.setInterval(() => { void loadIceServers(true); }, 45 * 60 * 1000);
+    return () => window.clearInterval(refresh);
+  }, []);
 
   useEffect(() => {
     callState?.localStream?.getAudioTracks().forEach((track) => { track.enabled = !micMuted; });
