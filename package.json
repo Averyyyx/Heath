@@ -20,7 +20,8 @@
     "check:structure": "node scripts/check-structure.js",
     "check:brand": "node scripts/check-brand.js",
     "check:ui": "node scripts/check-ui-guards.js",
-    "check:ui-overflow": "node scripts/e2e-ui.js"
+    "check:ui-overflow": "node scripts/e2e-ui.js",
+    "backup:server": "bash scripts/backup-server.sh"
   },
   "keywords": [],
   "author": "Averyyyx",
