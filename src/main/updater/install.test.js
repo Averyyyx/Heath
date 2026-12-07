@@ -47,7 +47,7 @@ test('installer waits for the embedded server before spawning the installer', as
   assert.equal(result.status, 'installing');
   assert.deepEqual(state.events.filter((event) => event === 'stop-server' || event === 'spawn'), ['stop-server', 'spawn']);
   assert.equal(state.getSpawnCount(), 1);
-  assert.deepEqual(state.getSpawnArgs()[0], ['/S', '--updated']);
+  assert.deepEqual(state.getSpawnArgs()[0], ['--updated', '/S', '--force-run']);
   assert.equal(state.getQuitCount(), 1);
 });
 
