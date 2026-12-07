@@ -1,36 +1,31 @@
-FROM node:22-alpine
-
-# Установка зависимостей для better-sqlite3
+# Build the browser client without shipping Electron tooling in the runtime image.
+FROM node:22-alpine AS build
 RUN apk add --no-cache python3 make g++
-
-# Рабочая директория
 WORKDIR /app
-
-# Копирование package files и зависимостей клиента
-COPY package*.json ./
-COPY src/renderer/package*.json ./src/renderer/
-
-# Установка серверных и клиентских зависимостей
-RUN npm ci --only=production --ignore-scripts
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts
+COPY src/renderer/package.json src/renderer/package-lock.json ./src/renderer/
 RUN npm ci --prefix src/renderer
-
-# Копирование исходных файлов
 COPY . .
-
-# Сборка нативных модулей сервера и генерация настоящего public/
 RUN npm rebuild better-sqlite3 sqlite3
 RUN npm run build:app
 
-# Создание директорий
-RUN mkdir -p data uploads tmp
-
-# Открытие порта
-EXPOSE 4000
-
-# Переменные окружения
+FROM node:22-alpine AS runtime
+RUN apk add --no-cache libstdc++
 ENV NODE_ENV=production
+ENV HOST=0.0.0.0
 ENV PORT=4000
-ENV USE_MEMORY_SESSION=true
-
-# Запуск сервера
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts \
+ && npm rebuild better-sqlite3 sqlite3 \
+ && npm cache clean --force
+COPY --from=build /app/public ./public
+COPY src/server ./src/server
+COPY src/shared ./src/shared
+RUN mkdir -p /var/lib/hearth \
+ && chown -R node:node /app /var/lib/hearth
+USER node
+VOLUME ["/var/lib/hearth"]
+EXPOSE 4000
 CMD ["node", "src/server/index.js"]
