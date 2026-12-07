@@ -86,7 +86,13 @@ function createAttachmentService({
       throw error;
     }
 
-    const clean = await scanUploadedFile(file.path);
+    let clean;
+    try {
+      clean = await scanUploadedFile(file.path);
+    } catch (error) {
+      await removeFileSafe(file.path);
+      throw error;
+    }
     if (!clean) {
       await removeFileSafe(file.path);
       const error = new Error('File failed security scan.');
