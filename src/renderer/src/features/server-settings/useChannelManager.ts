@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../lib/api';
+import { createClientRequestId } from '../../lib/request-id';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
 import type { Channel, Server } from '../../types';
 
@@ -37,6 +38,7 @@ export function useChannelManager(server: Server, onRefresh: () => Promise<void>
   const [channelStatus, setChannelStatus] = useState<ChannelManagerStatus>({ type: 'idle' });
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [newChannel, setNewChannel] = useState<NewChannelDraft>(emptyNewChannel);
+  const createRequestRef = useRef<{ signature: string; id: string } | null>(null);
 
   useEffect(() => {
     const currentDrafts = channelDraftsRef.current;
@@ -77,20 +79,26 @@ export function useChannelManager(server: Server, onRefresh: () => Promise<void>
       return;
     }
     setChannelStatus({ type: 'loading', message: 'Создаём канал…' });
+    const payload = {
+      ...newChannel,
+      name,
+      category_id: newChannel.type === 'category' ? null : newChannel.category_id || null
+    };
+    const signature = server.id + ':' + JSON.stringify(payload);
+    if (!createRequestRef.current || createRequestRef.current.signature !== signature) {
+      createRequestRef.current = { signature, id: createClientRequestId() };
+    }
     try {
       const response = await apiFetch(`/api/servers/${server.id}/channels`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...newChannel,
-          name,
-          category_id: newChannel.type === 'category' ? null : newChannel.category_id || null
-        })
+        body: JSON.stringify({ ...payload, clientRequestId: createRequestRef.current.id })
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
         throw new Error(payload.message || 'Не удалось создать канал');
       }
+      createRequestRef.current = null;
       setNewChannel(emptyNewChannel);
       await onRefresh();
       setChannelStatus({ type: 'success', message: 'Канал создан' });
