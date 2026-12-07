@@ -23,6 +23,8 @@ const ACTION_LABELS: Record<string, string> = {
   'server.member.banned': 'Участник заблокирован',
   'server.member.unbanned': 'С участника снята блокировка',
   'server.member.kicked': 'Участник исключён',
+  'server.member.role.assigned': 'Участнику назначена роль',
+  'server.member.role.removed': 'У участника снята роль',
   'server.channel.created': 'Создан канал',
   'server.channel.updated': 'Изменены настройки канала',
   'server.channel.deleted': 'Удалён канал',
