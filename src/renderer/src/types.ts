@@ -159,6 +159,9 @@ export type ServerRole = {
   id: number;
   name: string;
   color: string;
+  gradient_color: string;
+  animation: 'none' | 'shimmer' | 'pulse';
+  font_family: 'default' | 'serif' | 'mono';
   position: number;
   permissions: number;
   is_default: boolean;
