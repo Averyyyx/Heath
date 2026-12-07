@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import SimplePeer from 'simple-peer';
-import { getIceConfig } from '../lib/iceServers';
+import { getIceConfig, loadIceServers } from '../lib/iceServers';
 import { attachVoiceReconnect } from './voice-reconnect';
 import { Camera, CameraOff, Mic, MicOff, MonitorUp, PhoneOff, Volume2, VolumeX, UserPlus, X, MoreHorizontal } from 'lucide-react';
 import type { Channel, Server, User, VoiceState } from '../types';
@@ -53,6 +53,8 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
   const [noiseSuppression, setNoiseSuppression] = useState(true);
   const [remoteVolume, setRemoteVolume] = useState(1);
   const [tileSize, setTileSize] = useState<'compact' | 'comfortable' | 'large'>('comfortable');
+
+  useEffect(() => { void loadIceServers(); }, []);
   const peers = useRef(new Map<number, SimplePeer.Instance>());
   const localRef = useRef<MediaStream | null>(null);
   const screenRef = useRef<MediaStream | null>(null);
