@@ -32,6 +32,7 @@ import { DeveloperPanel } from './settings/DeveloperPanel';
 import './ServerSettingsContext.css';
 import { ChannelManager } from '../features/server-settings/ChannelManager';
 import { ServerPreferences } from '../features/server-settings/ServerPreferences';
+import { ServerSettingsShell } from '../features/server-settings/ServerSettingsShell';
 import type { Server, ServerRole } from '../types';
 
 type SettingsSection = 'account' | 'profile' | 'appearance' | 'notifications' | 'voice' | 'hotkeys' | 'accessibility' | 'premium' | 'servers' | 'developer' | 'updates';
@@ -109,6 +110,8 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   const [serverStatus, setServerStatus] = useState<Status>({ type: 'idle' });
   const [roleStatus, setRoleStatus] = useState<Status>({ type: 'idle' });
   const [roleEditorOpen, setRoleEditorOpen] = useState(false);
+  const [serverSettingsCategory, setServerSettingsCategory] = useState('profile');
+  const [serverPreferencesDirty, setServerPreferencesDirty] = useState(false);
   const [premium, setPremium] = useState<PremiumResponse | null>(null);
   const [updateStatus, setUpdateStatus] = useState<Status>({ type: 'idle' });
   const [autoDownloadUpdates, setAutoDownloadUpdates] = useState(true);
@@ -491,44 +494,46 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
         <div className="server-config">
           {serverStatus.message && <p className={`status ${serverStatus.type}`}>{serverStatus.message}</p>}
           {!serverDetail && !serverStatus.message && <p className="muted">{initialServerId ? 'Загружаем настройки пространства…' : 'Выберите пространство слева, чтобы настроить его.'}</p>}
-          {serverDetail && (
-            <>
-              {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && <section className="manager-card">
-                <header>
-                  <Users size={18} />
-                  <div>
-                    <h3>Профиль пространства</h3>
-                    <p className="muted">Имя, описание, иконка</p>
-                  </div>
-                </header>
-                <label>
-                  <span>Название</span>
-                  <Input value={profileDraft.name} onChange={(e) => setProfileDraft((prev) => ({ ...prev, name: e.target.value }))} />
-                </label>
-                <label>
-                  <span>Описание</span>
-                  <Textarea
-                    rows={3}
-                    value={profileDraft.description}
-                    onChange={(e) => setProfileDraft((prev) => ({ ...prev, description: e.target.value }))}
-                  />
-                </label>
-                <label>
-                  <span>Иконка (URL)</span>
-                  <Input value={profileDraft.icon} onChange={(e) => setProfileDraft((prev) => ({ ...prev, icon: e.target.value }))} />
-                </label>
-                <button className="ghost" onClick={updateServerProfile}>
-                  <Save size={14} />
-                  Сохранить профиль
-                </button>
+          {serverDetail && (() => {
+            const canManageServer = hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER);
+            const canManageChannels = hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS);
+            const canManageRoles = hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES);
+            const serverProfileHasChanges = canManageServer && (
+              profileDraft.name !== serverDetail.name ||
+              profileDraft.description !== serverDetail.description ||
+              profileDraft.icon !== serverDetail.icon
+            );
+            const roleDraftHasChanges = canManageRoles && serverDetail.roles.some((role) => {
+              const draft = roleDrafts[role.id] || role;
+              return draft.name !== role.name || draft.color !== role.color ||
+                draft.gradient_color !== role.gradient_color || draft.animation !== role.animation ||
+                draft.font_family !== role.font_family || draft.position !== role.position ||
+                draft.permissions !== role.permissions;
+            });
+            const items = [
+              ...(canManageServer ? [
+                { id: 'profile', label: 'Обзор', description: 'Название, описание и иконка пространства' },
+                { id: 'preferences', label: 'Основные настройки', description: 'Уведомления, проверка участников, системный канал, баннер, приглашения и блокировки' }
+              ] : []),
+              ...(canManageChannels ? [{ id: 'channels', label: 'Каналы', description: 'Каналы, категории, порядок и разрешения' }] : []),
+              ...(canManageRoles ? [{ id: 'roles', label: 'Роли и участники', description: 'Роли, разрешения и назначения участникам' }] : [])
+            ];
+            const activeCategory = items.some((item) => item.id === serverSettingsCategory) ? serverSettingsCategory : (items[0]?.id || 'profile');
+            return <ServerSettingsShell items={items} activeCategory={activeCategory}
+              onCategoryChange={setServerSettingsCategory}
+              hasUnsavedChanges={serverProfileHasChanges || serverPreferencesDirty || roleDraftHasChanges}>
+              {activeCategory === 'profile' && canManageServer && <section className="manager-card">
+                <header><Users size={18} /><div><h3>Профиль пространства</h3><p className="muted">Имя, описание и иконка</p></div></header>
+                <label><span>Название</span><Input value={profileDraft.name} onChange={(e) => setProfileDraft((prev) => ({ ...prev, name: e.target.value }))} /></label>
+                <label><span>Описание</span><Textarea rows={3} value={profileDraft.description} onChange={(e) => setProfileDraft((prev) => ({ ...prev, description: e.target.value }))} /></label>
+                <label><span>Иконка (URL)</span><Input value={profileDraft.icon} onChange={(e) => setProfileDraft((prev) => ({ ...prev, icon: e.target.value }))} /></label>
+                <button className="ghost" type="button" disabled={!serverProfileHasChanges} onClick={updateServerProfile}><Save size={14} />Сохранить профиль</button>
               </section>}
-              {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_SERVER) && (
-                <ServerPreferences server={serverDetail} onRefresh={refreshServers} />
-              )}
-              {renderRoles()}
-              {hasServerPermission(serverDetail.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && <ChannelManager server={serverDetail} onRefresh={refreshServers} />}
-            </>
-          )}
+              {activeCategory === 'preferences' && canManageServer && <ServerPreferences server={serverDetail} onRefresh={refreshServers} onDirtyChange={setServerPreferencesDirty} />}
+              {activeCategory === 'roles' && canManageRoles && renderRoles()}
+              {activeCategory === 'channels' && canManageChannels && <ChannelManager server={serverDetail} onRefresh={refreshServers} />}
+            </ServerSettingsShell>;
+          })()}
         </div>
       </div>
     );
