@@ -90,6 +90,8 @@ services:
       - --max-port=49200
       - --external-ip=${TURN_EXTERNAL_IP:?Set TURN_EXTERNAL_IP}
       - --fingerprint
+      - --no-loopback-peers
+      - --no-multicast-peers
       - --no-cli
       - --no-tls
       - --no-dtls
