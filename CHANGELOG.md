@@ -435,3 +435,9 @@
 - Replaced native tray menus and updater/shutdown message boxes with Hearth windows. Automatic updates now launch only the silent NSIS installer, never a visible installer fallback; shortcut preservation and relaunch settings have regression checks.
 - Added a single-host Docker deployment with HTTPS reverse proxy, persistent SQLite storage, Redis sessions, ClamAV, coturn, short-lived per-user TURN credentials, and consistent database/upload backups.
 - Added a Windows build script that points the desktop client at the hosted API while retaining its local UI shell.
+
+## Hearth 0.2.0 — WebRTC peer recovery
+
+- Added ICE-state recovery for individual voice peers without forcing users to leave and rejoin the whole room.
+- Peer restart requests are authorized against both participants' channel permissions and live voice sessions, rate-limited by the server, and use deterministic offerer selection to avoid negotiation glare.
+- Recovery is bounded and timers/listeners are cleared on success, socket loss, and room teardown.
