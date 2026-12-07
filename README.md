@@ -21,7 +21,8 @@ Alpha. Windows 10/11 (x64). Features and data formats may change between version
 
 ## Current limitations
 
-- Each installation runs its own local server and keeps its own data. Two installations on different computers cannot talk to each other yet.
+- The default standalone desktop build uses local data. Shared accounts across browser and desktop require a hosted server and an Electron build configured with `VITE_API_BASE`; see the hosting guide below.
+- The included hosted deployment is a single-instance SQLite transition, not high availability or horizontal scaling.
 - Windows only.
 
 ## Installation
