@@ -252,6 +252,9 @@ function listServerMembersSerialized(serverId) {
       id: role.id,
       name: role.name,
       color: role.color,
+      gradient_color: role.gradient_color || '',
+      animation: role.animation || 'none',
+      font_family: role.font_family || 'default',
       position: role.position
     }))
   }));
