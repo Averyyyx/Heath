@@ -44,7 +44,7 @@ This is not yet a horizontally scalable cloud deployment. The following state is
 The repository includes a concrete Stage 1 deployment path:
 1. Point a DNS A/AAAA record for a hostname at the Linux server and allow inbound TCP 80/443 (plus UDP 443 for HTTP/3).
 2. Install Docker Engine and the Compose plugin, clone this branch, and run `bash deploy.sh`.
-3. On first run, the script asks for the public hostname, ACME contact email, and public IPv4 address used by the TURN relay. It generates unique session/JWT/Redis/TURN secrets into a mode-restricted `.env`, validates Compose, builds the browser bundle and runtime image, then starts Hearth, Redis, ClamAV, coturn, and Caddy.
+3. On first run, the script asks for the HTTPS application hostname, ACME contact email, a separate DNS-only TURN hostname, and the host's public IPv4 address. Point both DNS records at the host; do not proxy the TURN hostname through a web CDN. It generates unique session/JWT/Redis/TURN secrets into a mode-restricted `.env`, validates Compose, builds the browser bundle and runtime image, then starts Hearth, Redis, ClamAV, coturn, and Caddy.
 4. Caddy obtains and renews the HTTPS certificate. The browser app is available at the hostname; `/readyz` reports database and Redis readiness.
 5. Open TCP 3478, UDP 3478, and UDP 49160–49200 for TURN. The authenticated ICE configuration endpoint issues per-user HMAC credentials that expire after one hour. The included coturn service uses the same `TURN_SHARED_SECRET`; the secret is never sent to clients.
 6. Back up with `bash scripts/backup-server.sh` (or `npm run backup:server`) and copy the archive off-host. Keep `.env` outside Git and protect it as a secret.
