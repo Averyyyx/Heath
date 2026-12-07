@@ -39,20 +39,6 @@ function findMainWindowViolations(sources) {
   return violations;
 }
 
-function findMainWindowViolations(sources) {
-  const violations = [];
-  for (const source of sources) {
-    const file = source.path.split(path.sep).join('/');
-    if (/\b(?:dialog\.)?showMessageBox(?:Sync)?\s*\(|\bshowErrorBox\s*\(/.test(source.content)) {
-      violations.push(file + ': native Electron message boxes are not allowed; use the Hearth dialog window.');
-    }
-    if (/\bMenu\.buildFromTemplate\s*\(|\bnew\s+Menu\s*\(/.test(source.content)) {
-      violations.push(file + ': native Electron menus are not allowed; use the Hearth tray/menu window.');
-    }
-  }
-  return violations;
-}
-
 function main() {
   const rendererFiles = execFileSync('git', ['ls-files', 'src/renderer/src'], { cwd: ROOT, encoding: 'utf8' })
     .split('\n').filter((file) => /\.(tsx?|jsx?)$/.test(file));
