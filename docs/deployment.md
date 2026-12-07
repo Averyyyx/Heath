@@ -50,6 +50,8 @@ The repository includes a concrete Stage 1 deployment path:
 
 This is deliberately a **single application instance** using a persistent SQLite database and Redis-backed sessions. It moves the authoritative service and data off the user's PC, so closing the desktop client does not stop Hearth. It is not high availability: do not run multiple Hearth containers against this SQLite volume. The included Docker image is a browser/server image; Electron clients must be built separately with `VITE_API_BASE=https://<your-domain>` to use this hosted service. TURN still needs its own public service and credentials for reliable voice across restrictive networks.
 
+For Electron builds that use the hosted API, set `VITE_API_BASE=https://<your-domain>` before building the renderer/package. The deployment CORS allowlist includes the packaged desktop shell's loopback origin (`http://127.0.0.1:4000`); do not broaden it to arbitrary origins. The desktop client still serves its UI locally, but authentication, messages, uploads, and realtime traffic are directed to the hosted service by the build-time API base.
+
 The deployment script does not create DNS records, open firewall ports, buy a domain, provision a server, or deploy automatically from GitHub. Those are infrastructure-owner actions.
 
 ## Production environment
