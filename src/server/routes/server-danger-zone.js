@@ -81,7 +81,8 @@ function register(context) {
         }
       }
       for (const userId of memberIds) io.to(getUserRoom(userId)).emit('server:leave', { serverId, deleted: true });
-      await Promise.all(attachmentPaths.map((filePath) => removeFileSafe(filePath)));
+      const cleanupResults = await Promise.allSettled(attachmentPaths.map((filePath) => removeFileSafe(filePath)));
+      if (cleanupResults.some((result) => result.status === 'rejected')) console.warn('Some uploaded files could not be removed after server deletion.');
       return res.json({ deleted: true, serverId });
     } catch (error) {
       return res.status(error.statusCode || 500).json({ message: error.message || 'Не удалось удалить пространство.' });
