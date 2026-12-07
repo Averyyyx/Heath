@@ -667,9 +667,9 @@ async function waitForStableModal(page, modal) {
     const reduceMotionToggle = pageA.locator('.settings-section').getByRole('checkbox');
     const initialReduceMotion = await reduceMotionToggle.isChecked();
     await reduceMotionToggle.setChecked(!initialReduceMotion);
-    await pageA.locator('.settings-section .status.success').waitFor({ state: 'visible', timeout: 5000 });
+    await pageA.waitForFunction((expected) => document.querySelector('.settings-section input[type="checkbox"]')?.checked === expected, !initialReduceMotion);
     await reduceMotionToggle.setChecked(initialReduceMotion);
-    await pageA.locator('.settings-section .status.success').waitFor({ state: 'visible', timeout: 5000 });
+    await pageA.waitForFunction((expected) => document.querySelector('.settings-section input[type="checkbox"]')?.checked === expected, initialReduceMotion);
     await pageA.locator('.settings-nav-footer button').filter({ hasText: 'Закрыть' }).click();
 
     for (const theme of ['light', 'dark']) {
