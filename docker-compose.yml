@@ -1,27 +1,76 @@
-version: '3.8'
-
 services:
   hearth:
-    build: .
-    container_name: hearth-app
-    ports:
-      - "4000:4000"
+    build:
+      context: .
+      dockerfile: Dockerfile
     environment:
-      - NODE_ENV=production
-      - PORT=4000
-      - USE_MEMORY_SESSION=true
-      - CLIENT_ORIGIN=http://localhost:4000
-      - CORS_ORIGIN=http://localhost:4000
-      - SESSION_SECRET=${SESSION_SECRET:?Set SESSION_SECRET}
-      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET}
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4000
+      DATA_DIR: /var/lib/hearth
+      DB_PATH: /var/lib/hearth/hearth.db
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set a URL-safe REDIS_PASSWORD}@redis:6379
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      SESSION_PREFIX: hearth:
+      USE_MEMORY_SESSION: "false"
+      CLIENT_ORIGIN: https://${HEARTH_DOMAIN:?Set HEARTH_DOMAIN}
+      CORS_ORIGIN: https://${HEARTH_DOMAIN:?Set HEARTH_DOMAIN}
+      TRUST_PROXY: "1"
+      REQUIRE_HTTPS: "true"
     volumes:
-      - ./data:/app/data
-      - ./uploads:/app/uploads
-      - ./tmp:/app/tmp
+      - hearth_data:/var/lib/hearth
+    expose:
+      - "4000"
+    depends_on:
+      redis:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:4000/api/auth/session"]
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      start_period: 45s
+    security_opt:
+      - no-new-privileges:true
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set a URL-safe REDIS_PASSWORD}"]
+    volumes:
+      - hearth_redis:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      HEARTH_DOMAIN: ${HEARTH_DOMAIN:?Set HEARTH_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      hearth:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  hearth_data:
+  hearth_redis:
+  caddy_data:
+  caddy_config:
