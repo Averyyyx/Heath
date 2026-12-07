@@ -154,7 +154,7 @@ function registerDeleteRoleRoute(context, helpers) {
 
 function registerMemberRoleRoute(context, helpers) {
   const {
-    app, assignRoleToMember, ensureAuthenticated, listServerMembersSerialized, removeRoleFromMember,
+    app, assignRoleToMember, db, ensureAuthenticated, listServerMembersSerialized, removeRoleFromMember,
     selectRoleById, selectServerById, selectServerMember, broadcastServerUpdate
   } = context;
   const { getAuthority, getMemberCeiling, reject, requireGrantablePermissions, requireRoleBelow } = helpers;
@@ -182,6 +182,7 @@ function registerMemberRoleRoute(context, helpers) {
       } else {
         removeRoleFromMember.run(serverId, roleId, memberId);
       }
+      recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: action === 'assign' ? 'server.member.role.assigned' : 'server.member.role.removed', targetType: 'user', targetId: memberId, details: { roleId, roleName: role.name } });
       broadcastServerUpdate(serverId);
       return res.json({ members: listServerMembersSerialized(serverId) });
     } catch (error) {
