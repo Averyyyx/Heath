@@ -171,3 +171,27 @@ test('a recipient who lost channel access cannot respond to a voice invitation',
   assert.equal(pendingInvites.size, 0);
   assert.equal(invitee.socketEvents.some((event) => event.event === 'error'), true);
 });
+
+
+test('peer restart requests are forwarded only when both users still have voice access', () => {
+  const harness = createVoiceSocketHarness(new Map([[1, 3], [2, 3]]), [1, 2], 1);
+  harness.handlers.get('voice:peer-restart')({ channelId: 12, to: 2 });
+  assert.deepEqual(harness.serverEvents.find((event) => event.event === 'voice:peer-restart'), {
+    room: 'user:2',
+    event: 'voice:peer-restart',
+    payload: { channelId: 12, from: 1 }
+  });
+
+  const denied = createVoiceSocketHarness(new Map([[1, 3], [2, 0]]), [1, 2], 1);
+  denied.handlers.get('voice:peer-restart')({ channelId: 12, to: 2 });
+  assert.equal(denied.serverEvents.some((event) => event.event === 'voice:peer-restart'), false);
+  assert.equal(denied.socketEvents.some((event) => event.event === 'error'), true);
+});
+
+test('peer restart requests are rate limited per channel and recipient', () => {
+  const harness = createVoiceSocketHarness(new Map([[1, 3], [2, 3]]), [1, 2], 1);
+  const handler = harness.handlers.get('voice:peer-restart');
+  handler({ channelId: 12, to: 2 });
+  handler({ channelId: 12, to: 2 });
+  assert.equal(harness.serverEvents.filter((event) => event.event === 'voice:peer-restart').length, 1);
+});
