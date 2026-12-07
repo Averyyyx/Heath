@@ -13,6 +13,8 @@ function createApplicationPaths({ app, path, process, mainDirectory = __dirname 
     projectRoot,
     resourcesDirectory: appResourcesDirectory,
     splashHtml: path.join(mainDirectory, 'splash.html'),
+    trayMenuHtml: path.join(mainDirectory, 'tray-menu.html'),
+    trayMenuPreload: path.join(mainDirectory, 'tray-menu-preload.js'),
     mainPreload: path.join(mainDirectory, '..', 'preload', 'preload.js'),
     splashPreload: path.join(mainDirectory, '..', 'preload', 'splash-preload.js'),
     serverPath: app.isPackaged
