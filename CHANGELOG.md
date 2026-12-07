@@ -411,3 +411,9 @@
 - Replaced the shared UI Select popup with a themed accessible dropdown and added a regression guard for native selects, alert/confirm calls, and title tooltips.
 
 - Replaced the Windows tray context menu with a Hearth-styled popup window and replaced updater/shutdown system dialogs with isolated custom Hearth dialog windows.
+
+## Hearth 0.2.0 — Idempotency and hosted deployment
+
+- Added user- and operation-scoped request idempotency for server and channel creation; retried requests replay the original response and concurrent duplicates are rejected while the first operation is pending.
+- Added a persistent single-host Docker deployment with Redis-backed sessions, persistent application data, Caddy-managed HTTPS, readiness checks, and generated secrets.
+- Replaced the previous PM2 deployment helper with a Docker Compose deployment script. The deployment remains single-instance SQLite and is not yet a multi-instance/PostgreSQL deployment.
