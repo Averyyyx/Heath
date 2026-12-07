@@ -423,3 +423,15 @@
 - Silent NSIS updates now pass the explicit force-run flag after the embedded server has stopped and the update journal has been written.
 - Added regression coverage for the silent installer arguments and the stable app ID, desktop/Start Menu shortcuts, post-install launch, and preserved app data settings.
 - This is still the project's verified GitHub-release download + NSIS installer flow, not an electron-updater migration; real Windows upgrade/shortcut behavior remains to be tested on Windows.
+
+## Hearth 0.2.0 — remaining settings, desktop UI, and hosted service
+
+- Added Plus role styling fields and editor controls for eight presets, HEX colors, gradients, shimmer/pulse animation, and serif/mono fonts; the server enforces the active Plus entitlement.
+- Added categorized server settings with search, retained drafts across category changes, and an unsaved-changes indicator covering profile, preferences, roles, and channels.
+- Added persistent server audit events and owner-only ownership transfer and deletion.
+- Added profile and server hover cards, themed dropdowns, a native-UI regression guard, and Playwright viewport-overflow checks.
+- Added server-side validation tests for profile backgrounds and reduced-motion preferences.
+- Added stable client request IDs for server creation so a retry after a lost response does not create another space; channel creation already uses the same idempotency contract.
+- Replaced native tray menus and updater/shutdown message boxes with Hearth windows. Automatic updates now launch only the silent NSIS installer, never a visible installer fallback; shortcut preservation and relaunch settings have regression checks.
+- Added a single-host Docker deployment with HTTPS reverse proxy, persistent SQLite storage, Redis sessions, ClamAV, coturn, short-lived per-user TURN credentials, and consistent database/upload backups.
+- Added a Windows build script that points the desktop client at the hosted API while retaining its local UI shell.
