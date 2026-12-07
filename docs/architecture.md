@@ -107,3 +107,11 @@ The desktop tray uses `src/main/tray-menu.html` in a frameless, isolated Browser
 ## Idempotent resource creation
 
 Server and channel creation accept an optional client-generated `clientRequestId`. The server stores a user- and operation-scoped idempotency claim before creating the resource, returns the original status/body for completed retries, and returns HTTP 409 while an identical request is still in flight. Failed pre-creation attempts release their claim; stale claims are pruned after 48 hours. Older clients without the field retain the previous request behavior. This protects retries and double-clicks without making resource names globally unique.
+
+## Plus role styling and idempotent creation
+
+Server roles persist `gradient_color`, `animation`, and `font_family` alongside the base HEX color. The role editor exposes eight presets and validated HEX inputs; gradient, animation, and font changes are Plus-gated both in the renderer and in the server route. Member role tags render the saved style. Server creation keeps a request ID in a stable renderer ref across rerenders and network retries; the server's idempotency record replays the original result for the same client request ID. Channel creation uses the same server-side idempotency mechanism.
+
+## Hosted deployment boundary
+
+The Docker Compose production stack serves the browser client and API behind Caddy HTTPS, with persistent SQLite data, Redis-backed sessions, ClamAV scanning, and a coturn relay. The API returns one-hour HMAC TURN credentials scoped to the authenticated user; the renderer refreshes them before expiry and before starting/joining calls. A Windows desktop package built with `scripts/build-hosted-desktop.ps1` uses `VITE_API_BASE` for the shared remote API while its Electron shell continues to serve the renderer locally. This is intentionally a single API instance until the data layer is migrated from SQLite to PostgreSQL; it is not horizontal high availability. Use `scripts/backup-server.sh` for an online SQLite backup plus uploaded files, and copy archives off-host.
