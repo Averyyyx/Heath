@@ -4,6 +4,7 @@ import { Search, Users, UserRound, Check, X, MessageCircle } from 'lucide-react'
 import type { FriendRecord, User, UserStatus } from '../../types';
 import { apiFetch } from '../../lib/api';
 import { Input } from '../ui';
+import { ProfileHoverCard } from '../HoverCards';
 
 interface FriendUser extends Omit<User, 'status'> { status: UserStatus; }
 interface ExtendedFriendRecord extends Omit<FriendRecord, 'user'> { user: FriendUser; }
@@ -73,7 +74,7 @@ export const FriendsList: FC<FriendsListProps> = ({ onSelectFriend }) => {
         ) : activeTab === 'pending' ? (
           filteredRequests.length ? filteredRequests.map((request) => (
             <article className="friends-quick-row" key={request.id}>
-              <FriendAvatar record={request} />
+              <ProfileHoverCard user={request.user}><FriendAvatar record={request} /></ProfileHoverCard>
               <div className="friends-quick-person"><strong>{request.user.display_name || request.user.username}</strong><span>@{request.user.username} · {request.direction === 'incoming' ? 'Входящий запрос' : 'Ожидает ответа'}</span></div>
               {request.direction === 'incoming' && <div className="friends-quick-actions">
                 <button type="button" className="ghost-icon" aria-label="Принять запрос" data-tooltip="Принять" onClick={() => void respondToRequest(request.id, 'accept')}><Check size={15} /></button>
@@ -82,11 +83,13 @@ export const FriendsList: FC<FriendsListProps> = ({ onSelectFriend }) => {
             </article>
           )) : <div className="friends-quick-empty">Нет ожидающих запросов</div>
         ) : displayedFriends.length ? displayedFriends.map((friend) => (
-          <button type="button" className="friends-quick-row friends-quick-row-button" key={friend.id} onClick={() => onSelectFriend(friend.user)}>
-            <FriendAvatar record={friend} />
-            <span className="friends-quick-person"><strong>{friend.user.display_name || friend.user.username}</strong><span>@{friend.user.username}</span></span>
-            <span className="friends-quick-open"><MessageCircle size={15} /></span>
-          </button>
+          <ProfileHoverCard key={friend.id} user={friend.user}>
+            <button type="button" className="friends-quick-row friends-quick-row-button" onClick={() => onSelectFriend(friend.user)}>
+              <FriendAvatar record={friend} />
+              <span className="friends-quick-person"><strong>{friend.user.display_name || friend.user.username}</strong><span>@{friend.user.username}</span></span>
+              <span className="friends-quick-open"><MessageCircle size={15} /></span>
+            </button>
+          </ProfileHoverCard>
         )) : <div className="friends-quick-empty"><UserRound size={22} /><strong>{activeTab === 'online' ? 'Сейчас никого нет в сети' : 'Пока нет друзей'}</strong><span>{searchQuery ? 'Попробуйте изменить запрос поиска' : 'Добавьте друзей, чтобы начать общение'}</span></div>}
       </div>
     </section>
