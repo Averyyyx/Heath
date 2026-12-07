@@ -31,7 +31,7 @@ Alpha. Windows 10/11 (x64). Возможности и форматы данны�
 
 ## Развёртывание общего сервера
 
-Для одного постоянного сервера Linux с HTTPS и браузерным клиентом см. [руководство по развёртыванию](docs/deployment.md). На сервере с Docker Engine, DNS-записью домена и открытыми портами 80/443 запустите `bash deploy.sh`. Для настольной сборки, подключаемой к этому серверу, на Windows запустите `powershell -ExecutionPolicy Bypass -File scripts/build-hosted-desktop.ps1 -ServerOrigin https://<ваш-домен>`. Не используйте эту SQLite-конфигурацию для нескольких API-контейнеров.
+Для одного постоянного сервера Linux с HTTPS и браузерным клиентом см. [руководство по развёртыванию](docs/deployment.md). На сервере с Docker Engine, DNS-записью домена и открытыми портами 80/443, 3478 TCP/UDP и 49160–49200 UDP запустите `bash deploy.sh`. Для TURN нужен отдельный DNS-only адрес; ClamAV требует около 4 ГБ доступной RAM. Для настольной сборки, подключаемой к этому серверу, на Windows запустите `powershell -ExecutionPolicy Bypass -File scripts/build-hosted-desktop.ps1 -ServerOrigin https://<ваш-домен>`. Не используйте эту SQLite-конфигурацию для нескольких API-контейнеров.
 
 ## Запуск из исходников
 
