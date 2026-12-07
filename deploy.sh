@@ -9,6 +9,13 @@ if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>
   exit 1
 fi
 
+for command_name in openssl curl; do
+  if ! command -v "$command_name" >/dev/null 2>&1; then
+    echo "$command_name is required to generate secrets and verify HTTPS readiness." >&2
+    exit 1
+  fi
+done
+
 if [[ ! -f .env ]]; then
   read -r -p "Public domain for Hearth (DNS A/AAAA must point to this server): " domain
   if [[ -z "$domain" || "$domain" == *"/"* || "$domain" == *" "* ]]; then
