@@ -663,6 +663,13 @@ async function waitForStableModal(page, modal) {
         if (unstyledFields.length) throw new Error('Unstyled fields in settings section ' + key + ': ' + JSON.stringify(unstyledFields));
       }
     }
+    await pageA.locator('.settings-nav nav button').filter({ hasText: 'Специальные возможности' }).click();
+    const reduceMotionToggle = pageA.locator('.settings-section').getByRole('checkbox');
+    const initialReduceMotion = await reduceMotionToggle.isChecked();
+    await reduceMotionToggle.setChecked(!initialReduceMotion);
+    await pageA.locator('.settings-section .status.success').waitFor({ state: 'visible', timeout: 5000 });
+    await reduceMotionToggle.setChecked(initialReduceMotion);
+    await pageA.locator('.settings-section .status.success').waitFor({ state: 'visible', timeout: 5000 });
     await pageA.locator('.settings-nav-footer button').filter({ hasText: 'Закрыть' }).click();
 
     for (const theme of ['light', 'dark']) {
