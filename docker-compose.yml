@@ -15,7 +15,7 @@ services:
       SESSION_PREFIX: hearth:
       USE_MEMORY_SESSION: "false"
       CLIENT_ORIGIN: https://${HEARTH_DOMAIN:?Set HEARTH_DOMAIN}
-      CORS_ORIGIN: https://${HEARTH_DOMAIN:?Set HEARTH_DOMAIN}
+      CORS_ORIGIN: https://${HEARTH_DOMAIN:?Set HEARTH_DOMAIN},http://127.0.0.1:4000
       TRUST_PROXY: "1"
       REQUIRE_HTTPS: "true"
     volumes:
