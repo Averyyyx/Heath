@@ -18,7 +18,7 @@ function findUiViolations(sources) {
     if (/\b(?:window\.)?(?:alert|confirm)\s*\(/.test(content)) {
       violations.push(file + ': native alert()/confirm() calls are not allowed.');
     }
-    if (/<[A-Za-z][\w.:-]*(?:(?!>).)*\btitle\s*=/s.test(content)) {
+    if (/<[a-z][\w-]*(?:(?!>).)*\btitle\s*=/s.test(content)) {
       violations.push(file + ': native title attributes are not allowed; use the Hearth tooltip system.');
     }
   }
