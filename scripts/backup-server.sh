@@ -29,10 +29,13 @@ trap cleanup EXIT
 # Use SQLite's online backup API; do not copy the live database file directly.
 docker compose exec -T hearth node -e '
   const Database = require("better-sqlite3");
+  const fs = require("node:fs");
+  const destination = process.argv[1];
+  fs.rmSync(destination, { force: true });
   const db = new Database(process.env.DB_PATH);
   (async () => {
     try {
-      await db.backup(process.argv[1]);
+      await db.backup(destination);
     } finally {
       db.close();
     }
