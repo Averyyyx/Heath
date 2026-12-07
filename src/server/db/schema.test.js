@@ -50,6 +50,23 @@ test('workspace invite and ban tables are created independently of global accoun
 });
 
 
+test('role style migration adds columns to an existing role table and is idempotent', () => {
+  const db = new Database(':memory:');
+  try {
+    db.exec('CREATE TABLE servers (id INTEGER PRIMARY KEY); CREATE TABLE channels (id INTEGER PRIMARY KEY);');
+    db.exec("CREATE TABLE server_roles (id INTEGER PRIMARY KEY, server_id INTEGER NOT NULL, name TEXT NOT NULL, color TEXT, position INTEGER, permissions INTEGER, is_default INTEGER)");
+    const { ensurePermissionTables } = require('./schema-permissions');
+    ensurePermissionTables(db);
+    ensurePermissionTables(db);
+    const columns = new Set(db.prepare('PRAGMA table_info(server_roles)').all().map((column) => column.name));
+    for (const column of ['gradient_color', 'animation', 'font_family']) assert.equal(columns.has(column), true, column);
+    const defaults = db.prepare('SELECT gradient_color, animation, font_family FROM server_roles').all();
+    assert.deepEqual(defaults, []);
+  } finally {
+    db.close();
+  }
+});
+
 test('additive user and channel migrations are safe to apply repeatedly', () => {
   const db = createDatabase({ Database, path, dataDir: process.cwd(), env: { DB_PATH: ':memory:' } });
   try {
