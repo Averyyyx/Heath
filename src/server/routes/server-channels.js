@@ -87,22 +87,25 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
     if (claim.kind === 'invalid') return res.status(400).json({ message: 'Некорректный идентификатор запроса.' });
     if (claim.kind === 'pending') return res.status(409).json({ message: 'Создание канала уже выполняется. Повтори запрос с тем же идентификатором.' });
     if (claim.kind === 'replay') return res.status(claim.statusCode).json(claim.payload);
-    const existingCount = listChannelsForServer.all(serverId).length;
-    const slowMode = normalizedType === 'text' ? payload.slow_mode_seconds ?? 0 : 0;
-    const isNsfw = normalizedType === 'text' && payload.is_nsfw ? 1 : 0;
-    const bitrate = normalizedType === 'voice' ? payload.bitrate ?? 64000 : 64000;
-    const userLimit = normalizedType === 'voice' ? payload.user_limit ?? 8 : 8;
-    const soundscape = normalizedType === 'voice' ? payload.soundscape ?? '' : '';
-    insertChannelWithSettings.run(
-      serverId, normalizedType, trimmedName, topic.trim(), existingCount, categoryId,
-      slowMode, isNsfw, bitrate, userLimit, soundscape
-    );
+    const responsePayload = db.transaction(() => {
+      const existingCount = listChannelsForServer.all(serverId).length;
+      const slowMode = normalizedType === 'text' ? payload.slow_mode_seconds ?? 0 : 0;
+      const isNsfw = normalizedType === 'text' && payload.is_nsfw ? 1 : 0;
+      const bitrate = normalizedType === 'voice' ? payload.bitrate ?? 64000 : 64000;
+      const userLimit = normalizedType === 'voice' ? payload.user_limit ?? 8 : 8;
+      const soundscape = normalizedType === 'voice' ? payload.soundscape ?? '' : '';
+      insertChannelWithSettings.run(
+        serverId, normalizedType, trimmedName, topic.trim(), existingCount, categoryId,
+        slowMode, isNsfw, bitrate, userLimit, soundscape
+      );
+      recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.channel.created', targetType: 'channel', details: { name: trimmedName, type: normalizedType } });
+      const server = selectServerById.get(serverId);
+      const result = { server: serializeServerEntity(server, req.user.id) };
+      completeIdempotencyRequest(db, claim, 201, result);
+      return result;
+    })();
     created = true;
-    recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.channel.created', targetType: 'channel', details: { name: trimmedName, type: normalizedType } });
     broadcastServerUpdate(serverId);
-    const server = selectServerById.get(serverId);
-    const responsePayload = { server: serializeServerEntity(server, req.user.id) };
-    completeIdempotencyRequest(db, claim, 201, responsePayload);
     return res.status(201).json(responsePayload);
   } catch (error) {
     if (!created) releaseIdempotencyRequest(db, claim);
