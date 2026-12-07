@@ -19,7 +19,8 @@
     "visual-diff": "node scripts/visual-diff.js",
     "check:structure": "node scripts/check-structure.js",
     "check:brand": "node scripts/check-brand.js",
-    "check:ui": "node scripts/check-ui-guards.js"
+    "check:ui": "node scripts/check-ui-guards.js",
+    "check:ui-overflow": "node scripts/e2e-ui.js"
   },
   "keywords": [],
   "author": "Averyyyx",
