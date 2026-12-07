@@ -15,14 +15,16 @@ function register(context) {
       return res.status(400).json({ message: 'Некорректные данные передачи владения.' });
     }
     try {
-      ensureServerOwnership(serverId, req.user.id);
+      const currentServer = ensureServerOwnership(serverId, req.user.id);
+      if (Number(currentServer.owner_id) !== Number(req.user.id)) return res.status(403).json({ message: 'Только текущий владелец может передать владение.' });
       if (newOwnerId === Number(req.user.id)) return res.status(400).json({ message: 'Вы уже владелец этого пространства.' });
       const newOwner = db.prepare('SELECT user_id FROM server_members WHERE server_id = ? AND user_id = ?').get(serverId, newOwnerId);
       if (!newOwner) return res.status(404).json({ message: 'Новый владелец должен быть участником пространства.' });
       const server = selectServerById.get(serverId);
       db.transaction(() => {
         db.prepare('UPDATE servers SET owner_id = ? WHERE id = ?').run(newOwnerId, serverId);
-        db.prepare("UPDATE server_members SET role = CASE WHEN user_id = ? THEN 'owner' ELSE 'member' END WHERE server_id = ? AND role = 'owner'").run(newOwnerId, serverId);
+        db.prepare("UPDATE server_members SET role = 'member' WHERE server_id = ? AND user_id = ?").run(serverId, req.user.id);
+        db.prepare("UPDATE server_members SET role = 'owner' WHERE server_id = ? AND user_id = ?").run(serverId, newOwnerId);
         recordServerAuditEvent(db, {
           serverId, actorId: req.user.id, action: 'server.owner.transferred',
           targetType: 'user', targetId: newOwnerId,
@@ -43,8 +45,8 @@ function register(context) {
     if (!Number.isSafeInteger(serverId) || serverId <= 0) return res.status(400).json({ message: 'Invalid space id.' });
     let server;
     try {
-      server = ensureServerOwnership(serverId, req.user.id).server || selectServerById.get(serverId);
-      if (!server) return res.status(404).json({ message: 'Space not found.' });
+      server = ensureServerOwnership(serverId, req.user.id);
+      if (Number(server.owner_id) !== Number(req.user.id)) return res.status(403).json({ message: 'Только владелец может удалить пространство.' });
       if (req.body?.confirmName !== server.name) return res.status(400).json({ message: 'Введите точное название пространства для подтверждения удаления.' });
       const memberIds = db.prepare('SELECT user_id FROM server_members WHERE server_id = ?').all(serverId).map((row) => row.user_id);
       const channelIds = db.prepare('SELECT id FROM channels WHERE server_id = ?').all(serverId).map((row) => row.id);
