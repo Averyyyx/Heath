@@ -110,5 +110,5 @@ for attempt in $(seq 1 30); do
   sleep 10
 done
 
-echo "The service did not become ready in 5 minutes. Inspect: docker compose logs --tail=200 hearth caddy redis coturn" >&2
+echo "The service did not become ready in 5 minutes. Inspect: docker compose logs --tail=200 hearth caddy redis clamav coturn" >&2
 exit 1
