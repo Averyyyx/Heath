@@ -6,6 +6,19 @@ const { ensurePermissionTables } = require('./schema-permissions');
 function createDatabase({ Database, path, dataDir, env = process.env }) {
   const db = new Database(env.DB_PATH || path.join(dataDir, 'hearth.db'));
   db.pragma('journal_mode = WAL');
+
+  db.prepare(`
+    CREATE TABLE IF NOT EXISTS request_idempotency (
+      user_id INTEGER NOT NULL,
+      scope TEXT NOT NULL,
+      request_id TEXT NOT NULL,
+      status_code INTEGER,
+      response_json TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(user_id, scope, request_id)
+    )
+  `).run();
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_request_idempotency_created_at ON request_idempotency(created_at)').run();
   
   db.prepare(`
     CREATE TABLE IF NOT EXISTS http_sessions (
