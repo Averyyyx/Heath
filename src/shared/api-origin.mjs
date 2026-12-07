@@ -1,6 +1,20 @@
 export function resolveApiOrigin(configuredBase, location) {
   if (typeof configuredBase === 'string' && configuredBase.trim()) {
-    return configuredBase.trim().replace(/\/+$/, '');
+    let parsed;
+    try {
+      parsed = new URL(configuredBase.trim());
+    } catch {
+      throw new Error('VITE_API_BASE must be a valid HTTP(S) origin.');
+    }
+    if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password ||
+      parsed.pathname !== '/' || parsed.search || parsed.hash) {
+      throw new Error('VITE_API_BASE must be an origin without credentials, path, query, or fragment.');
+    }
+    const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+    if (parsed.protocol !== 'https:' && !loopbackHosts.has(parsed.hostname)) {
+      throw new Error('Remote Hearth API origins must use HTTPS.');
+    }
+    return parsed.origin;
   }
 
   if (location) {
