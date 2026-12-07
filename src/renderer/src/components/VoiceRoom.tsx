@@ -249,6 +249,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
         const accessPayload = await accessResponse.json().catch(() => ({}));
         if (!accessResponse.ok) throw new Error(accessPayload.message || 'У вас нет доступа к голосовому каналу.');
         if (!accessPayload.canConnect) throw new Error('У вас нет права подключаться к этому голосовому каналу.');
+        await loadIceServers();
         const audio = await navigator.mediaDevices.getUserMedia({
           audio: audioInputId ? { deviceId: { exact: audioInputId }, echoCancellation: true, noiseSuppression: true } : { echoCancellation: true, noiseSuppression: true },
           video: false
