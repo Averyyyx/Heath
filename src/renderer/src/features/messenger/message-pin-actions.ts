@@ -1,6 +1,7 @@
 import { apiFetch } from '../../lib/api';
 import type { Message, ChannelMessage } from '../../types';
 import type { MessengerMessageActionsOptions } from './useMessengerMessageActions';
+import { showAlert } from '../dialogs/dialogs';
 type Options = Pick<MessengerMessageActionsOptions,
   'activeConversationId' | 'activeServerId' | 'activeChannelId' | 'pinnedPanelOpen' |
   'setMessageStore' | 'setChannelMessages' | 'setPinnedMessages' | 'setPinnedPanelOpen' | 'setMessageContext'
@@ -32,7 +33,7 @@ export function createMessagePinActions(options: Options) {
         : prev.filter((item) => item.id !== message.id));
       setMessageContext(null);
     } catch (error) {
-      window.alert((error as Error).message);
+      void showAlert((error as Error).message);
     }
   }
   
@@ -51,7 +52,7 @@ export function createMessagePinActions(options: Options) {
       setPinnedMessages(payload.pins || []);
       setPinnedPanelOpen(true);
     } catch (error) {
-      window.alert((error as Error).message);
+      void showAlert((error as Error).message);
     }
   }
   

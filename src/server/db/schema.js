@@ -1,6 +1,6 @@
 'use strict';
 
-const { ensureUserColumns, ensureChannelColumns } = require('./schema-migrations');
+const { ensureUserColumns, ensureChannelColumns, ensureServerColumns } = require('./schema-migrations');
 const { ensurePermissionTables } = require('./schema-permissions');
 
 function createDatabase({ Database, path, dataDir, env = process.env }) {
@@ -216,6 +216,7 @@ function createDatabase({ Database, path, dataDir, env = process.env }) {
   `).run();
   
   ensureChannelColumns(db);
+  ensureServerColumns(db);
 
   db.prepare(`
     CREATE TABLE IF NOT EXISTS server_messages (

@@ -176,6 +176,7 @@ export type Server = {
   name: string;
   icon: string;
   description: string;
+  badge?: '' | 'verified' | 'partner';
   owner_id: number;
   role: string;
   current_permissions?: number;

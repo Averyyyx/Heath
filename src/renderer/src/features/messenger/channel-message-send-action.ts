@@ -2,6 +2,7 @@ import { apiFetch } from '../../lib/api';
 import { playHearthSound } from '../../lib/sounds';
 import { appendUniqueChannelMessage } from './message-store';
 import type { MessengerMessageActionsOptions } from './useMessengerMessageActions';
+import { showAlert } from '../dialogs/dialogs';
 type Options = Pick<MessengerMessageActionsOptions,
   'activeServerId' | 'activeChannelId' | 'channelComposer' | 'channelUpload' |
   'editingChannelMessageId' | 'replyingTo' | 'setChannelMessages' | 'setChannelComposer' |
@@ -31,7 +32,7 @@ async function handleSendChannelMessage() {
       setChannelComposer('');
       setEditingChannelMessageId(null);
     } catch (error) {
-      window.alert((error as Error).message);
+      void showAlert((error as Error).message);
     }
     return;
   }

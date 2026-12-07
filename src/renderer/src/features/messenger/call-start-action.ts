@@ -1,4 +1,6 @@
 import SimplePeer, { type SignalData } from 'simple-peer';
+import { getIceConfig } from '../../lib/iceServers';
+import { askConfirm } from '../dialogs/dialogs';
 import type { MessengerCallsOptions } from './useMessengerCalls';
 import type { CallState } from './useMessengerSocketEvents';
 
@@ -10,7 +12,7 @@ type Options = Pick<MessengerCallsOptions,
 
 async function leaveActiveVoiceChannel(): Promise<boolean> {
   if (document.documentElement.dataset.hearthVoiceActive !== 'true') return true;
-  if (!window.confirm('Выйти из голосового канала и начать личный звонок?')) return false;
+  if (!(await askConfirm('Выйти из голосового канала и начать личный звонок?', { confirmLabel: 'Выйти и позвонить' }))) return false;
   const channelId = Number(document.documentElement.dataset.hearthVoiceChannelId);
   if (Number.isInteger(channelId)) window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId, action: 'leave' } }));
   await new Promise((resolve) => window.setTimeout(resolve, 180));
@@ -61,6 +63,7 @@ export async function startCallAction(
         const peer = new SimplePeer({
           initiator: callOptions?.initiator ?? true,
           trickle: false,
+          config: getIceConfig(),
           stream: mediaStream
         });
         if (callOptions?.initiator !== false) {

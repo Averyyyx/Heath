@@ -219,6 +219,7 @@ function serializeServerEntity(server, currentUserId) {
     name: server.name,
     icon: server.icon,
     description: server.description,
+    badge: server.badge || '',
     owner_id: server.owner_id,
     role: membership?.role || 'member',
     current_permissions: currentPermissions,

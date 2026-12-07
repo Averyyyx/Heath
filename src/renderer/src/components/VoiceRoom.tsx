@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import SimplePeer from 'simple-peer';
+import { getIceConfig } from '../lib/iceServers';
 import { Camera, CameraOff, Mic, MicOff, MonitorUp, PhoneOff, Volume2, VolumeX, UserPlus, X, MoreHorizontal } from 'lucide-react';
 import type { Channel, Server, User, VoiceState } from '../types';
 import { apiFetch } from '../lib/api';
@@ -78,9 +79,7 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
     if (existing) return existing;
     const stream = localRef.current;
     if (!stream) return null;
-    const peer = new SimplePeer({ initiator, trickle: true, stream, config: {
-      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }]
-    } });
+    const peer = new SimplePeer({ initiator, trickle: true, stream, config: getIceConfig() });
     peers.current.set(peerId, peer);
     peer.on('signal', (payload) => socket.emit('voice:signal', { channelId: channel.id, to: peerId, payload }));
     peer.on('stream', (remote) => setRemoteStreams((current) => ({ ...current, [peerId]: remote })));

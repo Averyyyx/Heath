@@ -4,7 +4,8 @@ function register(context) {
   const {
     app, db, ensureAuthenticated, ensureDeveloper, selectAdminOverview,
     listAdminUsers, countAdminUsers, listAdminAuditLog, banUser, unbanUser,
-    getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, selectUserById
+    getDeveloperPremiumState, setDeveloperPremiumEnabled, rotateDeveloperPassword, selectUserById,
+    insertAdminAuditLog
   } = context;
 
   app.get('/api/admin/overview', ensureAuthenticated, ensureDeveloper, (_req, res) => {
@@ -72,6 +73,42 @@ function register(context) {
       });
     }
   });
+
+  const SERVER_BADGES = new Set(['verified', 'partner']);
+
+  app.get('/api/admin/servers', ensureAuthenticated, ensureDeveloper, (req, res) => {
+    const query = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+    const id = /^\d+$/.test(query) ? Number(query) : -1;
+    const rows = db.prepare(`
+      SELECT s.id, s.name, s.icon, COALESCE(s.badge, '') AS badge, u.username AS owner_username,
+             (SELECT COUNT(*) FROM server_members m WHERE m.server_id = s.id) AS member_count
+      FROM servers s JOIN users u ON u.id = s.owner_id
+      WHERE s.id = ? OR s.name LIKE ? ESCAPE '\\'
+      ORDER BY s.id DESC LIMIT 25
+    `).all(id, `%${query.replace(/[%_\\]/g, '\\$&')}%`);
+    return res.json({ servers: rows });
+  });
+
+  function changeServerBadge(req, res, badge) {
+    const serverId = Number(req.params.serverId);
+    if (!Number.isSafeInteger(serverId) || serverId < 1) return res.status(400).json({ message: 'Некорректный ID пространства.' });
+    if (badge && !SERVER_BADGES.has(badge)) return res.status(400).json({ message: 'Неизвестный тип значка.' });
+    const server = db.prepare('SELECT id, name, COALESCE(badge, \'\') AS badge FROM servers WHERE id = ?').get(serverId);
+    if (!server) return res.status(404).json({ message: 'Пространство не найдено.' });
+    db.transaction(() => {
+      db.prepare('UPDATE servers SET badge = ? WHERE id = ?').run(badge, serverId);
+      insertAdminAuditLog.run(req.user.id, badge ? 'server.badge.grant' : 'server.badge.revoke', null,
+        `Пространство «${server.name}» (ID ${serverId}): ${badge || server.badge || '—'}`);
+    })();
+    return res.json({ id: serverId, badge });
+  }
+
+  app.put('/api/admin/servers/:serverId/badge', ensureAuthenticated, ensureDeveloper, (req, res) => {
+    const badge = typeof req.body?.badge === 'string' ? req.body.badge : '';
+    return changeServerBadge(req, res, badge);
+  });
+
+  app.delete('/api/admin/servers/:serverId/badge', ensureAuthenticated, ensureDeveloper, (req, res) => changeServerBadge(req, res, ''));
 
   app.get('/api/admin/developer-account', ensureAuthenticated, ensureDeveloper, (req, res) => {
     const account = selectUserById.get(req.user.id);

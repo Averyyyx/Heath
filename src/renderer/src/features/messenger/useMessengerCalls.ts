@@ -8,6 +8,7 @@ import { createGroupPeerManager } from './group-call-peer-manager';
 import { startCallAction } from './call-start-action';
 import { createIncomingCallActions } from './incoming-call-actions';
 import { createEndCallAction } from './end-call-action';
+import { loadIceServers } from '../../lib/iceServers';
 
 export type MessengerCallsOptions = {
   user: User; conversations: Conversation[]; socketRef: MutableRefObject<Socket | null>;
@@ -28,6 +29,8 @@ export function useMessengerCalls(options: MessengerCallsOptions) {
   const startCall = (conversationId: number, callOptions?: { initiator?: boolean; initialSignal?: SignalData }, mediaType?: 'audio' | 'video') => startCallAction({ ...options, micMuted, endCall }, conversationId, callOptions, mediaType);
   const incomingActions = createIncomingCallActions({ ...options, startCall });
   const { toggleCamera, shareScreen } = useMessengerMediaControls({ callStateRef, setCallState, setCallError, videoInputId });
+
+  useEffect(() => { void loadIceServers(); }, []);
 
   useEffect(() => {
     callState?.localStream?.getAudioTracks().forEach((track) => { track.enabled = !micMuted; });

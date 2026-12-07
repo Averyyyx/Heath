@@ -1,6 +1,7 @@
 import { apiFetch } from '../../lib/api';
 import type { Message, ChannelMessage } from '../../types';
 import type { MessengerMessageActionsOptions } from './useMessengerMessageActions';
+import { askConfirm, showAlert } from '../dialogs/dialogs';
 type Options = Pick<MessengerMessageActionsOptions,
   'user' | 'setMessageStore' | 'setChannelMessages' | 'setMessageContext'
 >;
@@ -32,14 +33,14 @@ export function createMessageReactionActions(options: Options) {
       }
       setMessageContext(null);
     } catch (error) {
-      window.alert((error as Error).message);
+      void showAlert((error as Error).message);
     }
   }
   
   async function deleteMessage(message: Message | ChannelMessage, kind: 'dm' | 'channel') {
     if (message.author.id !== user.id) return;
     const confirmText = 'Удалить это сообщение?';
-    if (!window.confirm(confirmText)) return;
+    if (!(await askConfirm(confirmText, { confirmLabel: 'Удалить', danger: true }))) return;
     try {
       const path = kind === 'dm' && 'conversation_id' in message
         ? `/api/conversations/${message.conversation_id}/messages/${message.id}`
@@ -54,7 +55,7 @@ export function createMessageReactionActions(options: Options) {
         const channelId = (message as ChannelMessage).channel_id;
         setChannelMessages((prev) => ({ ...prev, [channelId]: (prev[channelId] || []).filter((item) => item.id !== message.id) }));
       }
-    } catch (error) { window.alert((error as Error).message); }
+    } catch (error) { void showAlert((error as Error).message); }
   }
   
 

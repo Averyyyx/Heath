@@ -5,6 +5,7 @@ import { Input, Select } from '../../components/ui';
 import { apiFetch } from '../../lib/api';
 import type { Server } from '../../types';
 import { useServerPreferences } from './useServerPreferences';
+import { askConfirm } from '../dialogs/dialogs';
 
 type Props = { server: Server; onRefresh: () => Promise<void> };
 type Invite = { id: number; created_at: string; expires_at: string; max_uses: number; uses: number };
@@ -64,7 +65,7 @@ function ServerAccessManagement({ server }: { server: Server }) {
   }
 
   async function revokeInvite(inviteId: number) {
-    if (!window.confirm('Отозвать это приглашение?')) return;
+    if (!(await askConfirm('Отозвать это приглашение? Ссылка перестанет работать.', { confirmLabel: 'Отозвать', danger: true }))) return;
     setBusy(true); setError('');
     try {
       const response = await apiFetch(`/api/servers/${server.id}/invites/${inviteId}`, { method: 'DELETE' });
@@ -76,7 +77,7 @@ function ServerAccessManagement({ server }: { server: Server }) {
   }
 
   async function unbanMember(member: Ban) {
-    if (!window.confirm(`Снять блокировку с @${member.username}?`)) return;
+    if (!(await askConfirm(`Снять блокировку с @${member.username}?`, { confirmLabel: 'Снять блокировку' }))) return;
     setBusy(true); setError('');
     try {
       const response = await apiFetch(`/api/servers/${server.id}/bans/${member.user_id}`, { method: 'DELETE' });

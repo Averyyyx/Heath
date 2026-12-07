@@ -4,6 +4,7 @@ import { Hash, Plus, Settings, Volume2, Copy, ChevronDown, ChevronRight, Lock } 
 import type { ChannelMessage, Message, MessageReaction, MessageReply, Server } from '../../types';
 import { Avatar } from '../Avatar';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
+import { ServerBadge } from '../../features/server-badges/ServerBadge';
 
 export function ServerSidebar({
   server,
@@ -51,7 +52,7 @@ export function ServerSidebar({
   return (
     <>
       <div className="channel-header">
-        {server.name}
+        {server.name}<ServerBadge badge={server.badge} />
         {(canManageServer || canManageRoles) && onOpenSettings && <button type="button" className="ghost-icon" data-tooltip="Настройки пространства" onClick={onOpenSettings}>
           <Settings size={16} />
         </button>}

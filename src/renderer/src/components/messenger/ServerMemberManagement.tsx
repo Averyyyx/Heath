@@ -5,6 +5,7 @@ import { apiFetch } from '../../lib/api';
 import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permissions';
 import { Avatar } from '../Avatar';
 import './ServerMemberManagement.css';
+import { askConfirm, askText } from '../../features/dialogs/dialogs';
 
 type ServerMember = {
   id: number;
@@ -83,10 +84,9 @@ export function ServerMemberManagement({ visible, server, userId, onClose, activ
 
   async function banMember(member: ServerMember) {
     if (!server || busy) return;
-    const enteredReason = window.prompt(`Причина блокировки @${member.user.username} (необязательно):`);
+    const enteredReason = await askText(`Он не сможет вступить в «${server.name}», пока блокировка не снята.`, { title: `Заблокировать @${member.user.username}`, placeholder: 'Причина (необязательно)', confirmLabel: 'Заблокировать' });
     if (enteredReason === null) return;
     const reason = enteredReason.trim();
-    if (!window.confirm(`Заблокировать @${member.user.username} в пространстве «${server.name}»? Он не сможет вступить снова, пока блокировка не снята.`)) return;
     const serverId = server.id;
     setBusy(true);
     setError('');
@@ -110,7 +110,7 @@ export function ServerMemberManagement({ visible, server, userId, onClose, activ
 
   async function kickMember(member: ServerMember) {
     if (!server || busy) return;
-    if (!window.confirm(`Исключить @${member.user.username} из пространства «${server.name}»?`)) return;
+    if (!(await askConfirm(`Исключить @${member.user.username} из пространства «${server.name}»?`, { confirmLabel: 'Исключить', danger: true }))) return;
     const serverId = server.id;
     setBusy(true);
     setError('');

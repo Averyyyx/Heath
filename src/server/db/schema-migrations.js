@@ -57,4 +57,11 @@ function ensureChannelColumns(db) {
   db.prepare('CREATE INDEX IF NOT EXISTS idx_channels_category ON channels(server_id, category_id, position, id)').run();
 }
 
-module.exports = { ensureUserColumns, ensureChannelColumns };
+function ensureServerColumns(db) {
+  const columns = db.prepare('PRAGMA table_info(servers)').all();
+  if (!columns.some((column) => column.name === 'badge')) {
+    db.prepare("ALTER TABLE servers ADD COLUMN badge TEXT DEFAULT ''").run();
+  }
+}
+
+module.exports = { ensureUserColumns, ensureChannelColumns, ensureServerColumns };

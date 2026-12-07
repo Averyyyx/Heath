@@ -1,4 +1,5 @@
 import SimplePeer from 'simple-peer';
+import { getIceConfig } from '../../lib/iceServers';
 import type { MessengerCallsOptions } from './useMessengerCalls';
 type Options = Pick<MessengerCallsOptions, 'user' | 'callStateRef' | 'setCallState' | 'socketRef' | 'pendingGroupSignalsRef'>;
 export function createGroupPeerManager(options: Options) {
@@ -14,6 +15,7 @@ export function createGroupPeerManager(options: Options) {
       const peer = new SimplePeer({
         initiator: user.id < remoteId,
         trickle: false,
+        config: getIceConfig(),
         stream: current.localStream
       });
       peers[remoteId] = peer;

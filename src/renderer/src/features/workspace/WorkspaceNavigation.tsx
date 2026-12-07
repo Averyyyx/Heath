@@ -9,6 +9,7 @@ import { hasServerPermission, SERVER_PERMISSION } from '../../lib/server-permiss
 import type { Conversation, FriendPayload, FriendRecord, Server } from '../../types';
 import type { SidebarPin } from '../../components/AppChrome';
 import './WorkspaceNavigation.css';
+import { ServerBadge } from '../server-badges/ServerBadge';
 
 type VoiceMember = {
   user: { id: number; username: string; display_name: string; avatar_url: string; avatar_color?: string };
@@ -129,7 +130,7 @@ export function WorkspaceNavigation({
           {selectedServer ? (
             <section className="hr-navigation-server">
               <header className="hr-navigation-heading">
-                <div><strong>{selectedServer.name}</strong><small>Пространство</small></div>
+                <div><strong>{selectedServer.name}<ServerBadge badge={selectedServer.badge} /></strong><small>Пространство</small></div>
                 <div className="hr-navigation-heading-actions">
                   {hasServerPermission(selectedServer.current_permissions || 0, SERVER_PERMISSION.MANAGE_CHANNELS) && <>
                     <button type="button" className="ghost-icon" aria-label="Создать канал" data-tooltip="Создать канал" onClick={() => onCreateChannel(selectedServer)}><Plus size={15} /></button>

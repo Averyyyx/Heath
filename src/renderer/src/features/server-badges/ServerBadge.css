@@ -1,0 +1,2 @@
+.hr-server-badge { display: inline-flex; flex: none; align-items: center; margin-left: 5px; vertical-align: -2px; color: var(--accent); }
+.hr-server-badge.partner { color: #5b7fb8; }

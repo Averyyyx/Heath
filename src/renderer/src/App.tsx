@@ -36,6 +36,8 @@ import { WHATS_NEW } from './content/whats-new';
 import { markWhatsNewSeenForUser, registerWhatsNewVersion, shouldShowWhatsNewForUser } from './lib/whats-new-state.mjs';
 import { acknowledgeDelivered } from './features/messenger/deliveryReceipts';
 import { apiFetch } from './lib/api';
+import { askConfirm, showAlert } from './features/dialogs/dialogs'; import { DialogHost } from './features/dialogs/DialogHost';
+
 import { hasServerPermission, SERVER_PERMISSION } from './lib/server-permissions';
 import { applyServerUpsert, countUserMentions, pinStorageKey, sidebarStorageKey, statusChoices, tabStorageKey, unreadStorageKey } from './lib/workspace-state';
 import { applyPalette, applyTheme, isThemeChoice, type ThemeChoice } from './lib/theme';
@@ -441,7 +443,7 @@ export default function App() {
           if (firstTextChannel) openChannelTab(joinedServer, firstTextChannel.id);
           else setActiveTabId('home');
         } catch (error) {
-          window.alert((error as Error).message || 'Не удалось вступить по приглашению.');
+          void showAlert((error as Error).message || 'Не удалось вступить по приглашению.');
         }
       })();
       return;
@@ -759,15 +761,20 @@ export default function App() {
     const channel = server.channels.find((item) => item.id === channelId && item.type === 'voice');
     if (!channel) return false;
     if (activeCallInfo) {
-      if (!window.confirm('Выйти из личного звонка и подключиться к голосовому каналу?')) return false;
-      window.dispatchEvent(new CustomEvent('hearth-end-call'));
-      window.setTimeout(() => openTab({ id: `voice:${channel.id}`, kind: 'voice', title: `Голосовой · ${channel.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id }), 180);
+      void askConfirm('Выйти из личного звонка и подключиться к голосовому каналу?', { confirmLabel: 'Выйти и подключиться' }).then((ok) => {
+        if (!ok) return;
+        window.dispatchEvent(new CustomEvent('hearth-end-call'));
+        window.setTimeout(() => openTab({ id: `voice:${channel.id}`, kind: 'voice', title: `Голосовой · ${channel.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id }), 180);
+      });
       return true;
     }
     if (activeVoiceInfo && activeVoiceInfo.channelId !== channelId) {
-      if (!window.confirm('Выйти из текущего голосового канала и подключиться к другому?')) return false;
-      window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId: activeVoiceInfo.channelId, action: 'leave' } }));
-      window.setTimeout(() => openTab({ id: `voice:${channel.id}`, kind: 'voice', title: `Голосовой · ${channel.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id }), 140);
+      const leavingChannelId = activeVoiceInfo.channelId;
+      void askConfirm('Выйти из текущего голосового канала и подключиться к другому?', { confirmLabel: 'Выйти и подключиться' }).then((ok) => {
+        if (!ok) return;
+        window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId: leavingChannelId, action: 'leave' } }));
+        window.setTimeout(() => openTab({ id: `voice:${channel.id}`, kind: 'voice', title: `Голосовой · ${channel.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id }), 140);
+      });
       return true;
     }
     openTab({ id: `voice:${channel.id}`, kind: 'voice', title: `Голосовой · ${channel.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id });
@@ -919,7 +926,7 @@ export default function App() {
       setPinnedItems((current) => current.filter((item) => item.serverId !== server.id));
       if (currentTab?.serverId === server.id) setActiveTabId('home');
     } catch (error) {
-      window.alert((error as Error).message);
+      void showAlert((error as Error).message);
     }
   }
 
@@ -1172,7 +1179,7 @@ export default function App() {
   const stage = user ? (user.profile_complete ? 'workspace' : 'profile') : 'login';
 
   return (
-    <div className="app-root hr-root">
+    <div className="app-root hr-root"><DialogHost />
       <header className="app-nav hr-titlebar">
         <div className="titlebar-brand"><img className="brand-image" src="/hr-mark.svg" alt="" /><strong>Hearth</strong><span className="titlebar-version">ALPHA</span></div>
         <button type="button" className="titlebar-command" onClick={() => openPalette()} data-tooltip="Найти или выполнить команду (Ctrl+K)">

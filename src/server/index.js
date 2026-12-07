@@ -783,6 +783,7 @@ require('./routes/server-messages').register(routeContext);
 require('./routes/server-voice').register(routeContext);
 require('./routes/premium').register(routeContext);
 require('./routes/admin').register(routeContext);
+require('./routes/call-config').register({ ...routeContext, buildIceServers: require('./services/ice-servers').buildIceServers });
 require('./routes/server-message-moderation').register(routeContext);
 require('./routes/conversation-messages').register(routeContext);
 require('./routes/auth-session').register(routeContext);
