@@ -1,5 +1,5 @@
 import SimplePeer, { type SignalData } from 'simple-peer';
-import { getIceConfig } from '../../lib/iceServers';
+import { getIceConfig, loadIceServers } from '../../lib/iceServers';
 import { askConfirm } from '../dialogs/dialogs';
 import type { MessengerCallsOptions } from './useMessengerCalls';
 import type { CallState } from './useMessengerSocketEvents';
@@ -38,6 +38,7 @@ export async function startCallAction(
     audioInputId, videoInputId, endCall } = dependencies;
       if (!socketRef.current) return false;
       if (!(await leaveActiveVoiceChannel())) return false;
+      await loadIceServers();
       setCallError('');
       let mediaStream: MediaStream | null = null;
       try {
