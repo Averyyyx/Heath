@@ -193,7 +193,7 @@ test('role managers can remove permissions they do not hold from an existing rol
     body: { permissions: 0 }
   });
   assert.equal(result.status, 200);
-  assert.equal(updated[0][3], 0);
+  assert.equal(updated[0][6], 0);
 });
 
 test('default role cannot be manually assigned or removed from a member', () => {
@@ -283,8 +283,8 @@ test('administrators may move and edit roles across the ordinary hierarchy ceili
   });
   assert.equal(result.status, 200);
   assert.equal(updated.length, 1);
-  assert.equal(updated[0][2], 900);
-  assert.equal(updated[0][3], PERMISSIONS.MANAGE_SERVER);
+  assert.equal(updated[0][5], 900);
+  assert.equal(updated[0][6], PERMISSIONS.MANAGE_SERVER);
 });
 
 
