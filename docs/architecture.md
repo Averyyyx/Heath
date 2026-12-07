@@ -100,7 +100,7 @@ Server administration is presented through `features/server-settings/ServerSetti
 
 Hosted production attachment scanning is fail-closed: if ClamAV cannot initialize or a scan fails, uploads are rejected with HTTP 503 and temporary files are removed. Local development keeps the existing permissive fallback unless explicitly configured otherwise.
 
-The shared renderer `Select` component uses a themed listbox popup. Its visually hidden native select is retained only to preserve form semantics and React change events; visible selection is handled by Hearth controls. `scripts/check-ui-guards.js` is run by `npm test` and prevents raw native selects outside that wrapper, browser `alert/confirm`, and native HTML `title` tooltips.
+The shared renderer `Select` component uses a themed listbox popup. Its visually hidden native select is retained only to preserve form semantics and React change events; visible selection is handled by Hearth controls. `scripts/check-ui-guards.js` is run by `npm test` and prevents raw native selects outside that wrapper, browser `alert/confirm`, native HTML `title` tooltips, Electron `showMessageBox`/`showErrorBox`, and native Electron menus.
 
 The desktop tray uses `src/main/tray-menu.html` in a frameless, isolated BrowserWindow instead of Electron's native context menu. Main-process prompts use `src/main/windows/dialog-window.js` with a separate preload bridge; dialog text is inserted as text content, responses are accepted only from the active dialog webContents, and updater/shutdown prompts no longer invoke native message boxes.
 
