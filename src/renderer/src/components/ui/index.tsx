@@ -1,5 +1,5 @@
-import { forwardRef, useEffect, useRef } from 'react';
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import { Children, forwardRef, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 
 type FieldProps = { label: string; hint?: string; error?: string; children: ReactNode; className?: string };
@@ -23,8 +23,93 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   return <textarea {...props} ref={ref} className={`hr-textarea ${props.className || ''}`} />;
 });
 
+type SelectOptionProps = { value?: string | number; disabled?: boolean; children?: ReactNode };
+
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <span className="hr-select-wrap"><select {...props} className={`hr-select ${props.className || ''}`} /> <ChevronDown size={15} aria-hidden="true" /></span>;
+  const {
+    children, value, defaultValue, onChange, disabled = false, className = '', id, name, required,
+    'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid, form
+  } = props;
+  const rootRef = useRef<HTMLSpanElement>(null);
+  const nativeRef = useRef<HTMLSelectElement>(null);
+  const [open, setOpen] = useState(false);
+  const [internalValue, setInternalValue] = useState(String(defaultValue ?? ''));
+  const [activeIndex, setActiveIndex] = useState(0);
+  const options = useMemo(() => Children.toArray(children).filter(isValidElement).map((child) => {
+    const option = child as ReactElement<SelectOptionProps>;
+    return { value: String(option.props.value ?? ''), label: option.props.children, disabled: Boolean(option.props.disabled) };
+  }), [children]);
+  const currentValue = value === undefined ? internalValue : String(Array.isArray(value) ? value[0] ?? '' : value);
+  const selectedIndex = options.findIndex((option) => option.value === currentValue);
+  const selected = options[selectedIndex];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [open]);
+
+  function chooseOption(index: number) {
+    const option = options[index];
+    if (!option || option.disabled || disabled) return;
+    setInternalValue(option.value);
+    const native = nativeRef.current;
+    if (native && native.value !== option.value) {
+      native.value = option.value;
+      native.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    setOpen(false);
+  }
+
+  function moveActive(direction: number) {
+    if (!options.length) return;
+    let index = activeIndex;
+    for (let count = 0; count < options.length; count += 1) {
+      index = (index + direction + options.length) % options.length;
+      if (!options[index].disabled) { setActiveIndex(index); return; }
+    }
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) {
+        setOpen(true);
+        setActiveIndex(selectedIndex >= 0 ? selectedIndex : options.findIndex((option) => !option.disabled));
+      } else moveActive(event.key === 'ArrowDown' ? 1 : -1);
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (!open) setOpen(true);
+      else chooseOption(activeIndex);
+    } else if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      setOpen(false);
+    }
+  }
+
+  return <span ref={rootRef} className="hr-select-wrap">
+    <select ref={nativeRef} className="hr-select-native" aria-hidden="true" tabIndex={-1}
+      value={currentValue} name={name} form={form} required={required} disabled={disabled} onChange={onChange}>
+      {children}
+    </select>
+    <button id={id} type="button" className={`hr-select hr-select-trigger ${className}`} disabled={disabled}
+      role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy} aria-describedby={ariaDescribedBy} aria-invalid={ariaInvalid}
+      onClick={() => setOpen((current) => !current)} onKeyDown={handleKeyDown}>
+      <span>{selected?.label ?? options[0]?.label ?? 'Выбрать…'}</span><ChevronDown size={15} aria-hidden="true" />
+    </button>
+    {open && <div className="hr-select-menu" role="listbox" aria-label={ariaLabel || 'Варианты'}>
+      {options.map((option, index) => <button key={option.value + '-' + index} type="button" role="option"
+        aria-selected={option.value === currentValue} className={`hr-select-option ${index === activeIndex ? 'active' : ''}`}
+        disabled={option.disabled} onMouseEnter={() => setActiveIndex(index)} onClick={() => chooseOption(index)}>
+        {option.label}
+      </button>)}
+    </div>}
+  </span>;
 }
 
 type SwitchProps = { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean };
