@@ -115,10 +115,12 @@ export function VoiceRoom({ server, channel, user, micMuted, deafened, audioInpu
       } else if (state === 'disconnected' && !peerRecoveryTimers.current.has(peerId)) {
         const timer = window.setTimeout(() => {
           peerRecoveryTimers.current.delete(peerId);
+          peerRecoveryInFlight.current.delete(peerId);
           restartPeerRef.current(peerId, socket);
         }, 5000);
         peerRecoveryTimers.current.set(peerId, timer);
       } else if (state === 'failed' || state === 'closed') {
+        peerRecoveryInFlight.current.delete(peerId);
         restartPeerRef.current(peerId, socket);
       }
     });
