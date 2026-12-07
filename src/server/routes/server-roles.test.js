@@ -6,7 +6,7 @@ const { register } = require('./server-roles');
 
 const PERMISSIONS = { ADMIN: 1, MANAGE_SERVER: 1 << 1, MANAGE_ROLES: 1 << 2 };
 
-function setup({ actorPermissions = PERMISSIONS.MANAGE_ROLES, roles = [], ownerId = 99 } = {}) {
+function setup({ actorPermissions = PERMISSIONS.MANAGE_ROLES, roles = [], ownerId = 99, hasPlus = true } = {}) {
   const routes = new Map();
   const inserted = [];
   const updated = [];
@@ -22,7 +22,7 @@ function setup({ actorPermissions = PERMISSIONS.MANAGE_ROLES, roles = [], ownerI
     ensureAuthenticated: (_req, _res, next) => next(),
     ensurePermission: () => actorPermissions,
     hasPermission: (permissions, required) => (permissions & PERMISSIONS.ADMIN) === PERMISSIONS.ADMIN || (permissions & required) === required,
-    selectActiveSubscription: { get: () => ({ id: 1 }) },
+    selectActiveSubscription: { get: () => hasPlus ? ({ id: 1 }) : null },
     selectServerById: { get: (id) => id === 3 ? { id, owner_id: ownerId } : null },
     selectMemberRoles: { all: (_serverId, userId) => userId === 8 ? [{ id: 5, position: 10, permissions: PERMISSIONS.MANAGE_ROLES }] : [] },
     selectDefaultRole: { get: () => ({ id: 1, position: 0, is_default: true }) },
@@ -335,5 +335,15 @@ test('role style validation rejects invalid gradient colors and animation values
   const badAnimation = invoke(route, { body: { name: 'Designers', color: '#123456', gradient_color: '', animation: 'blink', font_family: 'default', permissions: 0 } });
   assert.equal(badColor.status, 400);
   assert.equal(badAnimation.status, 400);
+  assert.equal(inserted.length, 0);
+});
+
+ 
+test('non-Plus users cannot enable Hearth Plus role styling', () => {
+  const { routes, inserted } = setup({ hasPlus: false });
+  const result = invoke(routes.get('POST /api/servers/:serverId/roles').at(-1), {
+    body: { name: 'Designers', color: '#123456', gradient_color: '#abcdef', animation: 'none', font_family: 'default', permissions: 0 }
+  });
+  assert.equal(result.status, 403);
   assert.equal(inserted.length, 0);
 });
