@@ -9,6 +9,7 @@ const componentsDir = path.join(__dirname, '..', 'src', 'renderer', 'src', 'comp
 // The reconnect logic lives in voice-reconnect.ts; VoiceRoom.tsx wires it to the room.
 const source = fs.readFileSync(path.join(componentsDir, 'voice-reconnect.ts'), 'utf8');
 const room = fs.readFileSync(path.join(componentsDir, 'VoiceRoom.tsx'), 'utf8');
+const serverVoice = fs.readFileSync(path.join(__dirname, '..', 'src', 'server', 'realtime', 'voice.js'), 'utf8');
 
 test('voice channel disconnect tears down stale peer connections without leaving the room', () => {
   assert.match(source, /const onSocketDisconnect = \(\) => \{[\s\S]*?connectionVersion \+= 1;[\s\S]*?peers\.current\.forEach\(\(peer\) => \{[\s\S]*?peer\.destroy\(\);[\s\S]*?setRemoteStreams\(\{\}\);/);
@@ -41,4 +42,36 @@ test('voice reconnect listeners are removed when the room unmounts', () => {
 test('a reconnect racing with another disconnect schedules one fresh restore attempt', () => {
   assert.match(source, /const attemptVersion = connectionVersion/);
   assert.match(source, /socket\.connected && attemptVersion !== connectionVersion\) onSocketConnect\(\)/);
+});
+
+
+test('ICE disconnects are delayed briefly, while failed/closed peers request recovery', () => {
+  assert.match(room, /peer\.on\('iceStateChange', \(state\) => \{/);
+  assert.match(room, /state === 'disconnected'[\s\S]*?setTimeout\([\s\S]*?5000/);
+  assert.match(room, /state === 'failed' \|\| state === 'closed'[\s\S]*?restartPeerRef\.current/);
+  assert.match(room, /peerRecoveryInFlight\.current\.has\(peerId\)/);
+});
+
+test('peer restarts use a deterministic offerer and avoid duplicate peer instances', () => {
+  assert.match(room, /if \(existing\) return existing/);
+  assert.match(room, /if \(user\.id < peerId\) createPeer\(peerId, true, socket\)/);
+  assert.match(room, /createPeer\(from, user\.id < from, socket\)/);
+  assert.match(room, /socket\.emit\('voice:peer-restart'/);
+});
+
+test('server authorizes peer restarts against both active voice sessions and channel permissions', () => {
+  const handler = serverVoice.match(/socket\.on\('voice:peer-restart',[\s\S]*?\n      \}\);/);
+  assert.ok(handler);
+  assert.match(handler[0], /ensureChannelAccess\(serverId, safeChannelId, socket\.user\.id\)/);
+  assert.match(handler[0], /ensureChannelAccess\(serverId, safeChannelId, recipientId\)/);
+  assert.match(handler[0], /senderSession[\s\S]*?recipientSession/);
+  assert.match(handler[0], /peerRestartCooldowns/);
+  assert.match(handler[0], /io\.to\(getUserRoom\(recipientId\)\)\.emit\('voice:peer-restart'/);
+});
+
+test('peer restart listener and retry timers are cleaned up on room teardown and socket loss', () => {
+  assert.match(room, /socket\.on\('voice:peer-restart', onPeerRestart\)/);
+  assert.match(room, /socket\.off\('voice:peer-restart', onPeerRestart\)/);
+  assert.match(room, /socket\.on\('disconnect', clearPeerRecoveryState\)/);
+  assert.match(room, /peerRecoveryTimers\.current\.forEach\(\(timer\) => window\.clearTimeout\(timer\)\)/);
 });
