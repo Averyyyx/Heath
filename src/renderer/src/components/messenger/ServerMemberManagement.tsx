@@ -12,7 +12,7 @@ type ServerMember = {
   user: User;
   role: string;
   nickname?: string;
-  roles: Array<{ id: number; name: string; color: string; position: number }>;
+  roles: Array<{ id: number; name: string; color: string; gradient_color: string; animation: 'none' | 'shimmer' | 'pulse'; font_family: 'default' | 'serif' | 'mono'; position: number }>;
 };
 type MemberContext = { x: number; y: number; member: ServerMember };
 type Props = {
@@ -151,7 +151,7 @@ export function ServerMemberManagement({ visible, server, userId, onClose, activ
               <small>@{member.user.username}</small>
               <div className="channel-member-roles">
                 {member.role === 'owner' && <span className="owner-role">Владелец</span>}
-                {member.roles.map((role) => <span key={role.id} style={{ color: role.color }}>{role.name}</span>)}
+                {member.roles.map((role) => <span key={role.id} className="role-style-tag" data-animation={role.animation} style={{ color: '#fff', background: role.gradient_color ? 'linear-gradient(110deg, ' + role.color + ', ' + role.gradient_color + ')' : role.color, fontFamily: role.font_family === 'serif' ? 'Georgia, serif' : role.font_family === 'mono' ? 'ui-monospace, monospace' : 'inherit' }}>{role.name}</span>)}
               </div>
             </div>
           </article>
@@ -176,7 +176,7 @@ export function ServerMemberManagement({ visible, server, userId, onClose, activ
                   return <button key={role.id} type="button" className="context-menu-action" disabled={busy}
                     aria-pressed={assigned} onClick={() => void updateRole(context.member, role.id)}>
                     <span className="hr-member-role-check">{assigned ? '✓' : '+'}</span>
-                    <span style={{ color: role.color }}>{role.name}</span>
+                    <span className="role-style-tag" data-animation={role.animation} style={{ color: '#fff', background: role.gradient_color ? 'linear-gradient(110deg, ' + role.color + ', ' + role.gradient_color + ')' : role.color, fontFamily: role.font_family === 'serif' ? 'Georgia, serif' : role.font_family === 'mono' ? 'ui-monospace, monospace' : 'inherit' }}>{role.name}</span>
                     <span className="hr-member-role-state">{assigned ? 'Назначена' : 'Назначить'}</span>
                   </button>;
                 })}
