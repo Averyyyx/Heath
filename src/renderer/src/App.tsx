@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { motionTransition } from './lib/motion';
+import { createClientRequestId } from './lib/request-id';
 import {
   Home, Users, MessageCircle, Settings, Plus, X, Minus, Square, ChevronDown, ChevronRight,
   ChevronLeft, ChevronRight as ChevronRightIcon, Pin, Search, Command,
@@ -83,6 +84,8 @@ export default function App() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [friends, setFriends] = useState<FriendPayload>({ incoming: [], outgoing: [], friends: [] });
   const [servers, setServers] = useState<Server[]>([]);
+  const createSpaceRequestRef = useRef<{ signature: string; id: string } | null>(null);
+  const createChannelRequestRef = useRef<{ signature: string; id: string } | null>(null);
   const [unreadDmCounts, setUnreadDmCounts] = useState<Record<number, number>>({});
   const [unreadChannelCounts, setUnreadChannelCounts] = useState<Record<number, number>>({});
   const [unreadDmMentionCounts, setUnreadDmMentionCounts] = useState<Record<number, number>>({});
@@ -861,13 +864,18 @@ export default function App() {
   }
 
   async function createSpace(input: CreateServerInput) {
+    const signature = JSON.stringify(input);
+    if (!createSpaceRequestRef.current || createSpaceRequestRef.current.signature !== signature) {
+      createSpaceRequestRef.current = { signature, id: createClientRequestId() };
+    }
     const response = await apiFetch('/api/servers', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input)
+      body: JSON.stringify({ ...input, clientRequestId: createSpaceRequestRef.current.id })
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.message || 'Не удалось создать пространство.');
     const nextServer = payload.server as Server;
+    createSpaceRequestRef.current = null;
     setServers((current) => [nextServer, ...current]);
     setCreateSpaceOpen(false);
     const firstChannel = nextServer.channels.find((channel) => channel.type === 'text');
@@ -897,14 +905,20 @@ export default function App() {
       return;
     }
     setCreateChannelStatus('Создаём канал…');
+    const channelPayload = { name: createChannelName.trim(), topic: createChannelTopic.trim(), type: createChannelType, userLimit: createChannelUserLimit, category_id: createChannelType === 'category' ? null : createChannelCategoryId };
+    const channelSignature = createChannelServerId + ':' + JSON.stringify(channelPayload);
+    if (!createChannelRequestRef.current || createChannelRequestRef.current.signature !== channelSignature) {
+      createChannelRequestRef.current = { signature: channelSignature, id: createClientRequestId() };
+    }
     try {
       const response = await apiFetch(`/api/servers/${createChannelServerId}/channels`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: createChannelName.trim(), topic: createChannelTopic.trim(), type: createChannelType, userLimit: createChannelUserLimit, category_id: createChannelType === 'category' ? null : createChannelCategoryId })
+        body: JSON.stringify({ ...channelPayload, clientRequestId: createChannelRequestRef.current.id })
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось создать канал.');
       const nextServer = payload.server as Server;
+      createChannelRequestRef.current = null;
       setServers((current) => current.map((server) => server.id === nextServer.id ? nextServer : server));
       const createdChannel = nextServer.channels.find((channel) => !servers.find((server) => server.id === nextServer.id)?.channels.some((old) => old.id === channel.id));
       setCreateChannelServerId(null);
