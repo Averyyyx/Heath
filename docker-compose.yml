@@ -20,6 +20,9 @@ services:
       REQUIRE_HTTPS: "true"
       CLAMAV_HOST: clamav
       CLAMAV_PORT: "3310"
+      HEARTH_TURN_URL: "turn:${HEARTH_DOMAIN:?Set HEARTH_DOMAIN}:3478?transport=udp,turn:${HEARTH_DOMAIN:?Set HEARTH_DOMAIN}:3478?transport=tcp"
+      HEARTH_TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:?Set TURN_SHARED_SECRET}
+      HEARTH_TURN_TTL_SECONDS: "3600"
     volumes:
       - hearth_data:/var/lib/hearth
     expose:
@@ -29,6 +32,8 @@ services:
         condition: service_healthy
       clamav:
         condition: service_healthy
+      coturn:
+        condition: service_started
     restart: unless-stopped
     healthcheck:
       test:
@@ -70,6 +75,31 @@ services:
       timeout: 10s
       retries: 10
       start_period: 180s
+
+  coturn:
+    image: coturn/coturn:4.6
+    command:
+      - -n
+      - --log-file=stdout
+      - --realm=${HEARTH_DOMAIN:?Set HEARTH_DOMAIN}
+      - --server-name=${HEARTH_DOMAIN:?Set HEARTH_DOMAIN}
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SHARED_SECRET:?Set TURN_SHARED_SECRET}
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49200
+      - --external-ip=${TURN_EXTERNAL_IP:?Set TURN_EXTERNAL_IP}
+      - --fingerprint
+      - --no-cli
+      - --no-tls
+      - --no-dtls
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49200:49160-49200/udp"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
 
   caddy:
     image: caddy:2-alpine
