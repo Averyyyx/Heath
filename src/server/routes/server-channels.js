@@ -73,29 +73,31 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
   if (normalizedType === 'category' && categoryId !== null) {
     return res.status(400).json({ message: 'Categories cannot be nested.' });
   }
+  let claim = null;
+  let created = false;
   try {
     ensurePermission(serverId, req.user.id, PERMISSIONS.MANAGE_CHANNELS);
-    const claim = beginIdempotencyRequest(db, req.user.id, 'server.channel.create:' + serverId, payload.clientRequestId);
-    if (claim.kind === 'invalid') return res.status(400).json({ message: 'Некорректный идентификатор запроса.' });
-    if (claim.kind === 'pending') return res.status(409).json({ message: 'Создание канала уже выполняется. Повтори запрос с тем же идентификатором.' });
-    if (claim.kind === 'replay') return res.status(claim.statusCode).json(claim.payload);
     if (categoryId !== null) {
       const parent = selectChannelById.get(categoryId);
       if (!parent || parent.server_id !== serverId || parent.type !== 'category') {
         return res.status(400).json({ message: 'Category must belong to this space.' });
       }
     }
+    claim = beginIdempotencyRequest(db, req.user.id, 'server.channel.create:' + serverId, payload.clientRequestId);
+    if (claim.kind === 'invalid') return res.status(400).json({ message: 'Некорректный идентификатор запроса.' });
+    if (claim.kind === 'pending') return res.status(409).json({ message: 'Создание канала уже выполняется. Повтори запрос с тем же идентификатором.' });
+    if (claim.kind === 'replay') return res.status(claim.statusCode).json(claim.payload);
     const existingCount = listChannelsForServer.all(serverId).length;
     const slowMode = normalizedType === 'text' ? payload.slow_mode_seconds ?? 0 : 0;
     const isNsfw = normalizedType === 'text' && payload.is_nsfw ? 1 : 0;
     const bitrate = normalizedType === 'voice' ? payload.bitrate ?? 64000 : 64000;
     const userLimit = normalizedType === 'voice' ? payload.user_limit ?? 8 : 8;
     const soundscape = normalizedType === 'voice' ? payload.soundscape ?? '' : '';
-    const claim = beginIdempotencyRequest(db, req.user.id, 'server.channel.create:' + serverId, payload.clientRequestId);
     insertChannelWithSettings.run(
       serverId, normalizedType, trimmedName, topic.trim(), existingCount, categoryId,
       slowMode, isNsfw, bitrate, userLimit, soundscape
     );
+    created = true;
     recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.channel.created', targetType: 'channel', details: { name: trimmedName, type: normalizedType } });
     broadcastServerUpdate(serverId);
     const server = selectServerById.get(serverId);
@@ -103,6 +105,7 @@ app.post('/api/servers/:serverId/channels', ensureAuthenticated, (req, res) => {
     completeIdempotencyRequest(db, claim, 201, responsePayload);
     return res.status(201).json(responsePayload);
   } catch (error) {
+    if (!created) releaseIdempotencyRequest(db, claim);
     return res.status(error.statusCode || 500).json({ message: error.message });
   }
 });
