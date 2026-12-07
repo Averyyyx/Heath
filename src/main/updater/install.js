@@ -91,7 +91,7 @@ function createUpdateInstaller({ app, spawn, showDialog = async () => 0, showErr
     sendUpdateStatus('install-fallback', 'Тихая установка не удалась. Откроется обычный установщик.', version);
     if (!recordLaunchAttempt(installerPath, version)) {
       const message = 'Не удалось сохранить состояние обычной установки. Hearth будет закрыт; запустите его снова и повторите попытку.';
-      quitAfterStoppedServer(message);
+      await quitAfterStoppedServer(message);
       return { status: 'error', version, message };
     }
     const fallbackLaunch = await launchInstaller(installerPath, [], {
@@ -108,7 +108,7 @@ function createUpdateInstaller({ app, spawn, showDialog = async () => 0, showErr
     recordLaunchFailure('visible-launch-failed');
     const message = 'Не удалось запустить установщик. Hearth будет закрыт; запустите его снова и установите обновление вручную.';
     sendUpdateStatus('error', message, version);
-    quitAfterStoppedServer(message);
+    await quitAfterStoppedServer(message);
     return { status: 'error', version, message };
   }
 
