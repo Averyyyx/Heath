@@ -402,3 +402,10 @@
 - Added persistent Hearth Plus role appearance: optional gradient color, shimmer/pulse animation, and default/serif/monospace typography.
 - Added eight color presets, a HEX input, live role preview, and style controls in the role editor.
 - Added additive SQLite migration and server-side validation; non-Plus accounts cannot enable Plus-only role styling.
+
+## Hearth 0.2.0 — Server settings and UI controls
+
+- Added categorized server settings navigation with category search and an unsaved-changes indicator.
+- Added a persistent server audit log for profile/settings, role, channel, invite, moderation, and ownership changes.
+- Added owner-only ownership transfer and server deletion with exact-name confirmation and related database/file cleanup.
+- Replaced the shared UI Select popup with a themed accessible dropdown and added a regression guard for native selects, alert/confirm calls, and title tooltips.
