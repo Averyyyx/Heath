@@ -396,3 +396,9 @@
 - Голосовые каналы сообществ пока заглушки.
 - Сброс пароля по email, смена email и удаление аккаунта недоступны без соответствующей безопасной серверной реализации.
 - Обновления остаются полными NSIS-установщиками, без дифференциальных блоков.
+
+## Hearth 0.2.0 — Role appearance
+
+- Added persistent Hearth Plus role appearance: optional gradient color, shimmer/pulse animation, and default/serif/monospace typography.
+- Added eight color presets, a HEX input, live role preview, and style controls in the role editor.
+- Added additive SQLite migration and server-side validation; non-Plus accounts cannot enable Plus-only role styling.
