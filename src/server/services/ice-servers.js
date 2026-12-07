@@ -1,5 +1,7 @@
 'use strict';
 
+const { createHmac } = require('node:crypto');
+
 const DEFAULT_STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 
 function isIceUrl(value) {
@@ -20,12 +22,7 @@ function normalizeServer(entry) {
   return server;
 }
 
-// Список ICE-серверов для звонков. Владелец сервера задаёт TURN переменными окружения:
-//   HEARTH_ICE_SERVERS      - JSON-массив RTCIceServer (главнее всего остального)
-//   HEARTH_TURN_URL         - один или несколько адресов через запятую (turn:host:3478, turns:host:5349)
-//   HEARTH_TURN_USERNAME / HEARTH_TURN_CREDENTIAL
-// Без настройки остаётся только публичный STUN: этого хватает для одной сети и части домашних роутеров.
-function buildIceServers(env = process.env) {
+function buildIceServers(env = process.env, userId = null, nowMs = Date.now()) {
   const configured = [];
   if (env.HEARTH_ICE_SERVERS) {
     try {
@@ -34,16 +31,29 @@ function buildIceServers(env = process.env) {
         const server = normalizeServer(entry);
         if (server) configured.push(server);
       });
-    } catch { /* неверный JSON игнорируем: останется STUN */ }
+    } catch { /* malformed custom JSON is ignored; the public STUN fallback remains */ }
   }
+
   if (env.HEARTH_TURN_URL) {
-    const server = normalizeServer({
-      urls: String(env.HEARTH_TURN_URL).split(',').map((item) => item.trim()),
-      username: env.HEARTH_TURN_USERNAME,
-      credential: env.HEARTH_TURN_CREDENTIAL
-    });
-    if (server) configured.push(server);
+    const urls = String(env.HEARTH_TURN_URL).split(',').map((item) => item.trim()).filter(isIceUrl);
+    const sharedSecret = String(env.HEARTH_TURN_SHARED_SECRET || '');
+    if (urls.some((url) => /^turns?:/i.test(url)) && sharedSecret && Number.isSafeInteger(Number(userId)) && Number(userId) > 0) {
+      const requestedTtl = Number(env.HEARTH_TURN_TTL_SECONDS || 3600);
+      const ttlSeconds = Number.isFinite(requestedTtl) ? Math.max(300, Math.min(3600, Math.floor(requestedTtl))) : 3600;
+      const expiresAt = Math.floor(nowMs / 1000) + ttlSeconds;
+      const username = expiresAt + ':' + Number(userId);
+      const credential = createHmac('sha1', sharedSecret).update(username).digest('base64');
+      const server = normalizeServer({ urls, username, credential });
+      if (server) configured.push(server);
+    } else if (env.HEARTH_TURN_USERNAME && env.HEARTH_TURN_CREDENTIAL) {
+      // Compatibility for an explicitly configured legacy TURN provider.
+      const server = normalizeServer({
+        urls, username: env.HEARTH_TURN_USERNAME, credential: env.HEARTH_TURN_CREDENTIAL
+      });
+      if (server) configured.push(server);
+    }
   }
+
   return [...DEFAULT_STUN, ...configured];
 }
 
