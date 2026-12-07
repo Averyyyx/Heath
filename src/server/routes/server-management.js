@@ -1,5 +1,7 @@
 'use strict';
 
+const { recordServerAuditEvent } = require('./server-audit');
+
 function register(context) {
   const {
     PERMISSIONS, Server, app, broadcastServerUpdate,
@@ -66,6 +68,7 @@ app.put('/api/servers/:serverId/profile', ensureAuthenticated, (req, res) => {
       icon === undefined ? existing.icon : icon,
       serverId
     );
+    recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.profile.updated', targetType: 'server', targetId: serverId, details: { fields: Object.keys(payload) } });
     broadcastServerUpdate(serverId);
     const server = selectServerById.get(serverId);
     return res.json({ server: serializeServerEntity(server, req.user.id) });
@@ -152,6 +155,7 @@ app.put('/api/servers/:serverId/settings', ensureAuthenticated, (req, res) => {
   try {
     ensureServerOwnership(serverId, req.user.id);
     const settings = updateServerSettingsRecord(serverId, req.body || {});
+    recordServerAuditEvent(db, { serverId, actorId: req.user.id, action: 'server.settings.updated', targetType: 'server', targetId: serverId, details: { fields: Object.keys(req.body || {}) } });
     return res.json({ settings });
   } catch (error) {
     return res.status(error.statusCode || 500).json({ message: error.message });
@@ -161,6 +165,8 @@ app.put('/api/servers/:serverId/settings', ensureAuthenticated, (req, res) => {
   require('./server-roles').register(context);
   require('./server-members').register(context);
   require('./server-channels').register(context);
+  require('./server-audit').register(context);
+  require('./server-danger-zone').register(context);
 }
 
 module.exports = { register };
