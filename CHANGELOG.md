@@ -417,3 +417,9 @@
 - Added user- and operation-scoped request idempotency for server and channel creation; retried requests replay the original response and concurrent duplicates are rejected while the first operation is pending.
 - Added a persistent single-host Docker deployment with Redis-backed sessions, persistent application data, Caddy-managed HTTPS, readiness checks, and generated secrets.
 - Replaced the previous PM2 deployment helper with a Docker Compose deployment script. The deployment remains single-instance SQLite and is not yet a multi-instance/PostgreSQL deployment.
+
+## Hearth 0.2.0 — Silent Windows update handoff
+
+- Silent NSIS updates now pass the explicit force-run flag after the embedded server has stopped and the update journal has been written.
+- Added regression coverage for the silent installer arguments and the stable app ID, desktop/Start Menu shortcuts, post-install launch, and preserved app data settings.
+- This is still the project's verified GitHub-release download + NSIS installer flow, not an electron-updater migration; real Windows upgrade/shortcut behavior remains to be tested on Windows.
