@@ -68,3 +68,38 @@ test('server config normalizes the protected developer account email', () => {
   assert.equal(config.HEARTH_DEVELOPER_EMAIL, 'dev@example.com');
   assert.equal(Object.prototype.hasOwnProperty.call(config, 'PREMIUM_BALANCE_TOKEN'), false);
 });
+
+
+test('hosted production refuses process-local sessions and invalid shared infrastructure settings', () => {
+  const base = {
+    NODE_ENV: 'production',
+    SESSION_SECRET: 's'.repeat(48),
+    JWT_SECRET: 'j'.repeat(48),
+    REDIS_URL: 'redis://redis.internal:6379',
+    CLIENT_ORIGIN: 'https://hearth.example.com',
+    DATA_DIR: '/var/lib/hearth',
+    DB_PATH: '/var/lib/hearth/hearth.db',
+    REQUIRE_HTTPS: 'true'
+  };
+
+  assert.throws(
+    () => createServerConfig({ ...base, USE_MEMORY_SESSION: 'true' }, __dirname),
+    /cannot use USE_MEMORY_SESSION/
+  );
+  assert.throws(
+    () => createServerConfig({ ...base, REDIS_URL: 'http://redis.internal:6379' }, __dirname),
+    /REDIS_URL must use redis/
+  );
+  assert.throws(
+    () => createServerConfig({ ...base, CLIENT_ORIGIN: 'http://hearth.example.com' }, __dirname),
+    /HTTPS CLIENT_ORIGIN/
+  );
+  assert.throws(
+    () => createServerConfig({ ...base, DATA_DIR: './data' }, __dirname),
+    /absolute DATA_DIR/
+  );
+  assert.throws(
+    () => createServerConfig({ ...base, JWT_SECRET: base.SESSION_SECRET }, __dirname),
+    /different SESSION_SECRET and JWT_SECRET/
+  );
+});
