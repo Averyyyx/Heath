@@ -9,6 +9,8 @@
 }
 .hr-hover-card-anchor:hover > .hr-hover-card,
 .hr-hover-card-anchor:focus-within > .hr-hover-card { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+.hr-profile-hover-anchor { display: flex; width: 100%; }
+.hr-profile-hover-anchor > button { width: 100%; }
 .hr-profile-hover-card { top: 0; left: calc(100% + 10px); }
 .hr-profile-hover-banner { height: 54px; flex: none; background: linear-gradient(110deg, var(--accent-soft), var(--surface-hover)); }
 .hr-profile-hover-body { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 0 14px 14px; }
