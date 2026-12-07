@@ -1,74 +1,53 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -Eeuo pipefail
 
-# Скрипт для развертывания Hearth на сервере
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT_DIR"
 
-echo "🚀 Начинаем развертывание Hearth..."
-CLIENT_ORIGIN=${CLIENT_ORIGIN:-http://localhost:4000}
-
-# Проверка Node.js
-if ! command -v node &> /dev/null; then
-    echo "❌ Node.js не установлен. Пожалуйста, установите Node.js 22+"
-    exit 1
+if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+  echo "Docker Engine and the Docker Compose plugin are required." >&2
+  exit 1
 fi
 
-# Проверка Git
-if ! command -v git &> /dev/null; then
-    echo "❌ Git не установлен. Пожалуйста, установите Git"
+if [[ ! -f .env ]]; then
+  read -r -p "Public domain for Hearth (DNS A/AAAA must point to this server): " domain
+  if [[ -z "$domain" || "$domain" == *"/"* || "$domain" == *" "* ]]; then
+    echo "A valid hostname is required." >&2
     exit 1
-fi
-
-# Установка зависимостей
-echo "📦 Установка зависимостей..."
-npm ci
-npm ci --prefix src/renderer
-
-# Сборка приложения
-echo "🔨 Сборка приложения..."
-npm run build:app
-
-# Создание директорий
-echo "📁 Создание директорий..."
-mkdir -p data/uploads data/tmp data/avatars
-
-# Настройка переменных окружения
-if [ ! -f .env ]; then
-    echo "⚙️  Создание .env файла..."
-    cat > .env << EOF
-NODE_ENV=production
-PORT=4000
-CLIENT_ORIGIN=$CLIENT_ORIGIN
-CORS_ORIGIN=$CLIENT_ORIGIN
-USE_MEMORY_SESSION=true
-SESSION_SECRET=$(openssl rand -base64 32)
-JWT_SECRET=$(openssl rand -base64 32)
+  fi
+  read -r -p "ACME contact email for TLS certificate notices: " acme_email
+  session_secret="$(openssl rand -hex 48)"
+  jwt_secret="$(openssl rand -hex 48)"
+  redis_password="$(openssl rand -hex 32)"
+  umask 077
+  cat > .env <<EOF
+HEARTH_DOMAIN=$domain
+ACME_EMAIL=$acme_email
+SESSION_SECRET=$session_secret
+JWT_SECRET=$jwt_secret
+REDIS_PASSWORD=$redis_password
 EOF
-    echo "✅ .env файл создан с секретными ключами"
-else
-    echo "✅ .env файл уже существует"
+  echo "Created .env with unique secrets (file permissions restricted). Keep it private and back it up securely."
 fi
 
-# Установка PM2 если не установлен
-if ! command -v pm2 &> /dev/null; then
-    echo "📦 Установка PM2..."
-    npm install -g pm2
+docker compose config --quiet
+docker compose up -d --build
+
+domain="$(sed -n 's/^HEARTH_DOMAIN=//p' .env | tail -n 1)"
+if [[ -z "$domain" ]]; then
+  echo "HEARTH_DOMAIN is missing from .env." >&2
+  exit 1
 fi
 
-# Остановка текущего процесса если есть
-echo "🛑 Остановка текущего процесса..."
-pm2 stop hearth 2>/dev/null || true
-pm2 delete hearth 2>/dev/null || true
+echo "Hearth deployment started. Waiting for HTTPS readiness at https://$domain/readyz"
+for attempt in $(seq 1 30); do
+  if curl --fail --silent --show-error "https://$domain/readyz"; then
+    echo
+    echo "Hearth is ready at https://$domain"
+    exit 0
+  fi
+  sleep 10
+done
 
-# Запуск приложения
-echo "🚀 Запуск приложения..."
-pm2 start src/server/index.js --name hearth
-
-# Сохранение PM2 конфигурации
-pm2 save
-
-# Настройка автозапуска
-pm2 startup
-
-echo "✅ Развертывание завершено!"
-echo "🌐 Приложение доступно на http://localhost:4000"
-echo "📊 Статус: pm2 status"
-echo "📝 Логи: pm2 logs hearth"
+echo "The service did not become ready in 5 minutes. Inspect: docker compose logs --tail=200 hearth caddy redis" >&2
+exit 1
