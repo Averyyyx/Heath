@@ -77,35 +77,19 @@ function createUpdateInstaller({ app, spawn, showDialog = async () => 0, showErr
       await quitAfterStoppedServer(message);
       return { status: 'error', version, message };
     }
-    sendUpdateStatus('installing', `Устанавливаем Hearth ${version}…`, version);
+
+    sendUpdateStatus('installing', 'Устанавливаем Hearth ' + version + '…', version);
     const options = { detached: true, stdio: 'ignore', windowsHide: true };
     const silentLaunch = await launchInstaller(installerPath, ['/S', '--updated'], options);
     if (silentLaunch.started) {
       app.isQuitting = true;
       app.quit();
-      return { status: 'installing', version, message: 'Установка обновления запущена.' };
+      return { status: 'installing', version, message: 'Тихая установка обновления запущена.' };
     }
 
     console.warn('Silent update install failed:', silentLaunch.error?.message || 'spawn failed');
     recordLaunchFailure('quiet-launch-failed');
     const message = 'Не удалось запустить тихую установку обновления. Окно установщика не будет открыто. Запустите Hearth снова и повторите обновление позже.';
-    sendUpdateStatus('error', message, version);
-    await quitAfterStoppedServer(message);
-    return { status: 'error', version, message };
-    }
-    const fallbackLaunch = await launchInstaller(installerPath, [], {
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: false
-    });
-    if (fallbackLaunch.started) {
-      app.isQuitting = true;
-      app.quit();
-      return { status: 'installing', version, message: 'Открылся обычный установщик.' };
-    }
-
-    recordLaunchFailure('visible-launch-failed');
-    const message = 'Не удалось запустить установщик. Hearth будет закрыт; запустите его снова и установите обновление вручную.';
     sendUpdateStatus('error', message, version);
     await quitAfterStoppedServer(message);
     return { status: 'error', version, message };
