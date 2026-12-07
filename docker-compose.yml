@@ -9,13 +9,13 @@ services:
       PORT: 4000
       DATA_DIR: /var/lib/hearth
       DB_PATH: /var/lib/hearth/hearth.db
-      REDIS_URL: redis://:${REDIS_PASSWORD:?Set a URL-safe REDIS_PASSWORD}@redis:6379
+      REDIS_URL: "redis://:${REDIS_PASSWORD:?Set a URL-safe REDIS_PASSWORD}@redis:6379"
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
-      SESSION_PREFIX: hearth:
+      SESSION_PREFIX: "hearth:"
       USE_MEMORY_SESSION: "false"
-      CLIENT_ORIGIN: https://${HEARTH_DOMAIN:?Set HEARTH_DOMAIN}
-      CORS_ORIGIN: https://${HEARTH_DOMAIN:?Set HEARTH_DOMAIN},http://127.0.0.1:4000
+      CLIENT_ORIGIN: "https://${HEARTH_DOMAIN:?Set HEARTH_DOMAIN}"
+      CORS_ORIGIN: "https://${HEARTH_DOMAIN:?Set HEARTH_DOMAIN},http://127.0.0.1:4000"
       TRUST_PROXY: "1"
       REQUIRE_HTTPS: "true"
     volumes:
