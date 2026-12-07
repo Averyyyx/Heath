@@ -237,8 +237,8 @@ function createQueries(db) {
   `);
   const selectRolesForServer = db.prepare('SELECT * FROM server_roles WHERE server_id = ? ORDER BY position DESC, id DESC');
   const selectRoleById = db.prepare('SELECT * FROM server_roles WHERE id = ?');
-  const insertRole = db.prepare('INSERT INTO server_roles (server_id, name, color, position, permissions, is_default) VALUES (?, ?, ?, ?, ?, ?)');
-  const updateRole = db.prepare('UPDATE server_roles SET name = ?, color = ?, position = ?, permissions = ?, is_default = ? WHERE id = ?');
+  const insertRole = db.prepare('INSERT INTO server_roles (server_id, name, color, gradient_color, animation, font_family, position, permissions, is_default) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  const updateRole = db.prepare('UPDATE server_roles SET name = ?, color = ?, gradient_color = ?, animation = ?, font_family = ?, position = ?, permissions = ?, is_default = ? WHERE id = ?');
   const deleteRole = db.prepare('DELETE FROM server_roles WHERE id = ? AND server_id = ?');
   const assignRoleToMember = db.prepare('INSERT OR IGNORE INTO server_member_roles (server_id, role_id, user_id) VALUES (?, ?, ?)');
   const removeRoleFromMember = db.prepare('DELETE FROM server_member_roles WHERE server_id = ? AND role_id = ? AND user_id = ?');
