@@ -131,10 +131,8 @@ export function ServerPreferences({ server, onRefresh, onDirtyChange }: Props) {
   const { draft, status, loaded, hasChanges } = preferences;
   const disabled = !loaded || status.type === 'loading';
 
-  useEffect(() => {
-    onDirtyChange?.(hasChanges);
-    return () => onDirtyChange?.(false);
-  }, [hasChanges, onDirtyChange]);
+  useEffect(() => { onDirtyChange?.(hasChanges); }, [hasChanges, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   return (
     <>
