@@ -1306,9 +1306,9 @@ export default function App() {
                     </div>}
                     
                     <div className="hr-user-dock">
-                      <div className="dock-user" title={`${user.display_name || user.username} · @${user.username}`} aria-label={`${user.display_name || user.username}, @${user.username}`}>
+                      <div className="dock-user" data-tooltip={`${user.display_name || user.username} · @${user.username}`} aria-label={`${user.display_name || user.username}, @${user.username}`}>
                         <Avatar user={user} size={36} showStatus />
-                        <span className="dock-user-copy"><strong title={user.display_name || user.username}>{user.display_name || user.username}</strong><small title={`@${user.username}`}>{user.custom_status || `@${user.username}`}</small></span>
+                        <span className="dock-user-copy"><strong data-tooltip={user.display_name || user.username}>{user.display_name || user.username}</strong><small data-tooltip={`@${user.username}`}>{user.custom_status || `@${user.username}`}</small></span>
                       </div>
                       <div className="dock-actions">
                         <button type="button" className={micMuted ? 'dock-icon danger' : 'dock-icon'}
