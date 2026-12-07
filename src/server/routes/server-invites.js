@@ -115,6 +115,7 @@ function register(context) {
       if (outcome === 'banned') return res.status(403).json({ message: 'Вам запрещено вступать в это пространство.' });
       if (outcome === 'member') return res.status(409).json({ message: 'Вы уже состоите в этом пространстве.' });
       if (outcome !== 'joined') return res.status(404).json({ message: 'Приглашение уже использовано или отозвано.' });
+      recordServerAuditEvent(db, { serverId: invite.server_id, actorId: req.user.id, action: 'server.member.joined', targetType: 'user', targetId: req.user.id, details: { inviteId: invite.id } });
       broadcastServerUpdate(invite.server_id);
       const server = selectServerById.get(invite.server_id);
       return res.status(201).json({ joined: true, server: serializeServerEntity(server, req.user.id) });
