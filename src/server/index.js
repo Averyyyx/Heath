@@ -287,22 +287,41 @@ if (!defaultPlan) {
   );
 }
 
-if (isDeveloperBootstrapCommand) {
+const isLocalDesktopDeveloperBootstrap =
+  isDesktop &&
+  process.env.ELECTRON_DESKTOP === '1' &&
+  process.env.HEARTH_DEV_ACCOUNT === 'true' &&
+  typeof process.env.HEARTH_DEV_PASSWORD === 'string' &&
+  process.env.HEARTH_DEV_PASSWORD.length >= 32;
+
+if (isDeveloperBootstrapCommand || isLocalDesktopDeveloperBootstrap) {
   const { createDeveloperBootstrapService } = require('./services/developer-bootstrap');
   try {
     const bootstrap = createDeveloperBootstrapService({
       db, randomBytes, bcrypt, selectUserByEmail, insertUser, markProfile,
       selectUserById, generateHandleFromEmail, selectPremiumPlanBySlug,
-      isValidEmail, configuredEmail: HEARTH_DEVELOPER_EMAIL
+      isValidEmail,
+      configuredEmail: HEARTH_DEVELOPER_EMAIL || 'dev@hearth.private',
+      configuredPassword: isLocalDesktopDeveloperBootstrap ? process.env.HEARTH_DEV_PASSWORD : ''
     });
-    const credentials = bootstrap.createDeveloperAccount();
-    process.stdout.write(JSON.stringify(credentials, null, 2) + '\n');
-    db.close();
-    process.exit(0);
+    if (isDeveloperBootstrapCommand) {
+      const credentials = bootstrap.createDeveloperAccount();
+      process.stdout.write(JSON.stringify(credentials, null, 2) + '\n');
+      db.close();
+      process.exit(0);
+    }
+    const existingDeveloper = db.prepare('SELECT id FROM users WHERE is_developer = 1 LIMIT 1').get();
+    if (!existingDeveloper) {
+      bootstrap.createDeveloperAccount();
+      console.info('Created the local Hearth developer account.');
+    }
   } catch (error) {
-    console.error(error.message || 'Не удалось создать защищённую учётную запись разработчика.');
-    db.close();
-    process.exit(1);
+    if (isDeveloperBootstrapCommand) {
+      console.error(error.message || 'Не удалось создать защищённую учётную запись разработчика.');
+      db.close();
+      process.exit(1);
+    }
+    console.error('Could not initialize the local Hearth developer account:', error.message);
   }
 }
 
