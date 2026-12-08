@@ -83,7 +83,7 @@ test('deleting a server requires an exact name confirmation and removes related 
   for (const table of ['message_reactions', 'message_pins', 'channel_read_states', 'channel_permission_overrides', 'voice_sessions', 'server_attachments', 'server_messages', 'server_invites', 'server_bans', 'server_member_roles', 'server_roles', 'channels', 'server_members', 'server_settings', 'servers']) {
     assert.equal(calls.some((call) => call.sql.includes('DELETE FROM ' + table)), true, table);
   }
-  assert.deepEqual(removedFiles, ['/hearth/uploads/stored-image.png']);
+  assert.deepEqual(removedFiles.map((file) => file.replaceAll('\\', '/')), ['/hearth/uploads/stored-image.png']);
   assert.equal(emitted.filter((item) => item.event === 'server:leave').length, 2);
   assert.equal(leftRooms.length, 2);
 });
