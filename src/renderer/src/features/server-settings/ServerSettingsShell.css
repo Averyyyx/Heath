@@ -13,16 +13,23 @@
 .hr-server-settings-search input {
   width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 12px;
 }
-.hr-server-settings-nav nav { display: flex; flex-direction: column; gap: 4px; }
-.hr-server-settings-nav nav > button {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; min-width: 0;
-  padding: 10px; border: 1px solid transparent; border-radius: 8px; background: transparent;
+.hr-server-settings-title { display: flex; align-items: center; gap: 10px; padding: 4px 6px 10px; border-bottom: 1px solid var(--border); }
+.hr-server-settings-title strong { min-width: 0; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.hr-server-settings-badge { display: grid; flex: 0 0 30px; place-items: center; width: 30px; height: 30px; overflow: hidden; border-radius: 9px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; }
+.hr-server-settings-nav nav { display: flex; flex-direction: column; gap: 2px; }
+.hr-server-settings-group { margin: 12px 8px 4px; color: var(--text-faint); font-size: 11px; font-weight: 600; }
+.hr-server-settings-entry { display: contents; }
+.hr-server-settings-nav nav button {
+  display: flex; flex-direction: row; align-items: center; gap: 10px; width: 100%; min-width: 0;
+  padding: 9px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent;
   color: var(--text-muted); text-align: left; cursor: pointer; transition: background var(--motion-normal) var(--ease-standard), border-color var(--motion-normal) var(--ease-standard), color var(--motion-normal) var(--ease-standard);
 }
-.hr-server-settings-nav nav > button strong { color: inherit; font-size: 12px; }
-.hr-server-settings-nav nav > button small { color: var(--text-faint); font-size: 10px; line-height: 1.4; }
-.hr-server-settings-nav nav > button:hover { background: var(--surface-hover); color: var(--text); }
-.hr-server-settings-nav nav > button.active { border-color: var(--border); background: var(--accent-soft); color: var(--accent); }
+.hr-server-settings-nav nav button span { color: inherit; font-size: 13px; }
+.hr-server-settings-nav nav button svg { flex: 0 0 auto; }
+.hr-server-settings-nav nav button[data-danger="true"] { color: #c94f48; }
+.hr-server-settings-nav nav button small { color: var(--text-faint); font-size: 10px; line-height: 1.4; }
+.hr-server-settings-nav nav button:hover { background: var(--surface-hover); color: var(--text); }
+.hr-server-settings-nav nav button.active { border-color: var(--border); background: var(--accent-soft); color: var(--accent); }
 .hr-server-settings-no-results { padding: 8px; color: var(--text-faint); font-size: 12px; }
 .hr-server-settings-content { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
 .hr-server-settings-content > .manager-card { margin: 0; }
@@ -59,3 +66,7 @@
 .hr-server-danger-member small { color: var(--text-muted); }
 .hr-server-danger-action.destructive { align-items: flex-start; }
 .hr-server-danger-action.destructive > div:first-child strong { color: #c94f48; }
+
+/* Настройки пространства — широкая рабочая область, как у редакторов в мессенджерах. */
+.settings-content > div:has(.hr-server-settings-shell) { max-width: 1180px; }
+.server-config { max-width: none; }

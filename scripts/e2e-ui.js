@@ -509,7 +509,7 @@ async function waitForStableModal(page, modal) {
     }
     const serverSettingsSearch = serverSettingsNav.locator('input[type="search"]');
     await serverSettingsSearch.fill('Журнал аудита');
-    await expect(serverSettingsNav.locator('nav > button')).toHaveCount(1);
+    await expect(serverSettingsNav.locator('nav button')).toHaveCount(1);
     await serverSettingsSearch.fill('');
     await serverSettingsNav.getByRole('button', { name: /Журнал аудита/ }).click();
     await pageA.locator('.hr-server-audit').waitFor({ state: 'visible', timeout: 10000 });

@@ -1,59 +1,63 @@
-.role-plus-notice {
-  margin: 12px 0; padding: 10px 12px; border: 1px solid var(--border);
-  border-radius: 9px; color: var(--text-muted); font-size: 12px;
-}
-.role-style-preview {
-  display: flex; align-items: center; min-height: 42px; margin: 12px 0; padding: 0 14px;
-  overflow: hidden; border-radius: 9px; color: #fff; font-size: 15px; font-weight: 700;
-  text-shadow: 0 1px 3px #0008;
-}
-.role-style-preview[data-animation="shimmer"] {
-  background-size: 200% 100% !important; animation: hearth-role-shimmer 3.2s ease-in-out infinite;
-}
-.role-style-preview[data-animation="pulse"] { animation: hearth-role-pulse 2.4s ease-in-out infinite; }
-@keyframes hearth-role-shimmer {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-@keyframes hearth-role-pulse {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.22); }
-}
-.role-style-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
-.role-style-field { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
-.role-style-field > strong { color: var(--text-muted); font-size: 12px; }
-.role-style-field > strong small { margin-left: 5px; color: var(--accent); font-size: 10px; font-weight: 600; }
-.role-color-presets { display: flex; flex-wrap: wrap; gap: 7px; }
-.role-color-presets button {
-  width: 25px; height: 25px; padding: 0; border: 2px solid transparent; border-radius: 50%;
-  cursor: pointer; transition: transform var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
-}
-.role-color-presets button:hover { transform: scale(1.12); }
-.role-color-presets button.selected { border-color: var(--text); box-shadow: 0 0 0 2px var(--surface); }
-.role-color-presets button:disabled, .role-style-options button:disabled { cursor: not-allowed; opacity: .45; }
-.role-color-inputs { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.role-color-inputs input[type="color"] { width: 40px; min-width: 40px; height: 34px; padding: 3px; }
-.role-color-inputs input:not([type="color"]) { min-width: 0; }
-.role-style-options { display: flex; flex-wrap: wrap; gap: 6px; }
-.role-style-options button {
-  min-height: 30px; padding: 5px 9px; border: 1px solid var(--border); border-radius: 7px;
-  background: var(--surface); color: var(--text-muted); font: inherit; font-size: 11px; cursor: pointer;
-}
-.role-style-options button:hover, .role-style-options button.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
-@media (max-width: 680px) { .role-style-controls { grid-template-columns: minmax(0, 1fr); } }
-
-.role-style-tag {
-  display: inline-flex; align-items: center; width: fit-content; max-width: 100%;
-  margin: 2px 3px 2px 0; padding: 2px 7px; overflow: hidden;
-  border: 1px solid #ffffff22; border-radius: 999px; color: #fff;
-  font-size: 10px; font-weight: 650; line-height: 1.45; text-overflow: ellipsis;
-  vertical-align: middle; text-shadow: 0 1px 2px #0007;
-}
-.role-style-tag[data-animation="shimmer"] {
-  background-size: 200% 100% !important; animation: hearth-role-shimmer 3.2s ease-in-out infinite;
-}
-.role-style-tag[data-animation="pulse"] { animation: hearth-role-pulse 2.4s ease-in-out infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  .role-style-preview, .role-style-tag { animation: none !important; }
-}
+.hr-role-editor { display: grid; grid-template-columns: minmax(180px, 220px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.hr-role-list { padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.hr-role-list > header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 8px; }
+.hr-role-add { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); cursor: pointer; }
+.hr-role-add:hover { border-color: var(--accent); color: var(--accent); }
+.hr-role-list ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.hr-role-list li > button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 9px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.hr-role-list li > button:hover { background: var(--surface-hover); color: var(--text); }
+.hr-role-list li > button.active { background: var(--accent-soft); color: var(--text); }
+.hr-role-dot { flex: 0 0 12px; width: 12px; height: 12px; border-radius: 50%; }
+.hr-role-list-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-role-list li small { color: var(--text-faint); font-size: 10px; }
+.hr-role-main { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.hr-role-main-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.hr-role-main-head h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.hr-role-main-head > div { display: flex; gap: 8px; }
+.hr-role-save { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--accent); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.hr-role-save:disabled { opacity: .45; cursor: not-allowed; }
+.hr-role-tabs { display: flex; gap: 4px; margin: 14px 0; border-bottom: 1px solid var(--border); }
+.hr-role-tabs button { padding: 8px 12px; white-space: nowrap; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.hr-role-tabs button:hover { color: var(--text); }
+.hr-role-tabs button.active { border-bottom-color: var(--accent); color: var(--accent); }
+.hr-role-tab { display: flex; flex-direction: column; gap: 18px; }
+.hr-role-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hr-role-field > strong { font-size: 12px; color: var(--text-muted); }
+.hr-role-field small { color: var(--text-faint); font-size: 11px; }
+.hr-role-field-narrow { max-width: 240px; }
+.hr-role-style-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hr-role-style-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text-muted); font: inherit; cursor: pointer; }
+.hr-role-style-card:hover:not(:disabled) { border-color: var(--border-strong); }
+.hr-role-style-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--text); }
+.hr-role-style-card.plus.selected { box-shadow: 0 0 0 1px #e5a84b, 0 0 16px color-mix(in srgb, #e5a84b 40%, transparent); }
+.hr-role-style-card:disabled { opacity: .5; cursor: not-allowed; }
+.hr-role-style-sample { display: block; padding: 8px 10px; overflow: hidden; border-radius: 7px; color: #fff; font-size: 12px; font-weight: 650; text-shadow: 0 1px 2px #0007; text-overflow: ellipsis; white-space: nowrap; }
+.hr-role-style-sample[data-animation="shimmer"] { background-size: 200% 100% !important; animation: hearth-role-shimmer 3.2s ease-in-out infinite; }
+.hr-role-style-label { display: flex; align-items: center; flex-wrap: wrap; font-size: 12px; font-weight: 600; }
+.hr-plus-promo { display: flex; align-items: flex-start; gap: 12px; padding: 14px; color: var(--text); }
+.hr-plus-promo svg { flex: 0 0 auto; margin-top: 2px; color: #e5a84b; }
+.hr-plus-promo p { margin: 3px 0 0; color: var(--text-muted); font-size: 12px; }
+.hr-role-colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.hr-role-colors button { width: 28px; height: 28px; padding: 0; border: 2px solid transparent; border-radius: 50%; cursor: pointer; transition: transform var(--motion-fast) var(--ease-standard); }
+.hr-role-colors button:hover:not(:disabled) { transform: scale(1.12); }
+.hr-role-colors button.selected { border-color: var(--text); box-shadow: 0 0 0 2px var(--surface); }
+.hr-role-color-inputs { display: flex; align-items: center; gap: 8px; max-width: 280px; }
+.hr-role-color-inputs input[type="color"] { width: 44px; min-width: 44px; padding: 3px; }
+.hr-role-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.hr-role-options button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.hr-role-options button:hover:not(:disabled), .hr-role-options button.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.hr-role-options button:disabled { opacity: .5; cursor: not-allowed; }
+.hr-role-preview-surface { display: flex; align-items: center; min-height: 52px; padding: 0 14px; border: 1px dashed var(--border-strong); border-radius: 10px; }
+.hr-role-preview { padding: 4px 12px; font-size: 13px; }
+.hr-role-search { display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); color: var(--text-muted); }
+.hr-role-search input { border: 0; background: transparent; }
+.hr-permission-list { display: flex; flex-direction: column; }
+.hr-permission-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 12px 2px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.hr-permission-row:last-child { border-bottom: 0; }
+.hr-permission-row > span { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.hr-permission-row strong { font-size: 13px; }
+.hr-permission-row small { color: var(--text-muted); font-size: 12px; }
+.hr-role-dirty { margin: 14px 0 0; color: var(--accent); font-size: 12px; }
+@keyframes hearth-role-shimmer { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@media (max-width: 760px) { .hr-role-editor { grid-template-columns: minmax(0, 1fr); } .hr-role-style-cards { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .hr-role-style-sample { animation: none !important; } }

@@ -27,11 +27,11 @@ import { HearthPlusSettings, type PremiumResponse, type PremiumStatus } from '..
 import { t } from '../lib/strings';
 import { hasServerPermission, SERVER_PERMISSION } from '../lib/server-permissions';
 import { RoleEditor } from '../features/server-settings/RoleEditor';
-import { MemberRoleManager } from '../features/server-settings/MemberRoleManager';
 import { DeveloperPanel } from './settings/DeveloperPanel';
 import './ServerSettingsContext.css';
 import { ChannelManager } from '../features/server-settings/ChannelManager';
 import { ServerPreferences } from '../features/server-settings/ServerPreferences';
+import { LayoutDashboard, SlidersHorizontal, Hash as HashIcon, ScrollText, TriangleAlert } from 'lucide-react';
 import { ServerSettingsShell } from '../features/server-settings/ServerSettingsShell';
 import { ServerAuditLog } from '../features/server-settings/ServerAuditLog';
 import { ServerDangerZone } from '../features/server-settings/ServerDangerZone';
@@ -111,7 +111,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   roleDraftsRef.current = roleDrafts;
   const [serverStatus, setServerStatus] = useState<Status>({ type: 'idle' });
   const [roleStatus, setRoleStatus] = useState<Status>({ type: 'idle' });
-  const [roleEditorOpen, setRoleEditorOpen] = useState(false);
   const [serverSettingsCategory, setServerSettingsCategory] = useState('profile');
   const [serverPreferencesDirty, setServerPreferencesDirty] = useState(false);
   const [channelSettingsDirty, setChannelSettingsDirty] = useState(false);
@@ -451,22 +450,10 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
   function renderRoles() {
     const server = serverDetail;
     if (!server || !hasServerPermission(server.current_permissions || 0, SERVER_PERMISSION.MANAGE_ROLES)) return null;
-    return <>
-      <button className="ghost" type="button" onClick={() => setRoleEditorOpen(true)}>Открыть редактор ролей</button>
-      <AnimatePresence>
-      {roleEditorOpen && <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={motionTransition('normal', 'out')} onMouseDown={(event) => { if (event.target === event.currentTarget) setRoleEditorOpen(false); }}>
-        <motion.div className="modal-panel role-editor-window" role="dialog" aria-modal="true" aria-label="Редактор ролей"
-          initial={{ opacity: 0, scale: .98, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98, y: 6 }} transition={motionTransition('enter', 'spring')}>
-          <RoleEditor server={server} roleDrafts={roleDrafts} status={roleStatus} hasPlus={Boolean(subscription?.active)}
-            onCreate={createRole}
-            onDraftChange={(roleId, patch) => setRoleDrafts((prev) => ({ ...prev, [roleId]: { ...(prev[roleId] || server.roles.find((role) => role.id === roleId)!), ...patch } }))}
-            onTogglePermission={togglePermission} onSave={saveRole} onDelete={deleteRole}
-            onClose={() => setRoleEditorOpen(false)} />
-        </motion.div>
-      </motion.div>}
-      </AnimatePresence>
-      <MemberRoleManager server={server} />
-    </>;
+    return <RoleEditor server={server} roleDrafts={roleDrafts} status={roleStatus} hasPlus={Boolean(subscription?.active)}
+      onCreate={createRole}
+      onDraftChange={(roleId, patch) => setRoleDrafts((prev) => ({ ...prev, [roleId]: { ...(prev[roleId] || server.roles.find((role) => role.id === roleId)!), ...patch } }))}
+      onTogglePermission={togglePermission} onSave={saveRole} onDelete={deleteRole} />;
   }
 
   function renderServerManager() {
@@ -482,7 +469,6 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
               key={server.id}
               className={`server-row ${activeServerId === server.id ? 'active' : ''}`}
               onClick={() => {
-                setRoleEditorOpen(false);
                 setActiveServerId(server.id);
                 loadServer(server.id);
               }}
@@ -515,16 +501,16 @@ export function SettingsPanel({ user, onUserUpdate, initialSection = 'account', 
             });
             const items = [
               ...(canManageServer ? [
-                { id: 'profile', label: 'Обзор', description: 'Название, описание и иконка пространства' },
-                { id: 'preferences', label: 'Основные настройки', description: 'Уведомления, проверка участников, системный канал, баннер, приглашения и блокировки' }
+                { id: 'profile', group: 'Пространство', icon: LayoutDashboard, label: 'Обзор', description: 'Название, описание и иконка пространства' },
+                { id: 'preferences', group: 'Пространство', icon: SlidersHorizontal, label: 'Основные настройки', description: 'Уведомления, проверка участников, системный канал, баннер, приглашения и блокировки' }
               ] : []),
-              ...(canManageChannels ? [{ id: 'channels', label: 'Каналы', description: 'Каналы, категории, порядок и разрешения' }] : []),
-              ...(canManageRoles ? [{ id: 'roles', label: 'Роли и участники', description: 'Роли, разрешения и назначения участникам' }] : []),
-              ...(canManageServer ? [{ id: 'audit', label: 'Журнал аудита', description: 'История изменений и действий администраторов' }] : []),
-              ...(Number(serverDetail.owner_id) === Number(user.id) ? [{ id: 'danger', label: 'Опасная зона', description: 'Передача владения и удаление пространства' }] : [])
+              ...(canManageChannels ? [{ id: 'channels', group: 'Контент', icon: HashIcon, label: 'Каналы', description: 'Каналы, категории, порядок и разрешения' }] : []),
+              ...(canManageRoles ? [{ id: 'roles', group: 'Люди', icon: ShieldCheck, label: 'Роли и участники', description: 'Роли, разрешения и назначения участникам' }] : []),
+              ...(canManageServer ? [{ id: 'audit', group: 'Модерация', icon: ScrollText, label: 'Журнал аудита', description: 'История изменений и действий администраторов' }] : []),
+              ...(Number(serverDetail.owner_id) === Number(user.id) ? [{ id: 'danger', group: 'Опасная зона', icon: TriangleAlert, label: 'Опасная зона', description: 'Передача владения и удаление пространства' }] : [])
             ];
             const activeCategory = items.some((item) => item.id === serverSettingsCategory) ? serverSettingsCategory : (items[0]?.id || 'profile');
-            return <ServerSettingsShell items={items} activeCategory={activeCategory}
+            return <ServerSettingsShell serverName={serverDetail.name} items={items} activeCategory={activeCategory}
               onCategoryChange={setServerSettingsCategory}
               hasUnsavedChanges={serverProfileHasChanges || serverPreferencesDirty || channelSettingsDirty || roleDraftHasChanges}>
               <div hidden={activeCategory !== 'profile'}>

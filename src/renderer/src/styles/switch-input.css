@@ -1,0 +1,15 @@
+/* Единый переключатель: любой <Input type="checkbox"> везде выглядит одинаково и не растягивается родителями. */
+input.hr-input.hr-switch-input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; position: relative; display: inline-block;
+  width: 38px; min-width: 38px; max-width: 38px; height: 22px; min-height: 22px; max-height: 22px; flex: 0 0 38px;
+  margin: 0; padding: 0; border: 0; border-radius: 999px; background: var(--border-strong); cursor: pointer;
+  transition: background var(--motion-normal) var(--ease-standard), box-shadow var(--motion-normal) var(--ease-standard);
+}
+input.hr-input.hr-switch-input[type="checkbox"]::after {
+  content: ''; position: absolute; top: 3px; left: 3px; display: block; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transform: none; transition: transform var(--motion-normal) var(--ease-standard);
+}
+input.hr-input.hr-switch-input[type="checkbox"]:checked { background: var(--accent); }
+input.hr-input.hr-switch-input[type="checkbox"]:checked::after { transform: translateX(16px); }
+input.hr-input.hr-switch-input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input.hr-input.hr-switch-input[type="checkbox"]:disabled { opacity: .5; cursor: not-allowed; }

@@ -1,0 +1,23 @@
+/* Hearth Plus: тёплое свечение — от акцента к янтарю и розовому. Только для функций подписки. */
+.hr-plus-chip {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px 2px 6px;
+  border-radius: 999px; color: #fff; font-size: 11px; font-weight: 650; line-height: 1.4; vertical-align: middle;
+  background: linear-gradient(110deg, #c96442, #e5a84b 55%, #d36f9b); background-size: 200% 100%;
+  box-shadow: 0 0 10px color-mix(in srgb, #e5a84b 55%, transparent);
+  animation: hearth-plus-flow 6s ease-in-out infinite;
+}
+.hr-plus-chip.compact { padding: 1px 7px 1px 5px; font-size: 10px; }
+.hr-plus-glow {
+  position: relative; isolation: isolate; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, #e5a84b 55%, var(--border)), 0 6px 26px color-mix(in srgb, #e5a84b 22%, transparent);
+}
+.hr-plus-glow::before {
+  content: ''; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1px;
+  background: linear-gradient(120deg, #c96442, #e5a84b, #d36f9b, #c96442); background-size: 300% 100%;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: hearth-plus-flow 7s linear infinite;
+}
+@keyframes hearth-plus-flow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) { .hr-plus-chip, .hr-plus-glow::before { animation: none; } }

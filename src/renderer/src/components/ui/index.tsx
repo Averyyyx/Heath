@@ -12,7 +12,8 @@ export function Field({ label, hint, error, children, className = '' }: FieldPro
 }
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(props, ref) {
-  return <input {...props} ref={ref} className={`hr-input ${props.className || ''}`} />;
+  const toggle = props.type === 'checkbox' ? 'hr-switch-input ' : '';
+  return <input {...props} ref={ref} className={`hr-input ${toggle}${props.className || ''}`} />;
 });
 
 export function Checkbox(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {

@@ -1,5 +1,5 @@
 import { Crown, LogOut, UserMinus, UserPlus } from 'lucide-react';
-import { Button, Input, Modal } from '../ui';
+import { Button, Checkbox, Input, Modal } from '../ui';
 import type { Conversation } from '../../types';
 import { useGroupConversationSettings } from './useGroupConversationSettings';
 import './GroupConversationSettings.css';
@@ -50,7 +50,7 @@ export function GroupConversationSettings({ conversation, currentUserId, onClose
             {group.friendsLoading && <p className="muted">Загружаем друзей…</p>}
             {!group.friendsLoading && !group.availableFriends.length && <p className="muted">Нет друзей, которых ещё можно добавить.</p>}
             {group.availableFriends.map((friend) => <label key={friend.user.id}>
-              <Input type="checkbox" checked={group.selectedFriendIds.includes(friend.user.id)} disabled={busy || conversation.participants.length + group.selectedFriendIds.length >= 10 && !group.selectedFriendIds.includes(friend.user.id)} onChange={() => group.toggleFriend(friend.user.id)} />
+              <Checkbox checked={group.selectedFriendIds.includes(friend.user.id)} disabled={busy || conversation.participants.length + group.selectedFriendIds.length >= 10 && !group.selectedFriendIds.includes(friend.user.id)} onChange={() => group.toggleFriend(friend.user.id)} />
               {friend.user.display_name || friend.user.username}
             </label>)}
             <Button variant="primary" disabled={busy || !group.selectedFriendIds.length} onClick={() => void group.addParticipants()}>Добавить выбранных</Button>

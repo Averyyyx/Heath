@@ -19,6 +19,7 @@
 @import "./styles/features-navigation.css" layer(components);
 @import "./styles/features-messaging.css" layer(components);
 @import "./styles/features-voice-settings.css" layer(components);
+@import "./styles/switch-input.css" layer(components);
 @import "./styles/friends.css" layer(components);
 @import "./styles/settings-pages.css" layer(components);
 @import "./styles/dock.css" layer(components);
