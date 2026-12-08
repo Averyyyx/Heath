@@ -294,36 +294,15 @@ const isLocalDesktopDeveloperBootstrap =
   typeof process.env.HEARTH_DEV_PASSWORD === 'string' &&
   process.env.HEARTH_DEV_PASSWORD.length >= 32;
 
-if (isDeveloperBootstrapCommand || isLocalDesktopDeveloperBootstrap) {
-  const { createDeveloperBootstrapService } = require('./services/developer-bootstrap');
-  try {
-    const bootstrap = createDeveloperBootstrapService({
-      db, randomBytes, bcrypt, selectUserByEmail, insertUser, markProfile,
-      selectUserById, generateHandleFromEmail, selectPremiumPlanBySlug,
-      isValidEmail,
-      configuredEmail: HEARTH_DEVELOPER_EMAIL || 'dev@hearth.private',
-      configuredPassword: isLocalDesktopDeveloperBootstrap ? process.env.HEARTH_DEV_PASSWORD : ''
-    });
-    if (isDeveloperBootstrapCommand) {
-      const credentials = bootstrap.createDeveloperAccount();
-      process.stdout.write(JSON.stringify(credentials, null, 2) + '\n');
-      db.close();
-      process.exit(0);
-    }
-    const existingDeveloper = db.prepare('SELECT id FROM users WHERE is_developer = 1 LIMIT 1').get();
-    if (!existingDeveloper) {
-      bootstrap.createDeveloperAccount();
-      console.info('Created the local Hearth developer account.');
-    }
-  } catch (error) {
-    if (isDeveloperBootstrapCommand) {
-      console.error(error.message || 'Не удалось создать защищённую учётную запись разработчика.');
-      db.close();
-      process.exit(1);
-    }
-    console.error('Could not initialize the local Hearth developer account:', error.message);
-  }
-}
+require('./services/developer-bootstrap-startup').initializeDeveloperAccount({
+  isDeveloperBootstrapCommand,
+  isLocalDesktopDeveloperBootstrap,
+  db, randomBytes, bcrypt, selectUserByEmail, insertUser, markProfile,
+  selectUserById, generateHandleFromEmail, selectPremiumPlanBySlug,
+  isValidEmail,
+  configuredEmail: HEARTH_DEVELOPER_EMAIL || 'dev@hearth.private',
+  configuredPassword: isLocalDesktopDeveloperBootstrap ? process.env.HEARTH_DEV_PASSWORD : ''
+});
 
 const selectActiveSubscription = db.prepare(`
   SELECT s.id, s.renews_at, p.id AS plan_id, p.name AS plan_name
