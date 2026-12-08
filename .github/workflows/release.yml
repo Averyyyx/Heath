@@ -73,13 +73,7 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: Hearth ${{ steps.version.outputs.version }}
           prerelease: true
-          body: |
-            ## Hearth ${{ steps.version.outputs.version }}
-
-            - The application has a new name and icon.
-            - Existing local profile data is migrated automatically.
-            - Sign in again after installing this update.
-            - The previous data folder is kept as a rollback copy.
+          body_path: RELEASE_NOTES.md
           files: |
             dist/Hearth-${{ steps.version.outputs.version }}-Setup.exe
             dist/Hearth-${{ steps.version.outputs.version }}-Setup.exe.sha256
