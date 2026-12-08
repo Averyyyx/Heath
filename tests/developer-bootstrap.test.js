@@ -10,13 +10,13 @@ test('uses the persisted local password when creating the protected developer ac
   const db = {
     transaction(callback) { return () => callback(); },
     prepare(sql) {
-      if (sql.startsWith('SELECT id FROM users WHERE is_developer')) {
+      if (sql.trimStart().startsWith('SELECT id FROM users WHERE is_developer')) {
         return { get: () => null };
       }
-      if (sql.startsWith('UPDATE users SET is_developer')) {
+      if (sql.trimStart().startsWith('UPDATE users SET is_developer')) {
         return { run() {} };
       }
-      if (sql.startsWith('INSERT INTO premium_subscriptions')) {
+      if (sql.trimStart().startsWith('INSERT INTO premium_subscriptions')) {
         return { run() {} };
       }
       throw new Error(`Unexpected SQL: ${sql}`);
