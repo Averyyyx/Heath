@@ -140,6 +140,7 @@ test('a packaged app never forwards developer or sandbox switches to the embedde
     assert.equal(env.HEARTH_DEV_ACCOUNT, 'false');
     assert.equal(env.HEARTH_DEV_EMAIL, undefined);
     assert.equal(env.HEARTH_DEV_PASSWORD, undefined);
+    assert.equal(env.HEARTH_DEVELOPER_EMAIL, undefined);
     assert.equal(env.HEARTH_PREMIUM_SANDBOX, undefined);
     service.stop();
   } finally {
