@@ -72,9 +72,13 @@ function createServerProcessService({
     const inheritedEnv = { ...process.env };
     if (app.isPackaged) {
       for (const key of Object.keys(inheritedEnv)) {
-        if (key.startsWith('HEARTH_DEV_') || key === 'HEARTH_PREMIUM_SANDBOX') delete inheritedEnv[key];
+        if (key.startsWith('HEARTH_DEV_') || key === 'HEARTH_DEVELOPER_EMAIL' || key === 'HEARTH_PREMIUM_SANDBOX') delete inheritedEnv[key];
       }
     }
+    const developerEnv = isDevAccountEnabled() ? {
+      HEARTH_DEV_PASSWORD: secrets.DEVELOPER_PASSWORD,
+      HEARTH_DEVELOPER_EMAIL: secrets.DEVELOPER_EMAIL || process.env.HEARTH_DEVELOPER_EMAIL || 'dev@hearth.private'
+    } : {};
     const child = fork(serverPath, [], {
       cwd: serverCwd,
       execPath: runtime.execPath,
@@ -91,7 +95,8 @@ function createServerProcessService({
         JWT_SECRET: process.env.JWT_SECRET || secrets.JWT_SECRET,
         DATA_DIR: userDataDir,
         DB_PATH: path.join(userDataDir, 'hearth.db'),
-        HEARTH_DEV_ACCOUNT: isDevAccountEnabled() ? 'true' : 'false'
+        HEARTH_DEV_ACCOUNT: isDevAccountEnabled() ? 'true' : 'false',
+        ...developerEnv
       },
       stdio: ['ignore', 'pipe', 'pipe', 'ipc']
     });
