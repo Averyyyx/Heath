@@ -17,7 +17,7 @@ test('silent NSIS updates preserve desktop and Start Menu shortcuts and relaunch
 
 test('automatic updater launches only the silent installer and never opens its wizard', () => {
   const installer = fs.readFileSync(path.join(__dirname, 'install.js'), 'utf8');
-  assert.match(installer, /launchInstaller\(installerPath, \['\/S', '--updated'\]/);
+  assert.match(installer, /launchInstaller\(installerPath, \['--updated', '\/S', '--force-run'\]/);
   assert.match(installer, /windowsHide:\s*true/);
   assert.doesNotMatch(installer, /windowsHide:\s*false|fallbackLaunch|Открылся обычный установщик/);
 });

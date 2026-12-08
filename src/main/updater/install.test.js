@@ -137,9 +137,9 @@ test('failed quiet launch is journaled and does not fall back to a visible insta
 
 test('silent NSIS upgrades retain shortcuts and reopen Hearth after installation', () => {
   const builderConfig = fs.readFileSync(path.resolve(__dirname, '../../../electron-builder.yml'), 'utf8');
-  assert.match(builderConfig, /^appId: com\\.nexo\\.app$/m);
-  assert.match(builderConfig, /^createDesktopShortcut: true$/m);
-  assert.match(builderConfig, /^createStartMenuShortcut: true$/m);
-  assert.match(builderConfig, /^runAfterFinish: true$/m);
-  assert.match(builderConfig, /^deleteAppDataOnUninstall: false$/m);
+  assert.match(builderConfig, /^appId: com\.nexo\.app$/m);
+  assert.match(builderConfig, /^\s*createDesktopShortcut: true$/m);
+  assert.match(builderConfig, /^\s*createStartMenuShortcut: true$/m);
+  assert.match(builderConfig, /^\s*runAfterFinish: true$/m);
+  assert.match(builderConfig, /^\s*deleteAppDataOnUninstall: false$/m);
 });

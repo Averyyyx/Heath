@@ -65,9 +65,9 @@ function createServerCreationService(dependencies) {
       const result = insertServer.run(ownerId, name, icon, description);
       const serverId = Number(result.lastInsertRowid);
       insertServerMember.run(serverId, ownerId, 'owner', '');
-      insertRole.run(serverId, 'Owner', '#D97757', 1000, PERMISSIONS.ADMIN, 0);
+      insertRole.run(serverId, 'Owner', '#D97757', '', 'none', 'default', 1000, PERMISSIONS.ADMIN, 0);
       insertRole.run(
-        serverId, 'Community', '#78917D', 0,
+        serverId, 'Community', '#78917D', '', 'none', 'default', 0,
         PERMISSIONS.VIEW_CHANNEL | PERMISSIONS.SEND_MESSAGES | PERMISSIONS.CONNECT_VOICE |
           PERMISSIONS.SPEAK_VOICE | PERMISSIONS.STREAM,
         1

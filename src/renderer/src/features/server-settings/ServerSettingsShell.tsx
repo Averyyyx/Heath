@@ -1,3 +1,4 @@
+import { Input } from '../../components/ui';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Search, AlertCircle } from 'lucide-react';
 import './ServerSettingsShell.css';
@@ -24,7 +25,7 @@ export function ServerSettingsShell({ items, activeCategory, onCategoryChange, h
       <aside className="hr-server-settings-nav" aria-label="Категории настроек пространства">
         <label className="hr-server-settings-search">
           <Search size={15} aria-hidden="true" />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти настройки…" aria-label="Поиск по категориям настроек" />
+          <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти настройки…" aria-label="Поиск по категориям настроек" />
         </label>
         <nav>
           {filteredItems.map((item) => (

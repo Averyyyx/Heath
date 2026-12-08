@@ -2,7 +2,7 @@ export function resolveApiOrigin(configuredBase, location) {
   if (typeof configuredBase === 'string' && configuredBase.trim()) {
     let parsed;
     try {
-      parsed = new URL(configuredBase.trim());
+      parsed = new URL(configuredBase.trim().replace(/\/+$/, ''));
     } catch {
       throw new Error('VITE_API_BASE must be a valid HTTP(S) origin.');
     }

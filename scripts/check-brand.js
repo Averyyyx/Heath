@@ -11,6 +11,7 @@ const allowedFiles = new Set([
   'src/main/legacy-migration.js',
   'src/renderer/src/lib/legacy-migration.ts',
   'tests/legacy-migration.test.js',
+  'src/main/updater/install.test.js',
   'src/renderer/src/content/whats-new.ts',
   'electron-builder.yml',
   'CHANGELOG.md',

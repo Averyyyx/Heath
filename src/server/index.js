@@ -1,5 +1,6 @@
 require('dotenv').config();
 
+const { createCorsPolicy } = require('./middleware/cors-policy');
 const path = require('path');
 const fs = require('fs');
 const fsp = require('fs/promises');
@@ -8,7 +9,6 @@ const express = require('express');
 const session = require('express-session');
 const RedisStore = require('connect-redis').default;
 const { createClient: createRedisClient } = require('redis');
-const cors = require('cors');
 const helmet = require('helmet');
 const csrf = require('csurf');
 const mongoSanitize = require('express-mongo-sanitize');
@@ -344,15 +344,7 @@ app.use(
   })
 );
 
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    return callback(new Error('Not allowed by CORS'));
-  },
-  credentials: true
-}));
+app.use(createCorsPolicy(allowedOrigins));
 
 let isShuttingDown = false;
 const healthHandlers = createHealthHandlers({

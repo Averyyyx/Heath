@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { motionTransition } from './lib/motion';
-import { createClientRequestId } from './lib/request-id';
+import { stableRequestId } from './lib/request-id';
 import {
   Home, Users, MessageCircle, Settings, Plus, X, Minus, Square, ChevronDown, ChevronRight,
   ChevronLeft, ChevronRight as ChevronRightIcon, Pin, Search, Command,
@@ -38,6 +38,7 @@ import { markWhatsNewSeenForUser, registerWhatsNewVersion, shouldShowWhatsNewFor
 import { acknowledgeDelivered } from './features/messenger/deliveryReceipts';
 import { apiFetch } from './lib/api';
 import { askConfirm, showAlert } from './features/dialogs/dialogs'; import { DialogHost } from './features/dialogs/DialogHost';
+import { openVoiceChannelTab } from './features/voice/open-voice-tab';
 
 import { hasServerPermission, SERVER_PERMISSION } from './lib/server-permissions';
 import { applyServerUpsert, countUserMentions, pinStorageKey, sidebarStorageKey, statusChoices, tabStorageKey, unreadStorageKey } from './lib/workspace-state';
@@ -769,21 +770,7 @@ export default function App() {
     }, background);
   }
 
-  function openVoiceTab(server: Server, channelId: number): boolean {
-    const channel = server.channels.find((item) => item.id === channelId && item.type === 'voice');
-    if (!channel) return false;
-    const open = () => openTab({ id: `voice:${channel.id}`, kind: 'voice', title: `Голосовой · ${channel.name}`, targetId: channel.id, serverId: server.id, channelId: channel.id });
-    const switchFrom = (question: string, leave: () => void, delay: number) => void askConfirm(question, { confirmLabel: 'Выйти и подключиться' }).then((ok) => {
-      if (ok) { leave(); window.setTimeout(open, delay); }
-    });
-    if (activeCallInfo) {
-      switchFrom('Выйти из личного звонка и подключиться к голосовому каналу?', () => window.dispatchEvent(new CustomEvent('hearth-end-call')), 180);
-    } else if (activeVoiceInfo && activeVoiceInfo.channelId !== channelId) {
-      const leavingChannelId = activeVoiceInfo.channelId;
-      switchFrom('Выйти из текущего голосового канала и подключиться к другому?', () => window.dispatchEvent(new CustomEvent('hearth-voice-action', { detail: { channelId: leavingChannelId, action: 'leave' } })), 140);
-    } else open();
-    return true;
-  }
+  const openVoiceTab = (server: Server, channelId: number) => openVoiceChannelTab({ server, channelId, inPersonalCall: Boolean(activeCallInfo), activeVoiceChannelId: activeVoiceInfo?.channelId, openTab });
 
   function openSettingsTab(section: WorkspaceTab['initialSection'] = 'account', background = false, serverId?: number) {
     openTab({ id: 'settings', kind: 'settings', title: 'Настройки', initialSection: section, targetId: serverId }, background);
@@ -865,12 +852,10 @@ export default function App() {
 
   async function createSpace(input: CreateServerInput) {
     const signature = JSON.stringify(input);
-    if (!createSpaceRequestRef.current || createSpaceRequestRef.current.signature !== signature) {
-      createSpaceRequestRef.current = { signature, id: createClientRequestId() };
-    }
+    const spaceRequestId = stableRequestId(createSpaceRequestRef, signature);
     const response = await apiFetch('/api/servers', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...input, clientRequestId: createSpaceRequestRef.current.id })
+      body: JSON.stringify({ ...input, clientRequestId: spaceRequestId })
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.message || 'Не удалось создать пространство.');
@@ -907,13 +892,11 @@ export default function App() {
     setCreateChannelStatus('Создаём канал…');
     const channelPayload = { name: createChannelName.trim(), topic: createChannelTopic.trim(), type: createChannelType, userLimit: createChannelUserLimit, category_id: createChannelType === 'category' ? null : createChannelCategoryId };
     const channelSignature = createChannelServerId + ':' + JSON.stringify(channelPayload);
-    if (!createChannelRequestRef.current || createChannelRequestRef.current.signature !== channelSignature) {
-      createChannelRequestRef.current = { signature: channelSignature, id: createClientRequestId() };
-    }
+    const channelRequestId = stableRequestId(createChannelRequestRef, channelSignature);
     try {
       const response = await apiFetch(`/api/servers/${createChannelServerId}/channels`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...channelPayload, clientRequestId: createChannelRequestRef.current.id })
+        body: JSON.stringify({ ...channelPayload, clientRequestId: channelRequestId })
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message || 'Не удалось создать канал.');

@@ -156,7 +156,7 @@ export function Modal({ title, onClose, children, width = 'form', footer }: Moda
     const panel = panelRef.current;
     const focusable = () => panel?.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])') || [];
     focusable()[0]?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
       if (event.key !== 'Tab') return;
       const items = Array.from(focusable());

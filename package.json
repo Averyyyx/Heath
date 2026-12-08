@@ -1,6 +1,6 @@
 {
   "name": "hearth",
-  "version": "0.1.0-alpha",
+  "version": "0.2.0-alpha",
   "description": "Desktop messenger for developers.",
   "main": "src/main/index.js",
   "scripts": {

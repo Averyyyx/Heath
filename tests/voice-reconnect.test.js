@@ -9,6 +9,7 @@ const componentsDir = path.join(__dirname, '..', 'src', 'renderer', 'src', 'comp
 // The reconnect logic lives in voice-reconnect.ts; VoiceRoom.tsx wires it to the room.
 const source = fs.readFileSync(path.join(componentsDir, 'voice-reconnect.ts'), 'utf8');
 const room = fs.readFileSync(path.join(componentsDir, 'VoiceRoom.tsx'), 'utf8');
+const recovery = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'src', 'features', 'voice', 'useVoicePeerRecovery.ts'), 'utf8');
 const serverVoice = fs.readFileSync(path.join(__dirname, '..', 'src', 'server', 'realtime', 'voice.js'), 'utf8');
 
 test('voice channel disconnect tears down stale peer connections without leaving the room', () => {
@@ -46,17 +47,17 @@ test('a reconnect racing with another disconnect schedules one fresh restore att
 
 
 test('ICE disconnects are delayed briefly, while failed/closed peers request recovery', () => {
-  assert.match(room, /peer\.on\('iceStateChange', \(state\) => \{/);
-  assert.match(room, /state === 'disconnected'[\s\S]*?setTimeout\([\s\S]*?5000/);
-  assert.match(room, /state === 'failed' \|\| state === 'closed'[\s\S]*?restartPeerRef\.current/);
-  assert.match(room, /peerRecoveryInFlight\.current\.has\(peerId\)/);
+  assert.match(recovery, /peer\.on\('iceStateChange', \(state\) => \{/);
+  assert.match(recovery, /state === 'disconnected'[\s\S]*?setTimeout\([\s\S]*?5000/);
+  assert.match(recovery, /state === 'failed' \|\| state === 'closed'[\s\S]*?restartPeerRef\.current/);
+  assert.match(recovery, /peerRecoveryInFlight\.current\.has\(peerId\)/);
 });
 
 test('peer restarts use a deterministic offerer and avoid duplicate peer instances', () => {
-  assert.match(room, /if \(existing\) return existing/);
-  assert.match(room, /if \(user\.id < peerId\) createPeer\(peerId, true, socket\)/);
+  assert.match(recovery, /if \(existing\) return existing/);
+  assert.match(recovery, /if \(user\.id < peerId\) createPeer\(peerId, true, socket\)/);
   assert.match(room, /createPeer\(from, user\.id < from, socket\)/);
-  assert.match(room, /socket\.emit\('voice:peer-restart'/);
+  assert.match(recovery, /socket\.emit\('voice:peer-restart'/);
 });
 
 test('server authorizes peer restarts against both active voice sessions and channel permissions', () => {

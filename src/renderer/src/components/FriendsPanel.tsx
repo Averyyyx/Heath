@@ -363,7 +363,7 @@ function FriendRow({ record, actions, meta, onContextMenu }: { record: FriendRec
   const statusText = meta || record.user.custom_status || (record.user.status === 'online' ? 'В сети' : record.user.status === 'idle' ? 'Неактивен' : record.user.status === 'dnd' ? 'Не беспокоить' : 'Не в сети');
   return (
     <motion.article className={`hr-friend-row ${record.user.status}`} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={motionTransition('fast', 'out')} layout
-      title={onContextMenu ? 'Щёлкните правой кнопкой, чтобы создать группу' : undefined}
+      data-tooltip={onContextMenu ? 'Щёлкните правой кнопкой, чтобы создать группу' : undefined}
       onContextMenu={onContextMenu ? (event) => { event.preventDefault(); onContextMenu(event); } : undefined}>
       <Avatar user={record.user} size={40} showStatus />
       <div className="hr-friend-identity"><strong>{name}</strong><small>@{record.user.username} · {statusText}</small></div>

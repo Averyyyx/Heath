@@ -307,14 +307,16 @@ async function waitForStableModal(page, modal) {
     if (await serverTrigger.count()) {
       await serverTrigger.hover();
       await pageA.locator('.hr-server-hover-card').waitFor({ state: 'visible', timeout: 5000 });
-      await assertNoHorizontalOverflow(pageA, 'server-hover-card');
+      await assertNoViewportOverflow(pageA, 'server-hover-card');
       await pageA.mouse.move(8, 8);
     }
 
     await expect.poll(() => pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item').count()).toBeGreaterThan(0);
     await expect.poll(() => pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item').count()).toBeLessThanOrEqual(60);
     await pageA.locator('.message-stream.virtualized-message-stream').evaluate((stream) => { stream.scrollTop = 0; });
-    await pageA.locator('.message-stream.virtualized-message-stream .virtual-message-item[data-virtual-key="' + olderPageNewestId + '"]').waitFor({ state: 'attached', timeout: 15000 });
+    // After the older page loads, any rendered row older than the first page proves it was prepended.
+    await expect.poll(() => pageA.evaluate((cursor) => [...document.querySelectorAll('.virtualized-message-stream .virtual-message-item')]
+      .filter((node) => Number(node.dataset.virtualKey) < cursor).length, firstPageCursor), { timeout: 15000 }).toBeGreaterThan(0);
     const virtualizationMetrics = await pageA.evaluate(async () => {
       const stream = document.querySelector('.message-stream.virtualized-message-stream');
       if (!stream) throw new Error('Virtualized message stream was not mounted.');
@@ -646,7 +648,7 @@ async function waitForStableModal(page, modal) {
           if (await dropdown.count()) {
             await dropdown.click();
             await pageA.locator('.hr-select-menu').waitFor({ state: 'visible', timeout: 5000 });
-            await assertNoHorizontalOverflow(pageA, 'custom-dropdown-' + theme);
+            await assertNoViewportOverflow(pageA, 'custom-dropdown-' + theme);
             await pageA.keyboard.press('Escape');
           }
         }
@@ -655,7 +657,7 @@ async function waitForStableModal(page, modal) {
           path: path.join(screenshotDir, 'settings-' + key + '-' + theme + '-1440x900.png'),
           fullPage: false
         });
-        await assertNoHorizontalOverflow(pageA, 'settings-' + key + '-' + theme);
+        await assertNoViewportOverflow(pageA, 'settings-' + key + '-' + theme);
         const unstyledFields = await pageA.locator('input:not(.hr-input):not(.hr-slider):not([type="hidden"]), select:not(.hr-select-native), textarea:not(.hr-textarea)').evaluateAll((nodes) =>
           nodes.filter((node) => node.getClientRects().length > 0)
             .map((node) => ({ tag: node.tagName, type: node.getAttribute('type'), className: node.className }))
@@ -665,11 +667,16 @@ async function waitForStableModal(page, modal) {
     }
     await pageA.locator('.settings-nav nav button').filter({ hasText: 'Специальные возможности' }).click();
     const reduceMotionToggle = pageA.locator('.settings-section').getByRole('checkbox');
+    await expect(reduceMotionToggle).toBeEnabled();
     const initialReduceMotion = await reduceMotionToggle.isChecked();
-    await reduceMotionToggle.setChecked(!initialReduceMotion);
-    await pageA.waitForFunction((expected) => document.querySelector('.settings-section input[type="checkbox"]')?.checked === expected, !initialReduceMotion);
-    await reduceMotionToggle.setChecked(initialReduceMotion);
-    await pageA.waitForFunction((expected) => document.querySelector('.settings-section input[type="checkbox"]')?.checked === expected, initialReduceMotion);
+    // Переключатель блокируется на время сохранения, поэтому ждём доступности перед каждым кликом.
+    for (const expected of [!initialReduceMotion, initialReduceMotion]) {
+      await reduceMotionToggle.click();
+      await expect.poll(() => reduceMotionToggle.isChecked(), { timeout: 15000 }).toBe(expected);
+      await expect(pageA.locator('.settings-section .status')).toHaveText('Saved');
+      await expect(reduceMotionToggle).toBeEnabled();
+      await pageA.waitForTimeout(150);
+    }
     await pageA.locator('.settings-nav-footer button').filter({ hasText: 'Закрыть' }).click();
 
     for (const theme of ['light', 'dark']) {
@@ -681,7 +688,7 @@ async function waitForStableModal(page, modal) {
           path: path.join(screenshotDir, 'workspace-' + theme + '-1440x' + height + '.png'),
           fullPage: false
         });
-        await assertNoHorizontalOverflow(pageA, 'workspace-' + theme + '-1440x' + height);
+        await assertNoViewportOverflow(pageA, 'workspace-' + theme + '-1440x' + height);
       }
     }
 

@@ -4,6 +4,8 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  /* clip не даёт скрипту прокрутить контейнер (scrollIntoView), из-за чего рельса серверов уезжала за край */
+  overflow: clip;
 }
 
 .hr-server-rail {
@@ -316,6 +318,7 @@
   min-height: 0;
   flex: 0 0 auto;
   overflow: hidden;
+  overflow: clip;
   border-right: 1px solid var(--border);
   background: var(--bg-secondary);
   transition: width var(--motion-fast) var(--ease-standard);

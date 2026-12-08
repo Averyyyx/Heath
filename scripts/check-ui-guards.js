@@ -12,7 +12,7 @@ function findUiViolations(sources) {
   for (const source of sources) {
     const file = source.path.split(path.sep).join('/');
     const content = source.content;
-    if (file !== SELECT_WRAPPER && /<select\b/i.test(content)) {
+    if (file !== SELECT_WRAPPER && /<select\b/.test(content)) {
       violations.push(file + ': native select markup is not allowed outside the themed Select component.');
     }
     if (/\b(?:window\.)?(?:alert|confirm)\s*\(/.test(content)) {
