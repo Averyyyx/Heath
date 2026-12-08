@@ -4,7 +4,7 @@ function createDeveloperBootstrapService(dependencies) {
   const {
     db, randomBytes, bcrypt, selectUserByEmail, insertUser, markProfile,
     selectUserById, generateHandleFromEmail, selectPremiumPlanBySlug,
-    isValidEmail, configuredEmail = ''
+    isValidEmail, configuredEmail = '', configuredPassword = ''
   } = dependencies;
 
   function createDeveloperAccount() {
@@ -35,7 +35,7 @@ function createDeveloperBootstrapService(dependencies) {
         throw error;
       }
 
-      const password = randomBytes(24).toString('base64url');
+      const password = configuredPassword || randomBytes(24).toString('base64url');
       const username = generateHandleFromEmail(email);
       const inserted = insertUser.run(email, username, bcrypt.hashSync(password, 12), '', 1, 0, null);
       const user = selectUserById.get(inserted.lastInsertRowid);

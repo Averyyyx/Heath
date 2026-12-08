@@ -25,6 +25,18 @@ function createSecretsService({ app, fs, path, crypto, process }) {
       }
     }
 
+    if (isDevAccountEnabled()) {
+      if (typeof secrets.DEVELOPER_PASSWORD !== 'string' || secrets.DEVELOPER_PASSWORD.length < 32) {
+        secrets.DEVELOPER_PASSWORD = crypto.randomBytes(32).toString('base64url');
+        changed = true;
+      }
+      const developerEmail = String(process.env.HEARTH_DEVELOPER_EMAIL || 'dev@hearth.private').trim().toLowerCase();
+      if (secrets.DEVELOPER_EMAIL !== developerEmail) {
+        secrets.DEVELOPER_EMAIL = developerEmail;
+        changed = true;
+      }
+    }
+
     if (changed) {
       fs.mkdirSync(path.dirname(secretsFile), { recursive: true });
       fs.writeFileSync(secretsFile, JSON.stringify(secrets), { mode: 0o600 });

@@ -24,6 +24,19 @@ npm run build:app
 npm start
 ```
 
+When running the unpackaged desktop app from source, Hearth creates the local
+developer account on first launch. The password is generated once and stored
+only in the current Windows user profile, outside the repository. To display
+the credentials in PowerShell, run:
+
+```powershell
+npm run dev:credentials
+```
+
+The local account uses `dev@hearth.private` by default. It is not created in
+packaged builds or hosted production deployments. Do not copy the local
+credentials into source control or share them.
+
 Server only (HTTP and Socket.IO, no Electron window):
 
 ```sh

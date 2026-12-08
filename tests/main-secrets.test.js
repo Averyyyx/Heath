@@ -49,3 +49,37 @@ test('the developer account is available only when running from source', () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+
+test('persists a random developer credential only for unpackaged source runs', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hearth-dev-credentials-'));
+  const savedFlag = process.env.HEARTH_DEV_ACCOUNT;
+  const savedEmail = process.env.HEARTH_DEVELOPER_EMAIL;
+  try {
+    delete process.env.HEARTH_DEV_ACCOUNT;
+    delete process.env.HEARTH_DEVELOPER_EMAIL;
+    const source = createSecretsService({ app: { isPackaged: false, getPath: () => root }, fs, path, crypto, process });
+    const first = source.getOrCreateSecrets();
+    assert.equal(first.DEVELOPER_EMAIL, 'dev@hearth.private');
+    assert.match(first.DEVELOPER_PASSWORD, /^[A-Za-z0-9_-]{40,}$/);
+    const second = source.getOrCreateSecrets();
+    assert.equal(second.DEVELOPER_PASSWORD, first.DEVELOPER_PASSWORD);
+    assert.equal(second.DEVELOPER_EMAIL, first.DEVELOPER_EMAIL);
+
+    const packagedRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'hearth-packaged-secrets-'));
+    try {
+      const packaged = createSecretsService({ app: { isPackaged: true, getPath: () => packagedRoot }, fs, path, crypto, process });
+      const packagedSecrets = packaged.getOrCreateSecrets();
+      assert.equal(packagedSecrets.DEVELOPER_PASSWORD, undefined);
+      assert.equal(packagedSecrets.DEVELOPER_EMAIL, undefined);
+    } finally {
+      fs.rmSync(packagedRoot, { recursive: true, force: true });
+    }
+  } finally {
+    if (savedFlag === undefined) delete process.env.HEARTH_DEV_ACCOUNT;
+    else process.env.HEARTH_DEV_ACCOUNT = savedFlag;
+    if (savedEmail === undefined) delete process.env.HEARTH_DEVELOPER_EMAIL;
+    else process.env.HEARTH_DEVELOPER_EMAIL = savedEmail;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

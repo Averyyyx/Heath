@@ -29,13 +29,23 @@ function createFixture({ schedule = setTimeout, cancelSchedule = clearTimeout } 
     app: { isQuitting: false, getPath: () => userData, isPackaged: false },
     path,
     fs,
-    fork: () => { const child = makeChild(); children.push(child); return child; },
+    fork: (_serverPath, _args, options) => {
+      const child = makeChild();
+      child.spawnOptions = options;
+      children.push(child);
+      return child;
+    },
     http: {},
     process: { execPath: '/runtime/electron.exe', env: { PATH: 'runtime-path' } },
     paths: { serverPath, serverWorkingDirectory: root },
     serverPort: 4000,
     serverUrl: 'http://127.0.0.1:4000',
-    getOrCreateSecrets: () => ({ SESSION_SECRET: 'session-secret', JWT_SECRET: 'jwt-secret' }),
+    getOrCreateSecrets: () => ({
+      SESSION_SECRET: 'session-secret',
+      JWT_SECRET: 'jwt-secret',
+      DEVELOPER_EMAIL: 'dev@hearth.private',
+      DEVELOPER_PASSWORD: 'a'.repeat(43)
+    }),
     isDevAccountEnabled: () => true,
     schedule,
     cancelSchedule
@@ -50,6 +60,9 @@ test('starts the embedded server with the Electron runtime and the Hearth data p
     const child = fixture.children[0];
     assert.equal(fixture.children.length, 1);
     assert.equal(fixture.service.getProcess(), child);
+    assert.equal(child.spawnOptions.env.HEARTH_DEV_ACCOUNT, 'true');
+    assert.equal(child.spawnOptions.env.HEARTH_DEVELOPER_EMAIL, 'dev@hearth.private');
+    assert.equal(child.spawnOptions.env.HEARTH_DEV_PASSWORD, 'a'.repeat(43));
     fixture.service.startServer();
     assert.equal(fixture.children.length, 1, 'duplicate starts must not fork a second server');
     fixture.service.stop();
@@ -127,6 +140,7 @@ test('a packaged app never forwards developer or sandbox switches to the embedde
     assert.equal(env.HEARTH_DEV_ACCOUNT, 'false');
     assert.equal(env.HEARTH_DEV_EMAIL, undefined);
     assert.equal(env.HEARTH_DEV_PASSWORD, undefined);
+    assert.equal(env.HEARTH_DEVELOPER_EMAIL, undefined);
     assert.equal(env.HEARTH_PREMIUM_SANDBOX, undefined);
     service.stop();
   } finally {

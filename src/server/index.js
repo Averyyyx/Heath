@@ -287,24 +287,22 @@ if (!defaultPlan) {
   );
 }
 
-if (isDeveloperBootstrapCommand) {
-  const { createDeveloperBootstrapService } = require('./services/developer-bootstrap');
-  try {
-    const bootstrap = createDeveloperBootstrapService({
-      db, randomBytes, bcrypt, selectUserByEmail, insertUser, markProfile,
-      selectUserById, generateHandleFromEmail, selectPremiumPlanBySlug,
-      isValidEmail, configuredEmail: HEARTH_DEVELOPER_EMAIL
-    });
-    const credentials = bootstrap.createDeveloperAccount();
-    process.stdout.write(JSON.stringify(credentials, null, 2) + '\n');
-    db.close();
-    process.exit(0);
-  } catch (error) {
-    console.error(error.message || 'Не удалось создать защищённую учётную запись разработчика.');
-    db.close();
-    process.exit(1);
-  }
-}
+const isLocalDesktopDeveloperBootstrap =
+  isDesktop &&
+  process.env.ELECTRON_DESKTOP === '1' &&
+  process.env.HEARTH_DEV_ACCOUNT === 'true' &&
+  typeof process.env.HEARTH_DEV_PASSWORD === 'string' &&
+  process.env.HEARTH_DEV_PASSWORD.length >= 32;
+
+require('./services/developer-bootstrap-startup').initializeDeveloperAccount({
+  isDeveloperBootstrapCommand,
+  isLocalDesktopDeveloperBootstrap,
+  db, randomBytes, bcrypt, selectUserByEmail, insertUser, markProfile,
+  selectUserById, generateHandleFromEmail, selectPremiumPlanBySlug,
+  isValidEmail,
+  configuredEmail: HEARTH_DEVELOPER_EMAIL || 'dev@hearth.private',
+  configuredPassword: isLocalDesktopDeveloperBootstrap ? process.env.HEARTH_DEV_PASSWORD : ''
+});
 
 const selectActiveSubscription = db.prepare(`
   SELECT s.id, s.renews_at, p.id AS plan_id, p.name AS plan_name
