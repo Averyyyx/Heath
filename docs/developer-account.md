@@ -1,10 +1,24 @@
 # Protected developer account
 
-The developer account is created explicitly; the server no longer elevates an existing user merely because its email matches an environment variable.
+The developer account is never created by a public registration request and an email address alone never grants developer privileges.
 
-## One-time bootstrap
+## Local desktop development
 
-Set `HEARTH_DEVELOPER_EMAIL` in the server environment if a specific login email is required. If it is empty, Hearth generates a unique `dev-<16 hex characters>@hearth.invalid` address. The `.invalid` domain is intentionally non-deliverable: it is a login identifier, not a mailbox.
+When the unpackaged Electron desktop app is launched from source, it creates one protected developer account if the local database does not already contain one. The default login is `dev@hearth.private`. A cryptographically random password is generated once and stored in the current user's local Electron profile, outside the repository.
+
+After launching the desktop app once, display the credentials in PowerShell from the repository root:
+
+```powershell
+npm run dev:credentials
+```
+
+The command reads the local profile's `secrets.json` and prints the email and password. Keep this output private. Deleting the repository does not delete the profile credentials; deleting the Hearth user profile does.
+
+This automatic bootstrap is disabled in packaged desktop builds and hosted production deployments. It does not modify an existing account or grant developer privileges to an account that merely uses the configured email.
+
+## Isolated server development
+
+For a standalone server database, set `HEARTH_DEVELOPER_EMAIL` if a specific login email is required. If it is empty, Hearth generates a unique `dev-<16 hex characters>@hearth.invalid` address. The `.invalid` domain is intentionally non-deliverable: it is a login identifier, not a mailbox.
 
 Run once against the intended database:
 
@@ -12,7 +26,7 @@ Run once against the intended database:
 node src/server/index.js --create-developer
 ```
 
-The command refuses to create a second developer account or reuse an existing email. It generates a 24-byte cryptographically random password (32 base64url characters), stores only its password hash, and prints the credentials once to the invoking terminal. The password is not written to a file, database column, source code, or application log. Store it in a password manager before closing the terminal.
+The command refuses to create a second developer account or reuse an existing email. It generates a 24-byte cryptographically random password, stores only its bcrypt hash, and prints the credentials once to the invoking terminal. Store the password in a password manager before closing the terminal.
 
 The account receives the developer flag and Hearth Plus without a renewal date or payment record. Premium access is separate from developer authorization; it does not grant moderation or administrative permissions to other accounts.
 
@@ -20,7 +34,7 @@ The account receives the developer flag and Hearth Plus without a renewal date o
 
 The Developer panel requires the current password before changing the login email or generating a replacement random password. A replacement password is displayed once and cannot be retrieved later. Email changes are audited. Do not put credentials in issue reports, commits, screenshots, or application logs.
 
-The old `HEARTH_DEV_ACCOUNT` startup seeder and its plaintext credential file have been removed. Use the explicit bootstrap command instead.
+The local desktop bootstrap uses a password generated and retained in the user's profile secrets; it is not a shared or source-controlled credential. The standalone server still uses the explicit one-time bootstrap command.
 
 ## Moderation and session revocation
 
