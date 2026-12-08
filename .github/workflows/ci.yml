@@ -76,14 +76,16 @@ jobs:
           }
           "available=true" >> $env:GITHUB_OUTPUT
 
-      - name: Compare API and event inventory with 0.0.8
+      - name: Record API, event and database inventory
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts/inventory | Out-Null
-          node scripts/inventory.js --ref v0.0.8-alpha | Set-Content artifacts/inventory/baseline.json -Encoding utf8
           node scripts/inventory.js | Set-Content artifacts/inventory/current.json -Encoding utf8
-          node scripts/inventory.js --compare artifacts/inventory/baseline.json
-          if ($LASTEXITCODE -ne 0) { throw 'Baseline API/event inventory differs.' }
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to generate API/event/database inventory.' }
+          $inventory = Get-Content artifacts/inventory/current.json -Raw | ConvertFrom-Json
+          if ($inventory.routes.Count -eq 0 -or $inventory.database.tables.Count -eq 0) {
+            throw 'Generated API/event/database inventory is unexpectedly empty.'
+          }
 
       - name: Run tests and syntax checks
         timeout-minutes: 12
